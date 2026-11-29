@@ -140,9 +140,25 @@ test('a shared project preserves member privacy, clears left assignments, and ex
   assert.throws(() => get(bob, threadId), { status: 404 });
   assert.equal(get(alice, threadId).projects[0].steps[0].assigneeId, null);
   write(alice, 'invite', { threadId, targetId: dee });
-  run(alice, 'leave', { threadId });
+  const beforeLeave = get(alice, threadId);
+  assert.throws(() => run(alice, 'leave', { threadId }), { status: 409, message: 'last_member_confirmation_required' });
+  assert.deepEqual(get(alice, threadId), beforeLeave);
+  assert.equal(inbox(dee).invitations.some(i => i.id === threadId), true);
+  assert.throws(() => run(dee, 'leaveAndDeleteGroup', { threadId }), { status: 404 });
+  run(alice, 'leaveAndDeleteGroup', { threadId });
   assert.equal(inbox(dee).invitations.some(i => i.id === threadId), false);
   assert.throws(() => run(alice, 'group', groupRequest), { status: 404 });
+});
+
+test('a member who joins while the deletion warning is open keeps the group and its projects', t => {
+  const { alice, bob, run, write, get } = fixture(t);
+  const room = write(alice, 'group', { name: 'Planning', targetIds: [bob] });
+  const project = write(alice, 'createProject', { ...room, title: 'Map', goal: 'Plan the route' });
+  run(bob, 'accept', room);
+  run(alice, 'leaveAndDeleteGroup', room);
+  const survivor = get(bob, room.threadId);
+  assert.deepEqual(survivor.members.map(member => member.id), [bob]);
+  assert.deepEqual(survivor.projects.map(item => item.id), [project.projectId]);
 });
 
 test('erasure removes authored private text and preserves the other participants’ work', t => {
@@ -273,7 +289,7 @@ test('chat files obey post access, quota, retries, export and cascading deletion
   run(bob,'leave',{threadId});
   assert.throws(() => run(bob,'attachment',ref),{status:404});
   assert.equal(run(bob,'exportAttachment',ref).data,files[0].data);
-  run(alice,'leave',{threadId});
+  run(alice,'leaveAndDeleteGroup',{threadId});
   assert.throws(() => run(bob,'exportAttachment',ref),{status:404});
   assert.equal(used.get(bob).bytes,0);
   const dm = write(bob,'directFiles',{targetId:alice,body:'',attachments:[file('hello')]});

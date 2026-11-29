@@ -23,7 +23,7 @@ class ChatNode extends Node {
   getClientRects() { return [{}]; }
 }
 
-async function openChat(firstContact, lang = 'en', { invite = false, emailPreference, emailLink = false } = {}) {
+async function openChat(firstContact, lang = 'en', { invite = false, emailPreference, emailLink = false, groupLeave } = {}) {
   const body = new ChatNode('body'), ids = new Map();
   for (const id of ['detail', 'inbox-list', 'inbox-search', 'new-message', 'new-group', 'mailbox-owner']) {
     const element = new ChatNode('div');
@@ -44,6 +44,10 @@ async function openChat(firstContact, lang = 'en', { invite = false, emailPrefer
   const thread = { id: randomUUID(), name: firstContact ? peer.fullName : 'School streets', revision: 0,
     kind: firstContact ? 'direct' : 'group', status: firstContact ? 'pending' : 'active', peerId: peer.id, initiatorId: me.id };
   current.searchParams.set(firstContact ? 'to' : 'thread', firstContact ? peer.id : thread.id);
+  if (groupLeave) {
+    current.searchParams.set('tab', 'members');
+    current.assign = path => { current.href = new URL(path, current).href; };
+  }
   const invitation = { id: randomUUID(), name: 'Station square', inviterName: peer.fullName };
   let pending = invite;
   if (invite) current.search = '?invite=' + invitation.id;
@@ -60,10 +64,15 @@ async function openChat(firstContact, lang = 'en', { invite = false, emailPrefer
     } else if (path === '/api/workspace?threadId=' + thread.id) {
       openedThreads.push(thread.id);
       data = { thread, messages, members: [{ id: me.id, status: 'active' }], projects: [], moreMessages: false };
+      if (groupLeave?.otherMember) data.members.push({ id: peer.id, name: peer.fullName, status: 'active' });
     } else if (path === '/api/workspace' && options.method === 'POST') {
       const request = JSON.parse(options.body);
       writes.push(request);
-      if (request.op === 'decline') {
+      if (groupLeave) {
+        if (request.op === 'leave' && groupLeave.refusal) {
+          return { ok: false, status: 409, json: async () => ({ error: groupLeave.refusal }) };
+        }
+      } else if (request.op === 'decline') {
         pending = false;
       } else if (writes.length === 1) {
         const attachments = request.attachments.map(({ name, mime, size }) => ({ id: fileId, name, mime, size }));
@@ -87,12 +96,48 @@ async function openChat(firstContact, lang = 'en', { invite = false, emailPrefer
   const context = vm.createContext({
     document, location: current, URL, URLSearchParams, Event, crypto: { randomUUID }, FileReader, clearTimeout, fetch,
     history: { replaceState: (_, title, url) => { current.href = new URL(url, current).href; } },
-    window: { addEventListener() {}, setInterval() {}, matchMedia: () => ({ matches: true }) },
+    window: { addEventListener() {}, setInterval() {}, matchMedia: () => ({ matches: true }), confirm: groupLeave?.confirm },
   });
   for (const name of ['messages-i18n', 'messages']) vm.runInContext(script(name), context, { filename: name + '.js' });
   await flush();
   return { detail: ids.get('detail'), ids, writes, current, thread, peer, fileId, events, openedThreads, invitation };
 }
+
+test('leaving a group requires a localized deletion warning when the last member would leave', async () => {
+  for (const [lang, warning] of [['en', /permanently delete.*messages.*projects/], ['es', /definitivamente.*mensajes.*proyectos/],
+    ['pt', /mensagens.*projetos.*permanentemente/]]) {
+    for (const otherMember of [true, false]) for (const allowDelete of [false, true]) {
+      const prompts = [];
+      const { detail, writes, thread, current, events } = await openChat(false, lang, { groupLeave: {
+        otherMember, refusal: 'last_member_confirmation_required', confirm(text) {
+          prompts.push(text);
+          return warning.test(text) ? allowDelete : true;
+        }
+      } });
+      await detail.querySelectorAll('button').find(b => b.dataset.msg === 'leave').listeners.click();
+      assert.equal(prompts.length, otherMember ? 2 : 1);
+      assert.match(prompts.at(-1), warning);
+      const expected = [...(otherMember ? ['leave'] : []), ...(allowDelete ? ['leaveAndDeleteGroup'] : [])];
+      assert.deepEqual(writes, expected.map(op => ({op, threadId:thread.id})));
+      assert.equal(current.searchParams.has('thread'), !allowDelete);
+      assert.deepEqual(events, allowDelete ? ['nodal:workspace-changed'] : []);
+    }
+  }
+});
+
+test('ordinary departures and unrelated conflicts never send a deletion confirmation', async () => {
+  for (const refusal of [null, 'other conflict']) {
+    const prompts = [];
+    const {detail, writes, thread, current} = await openChat(false, 'en', {groupLeave: {
+      otherMember: true, refusal, confirm(text) { prompts.push(text); return true; }
+    }});
+    await detail.querySelectorAll('button').find(b => b.dataset.msg === 'leave').listeners.click();
+    assert.deepEqual(writes, [{op:'leave', threadId:thread.id}]);
+    assert.equal(prompts.length, 1);
+    assert.doesNotMatch(prompts[0], /delete/i);
+    assert.equal(current.searchParams.has('thread'), Boolean(refusal));
+  }
+});
 
 test('direct-message email is optional, reads the saved choice, and writes only explicit changes in the member’s language', async () => {
   for (const lang of ['en','es','pt']) {

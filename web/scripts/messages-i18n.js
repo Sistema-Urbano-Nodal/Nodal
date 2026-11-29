@@ -86,7 +86,7 @@ window.nodalMessagesText = {
   you: ['You', 'Tú', 'Você'],
   leave: ['Leave group', 'Salir del grupo', 'Sair do grupo'],
   confirmLeave: ['Leave this group? You will lose access to its conversation and projects.', '¿Salir de este grupo? Perderás el acceso a su conversación y sus proyectos.', 'Sair deste grupo? Você perderá acesso à conversa e aos projetos.'],
-  lastLeave: ['You are the last member. Leaving will delete this group and all its projects. Leave group?', 'Eres la última persona del grupo. Si sales, se eliminarán el grupo y sus proyectos. ¿Salir del grupo?', 'Você é a última pessoa no grupo. Ao sair, o grupo e seus projetos serão excluídos. Sair do grupo?'],
+  lastLeave: ['You are the last member. Leaving will permanently delete this group, its messages and all its projects. Delete the group and leave?', 'Eres la última persona del grupo. Si sales, se eliminarán definitivamente el grupo, sus mensajes y todos sus proyectos. ¿Eliminar el grupo y salir?', 'Você é a última pessoa no grupo. Ao sair, o grupo, suas mensagens e todos os seus projetos serão excluídos permanentemente. Excluir o grupo e sair?'],
   invite: ['Invite', 'Invitar', 'Convidar'],
   groupNotice: ['People you invite can see the group’s conversation and projects after they join.', 'Las personas invitadas podrán ver la conversación y los proyectos cuando se unan.', 'As pessoas convidadas poderão ver a conversa e os projetos quando entrarem.'],
   newProject: ['New project', 'Nuevo proyecto', 'Novo projeto'],

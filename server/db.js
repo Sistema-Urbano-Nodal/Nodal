@@ -26,6 +26,7 @@ import {
   cleanTopics,
   normalizeIndicators,
   normalizePartC,
+  withLinkedinAliases,
   plainText,
 } from './profile-policy.js';
 
@@ -410,7 +411,7 @@ export function toApiUser(row) {
   const topics = parseJson(row.topics_json, []);
   const interests = cleanProfileList(parseJson(row.interests_json, []), 12);
   const partC = normalizePartC(parseJson(row.part_c_json, DEFAULT_PART_C));
-  const linkedin = partC.linkedin || row.linkedin || '';
+  if (!partC.linkedin) partC.linkedin = plainText(row.linkedin || '').trim().slice(0, 220);
   return {
     id: row.id,
     fullName: row.full_name,
@@ -424,7 +425,7 @@ export function toApiUser(row) {
     city: row.city,
     interests,
     active: cleanProfileList(parseJson(row.active_json, []), 6),
-    linkedin,
+    linkedin: partC.linkedin,
     topics,
     skills: cleanProfileList(parseJson(row.skills_json, []), 12),
     indicators: normalizeIndicators(parseJson(row.indicators_json, DEFAULT_INDICATORS)),
@@ -487,12 +488,13 @@ export function createUser(db, { fullName, email, passwordHash, role = 'member',
   return getUserById(db, id);
 }
 
-export function updateUserProfile(db, id, patch) {
+export function updateUserProfile(db, id, changes) {
+  const patch = withLinkedinAliases(changes);
   const current = toApiUser(getUserById(db, id));
   if (!current) return null;
   const nextPartC = 'partC' in patch ? normalizePartC(patch.partC, current.partC) : current.partC;
   const nextTopics = 'topics' in patch ? cleanTopics(patch.topics, current.topics) : current.topics;
-  const nextIndicators = 'indicators' in patch ? cleanIndicators(patch.indicators) : current.indicators;
+  const nextIndicators = 'indicators' in patch ? cleanIndicators(patch.indicators, current.indicators) : current.indicators;
   const nextAssessed = 'assessed' in patch ? Boolean(patch.assessed) : current.assessed;
   const canApplyMentor = canApplyForMentor({
     assessed: nextAssessed,

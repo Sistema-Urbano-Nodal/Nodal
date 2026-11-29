@@ -43,3 +43,31 @@ test('end to end: another member reads at most 80 characters per interest throug
  const profile=await call('reader',`/api/users/${users.author.id}`);assert.equal(profile.status,200);
  const {user}=await profile.json();assert.equal(user.interests.length,12);assert.ok(user.interests.every(item=>item.length===80));
 });
+
+
+test('a partial self-assessment keeps the other saved indicator', () => {
+  const db = createDatabase({ filename: ':memory:' });
+  try {
+    const user = createUser(db, { fullName: 'Member', email: 'member@example.test', passwordHash: 'unused' });
+    updateUserProfile(db, user.id, { indicators: { leadership: 'Regularly', transmission: 'No' } });
+    const updated = toApiUser(updateUserProfile(db, user.id, { indicators: { transmission: 'Formally' } }));
+    assert.deepEqual(updated.indicators, { leadership: 'Regularly', transmission: 'Formally' });
+  } finally { db.close(); }
+});
+
+test('legacy LinkedIn remains editable and clearing it removes the directory link', () => {
+  const db = createDatabase({ filename: ':memory:' });
+  try {
+    const { id } = createUser(db, { fullName: 'Member', email: 'linkedin@example.test', passwordHash: 'unused' });
+    const old = 'https://www.linkedin.com/in/old-member';
+    const replacement = 'https://www.linkedin.com/in/current-member';
+    db.prepare('UPDATE users SET linkedin = ? WHERE id = ?').run(old, id);
+    const edit = patch => toApiUser(updateUserProfile(db, id, patch));
+    assert.equal(edit({ partC: { bio: 'New bio' } }).partC.linkedin, old);
+    assert.equal(edit({ linkedin: replacement }).partC.linkedin, replacement);
+    const cleared = edit({ partC: { linkedin: '' } });
+    assert.equal(cleared.linkedin, '');
+    assert.equal(cleared.partC.bio, 'New bio');
+    assert.equal(getUserById(db, id).linkedin, '');
+  } finally { db.close(); }
+});

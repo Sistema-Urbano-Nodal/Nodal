@@ -1363,10 +1363,36 @@ const consentingMember = async (base, { name, email, city = 'Lima', title = 'Tra
     fullName: name,
     title,
     city,
-    partC: { bio: `${name} works on bus corridors.`, linkedin: '', portfolio: 'https://example.test/folio', references: 'Ref One · ref@example.test', availability: '4 h / month', consent },
+    directoryConsent: consent,
+    partC: { bio: `${name} works on bus corridors.`, linkedin: '', portfolio: 'https://example.test/folio', references: 'Ref One · ref@example.test', availability: '4 h / month' },
   }, { Cookie: cookie });
   return { cookie, id: user.id };
 };
+test('an old dashboard cannot restore directory consent by saving its cached profile', async t => {
+  const base = await bootDb(t);
+  const member = await consentingMember(base, { name: 'Ana Santos', email: 'old-tab@example.test' });
+  const viewer = await consentingMember(base, { name: 'Lina Silva', email: 'directory-viewer@example.test' });
+  const patch = async fields => {
+    const response = await patchJson(base, '/api/me', fields, { Cookie: member.cookie });
+    assert.equal(response.status, 200);
+    return (await response.json()).user;
+  };
+  const listed = async () => (await getJson(base, '/api/users', viewer.cookie)).body.users.some(user => user.id === member.id);
+  const { body: { user: cached } } = await getJson(base, '/api/auth/me', member.cookie);
+  assert.equal(cached.partC.consent, true);
+  assert.equal(await listed(), true);
+  await patch({ directoryConsent: false });
+  const legacy = Object.fromEntries(['fullName', 'title', 'interests', 'active', 'topics', 'skills',
+    'indicators', 'partC', 'requests', 'mentorApplied', 'assessed', 'notifRead'].map(key => [key, cached[key]]));
+  const saved = await patch({ ...legacy, fullName: 'Ana Silva' });
+  assert.equal(saved.fullName, 'Ana Silva');
+  assert.equal(saved.partC.consent, false);
+  assert.equal(await listed(), false);
+  await patch({ directoryConsent: true });
+  assert.equal(await listed(), true);
+  await patch({ ...legacy, partC: { ...legacy.partC, consent: false } });
+  assert.equal(await listed(), false);
+});
 const getJson = async (base, path, cookie) => {
   const res = await fetch(`${base}${path}`, cookie ? { headers: { Cookie: cookie } } : undefined);
   return { status: res.status, body: await res.json().catch(() => ({})) };

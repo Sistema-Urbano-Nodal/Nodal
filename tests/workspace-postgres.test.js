@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {execFile} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 import {promisify} from 'node:util';
+import {fileURLToPath} from 'node:url';
 
 const databaseUrl = process.env.NODAL_WORKSPACE_TEST_DATABASE_URL;
 const execute = promisify(execFile);
@@ -34,7 +35,7 @@ test('PostgreSQL member conversations, invitations and project collaboration', {
     GRANT UPDATE ON profiles TO service_role;
     GRANT UPDATE(account_status) ON profiles TO service_role;
     GRANT DELETE,SELECT(id) ON profiles TO supabase_auth_admin;`);
-  await execute('psql', [...args, '-f', migration.pathname]);
+  await execute('psql', [...args, '-f', fileURLToPath(migration)]);
   for (const role of ['anon','authenticated']) {
     assert.equal(await sql(`SELECT has_function_privilege('${role}','public.member_workspace(uuid,text,jsonb)','execute')`), 'f');
     assert.equal(await sql(`SELECT has_schema_privilege('${role}','member_work','usage')`), 'f');
@@ -52,7 +53,7 @@ test('PostgreSQL member conversations, invitations and project collaboration', {
   const erase = actor => sql(`SET ROLE supabase_auth_admin; DELETE FROM profiles WHERE id='${actor}'`);
   await t.test('profile photos are service-only, follow current directory consent and erase with the profile', async () => {
     const migration = new URL('../supabase/migrations/20261119020652_member_profile_photos.sql', import.meta.url);
-    await execute('psql', [...args, '-f', migration.pathname]);
+    await execute('psql', [...args, '-f', fileURLToPath(migration)]);
     for (const role of ['anon','authenticated']) {
       for (const name of ['read_member_profile_photo(uuid,uuid,uuid)','set_member_profile_photo(uuid,uuid,bytea)']) {
         assert.equal(await sql(`SELECT has_function_privilege('${role}','public.${name}','execute')`), 'f');
@@ -93,7 +94,7 @@ test('PostgreSQL member conversations, invitations and project collaboration', {
     assert.equal((await op(owner,'directFiles',directFiles)).status,404);
     assert.equal((await op(owner,'thread',legacyRoom)).messages.length,1);
     assert.equal((await op(owner,'inbox')).threads.length,1);
-    await execute('psql', [...args, '-f', migration.pathname]);
+    await execute('psql', [...args, '-f', fileURLToPath(migration)]);
     assert.deepEqual(await op(owner,'send',legacyText),legacyRoom,'old clients can retry their pre-migration text receipt');
     assert.deepEqual(await op(owner,'sendFiles',sentFiles),legacyRoom);
     assert.equal((await op(owner,'sendFiles',{...sentFiles,body:'Caption',attachments:[],clientId:randomUUID()})).status,400);
@@ -181,7 +182,7 @@ test('PostgreSQL member conversations, invitations and project collaboration', {
     await send(sender,group,'Mixed historical unread');
     const direct = await op(sender,'direct',message(reader,'Old direct'));
     const migration = new URL('../supabase/migrations/20261119232657_workspace_notifications.sql',import.meta.url);
-    await execute('psql',[...args,'-f',migration.pathname]);
+    await execute('psql',[...args,'-f',fileURLToPath(migration)]);
     const feed = async id => JSON.parse(await sql(`SET ROLE service_role; SELECT public.member_workspace_notifications('${id}')`));
     for (const role of ['anon','authenticated']) {
       assert.equal(await sql(`SELECT has_function_privilege('${role}','public.member_workspace_notifications(uuid)','execute')`),'f');
@@ -237,7 +238,7 @@ test('PostgreSQL member conversations, invitations and project collaboration', {
   });
   await t.test('private email queues only opted-in direct recipients and rechecks confirmed identity, reads and blocks', async () => {
     const migration=new URL('../supabase/migrations/20261128145110_private_message_email_alerts.sql',import.meta.url);
-    await execute('psql',[...args,'-f',migration.pathname]);
+    await execute('psql',[...args,'-f',fileURLToPath(migration)]);
     const [sender,reader,off]=Array.from({length:3},()=>randomUUID());
     for (const uid of [sender,reader,off]) await sql(`INSERT INTO profiles(id,full_name) VALUES('${uid}','Synthetic');
       INSERT INTO profile_preferences VALUES('${uid}','{"directoryPublic":true}');
@@ -287,7 +288,7 @@ test('PostgreSQL member conversations, invitations and project collaboration', {
   });
 
   await t.test('editorial notices reach members independently of preferences and coexist with chat',async () => {
-    const migrate = async name => execute('psql',[...args,'-f',new URL('../supabase/migrations/'+name,import.meta.url).pathname]);
+    const migrate = async name => execute('psql',[...args,'-f',fileURLToPath(new URL('../supabase/migrations/'+name,import.meta.url))]);
     await sql(`ALTER TABLE profiles ADD COLUMN created_at timestamptz DEFAULT now();
       CREATE TABLE catalog_items(id uuid PRIMARY KEY,kind text,status text,visibility text,featured boolean,translations jsonb);
       GRANT SELECT,INSERT,UPDATE,DELETE ON catalog_items TO service_role;`);
@@ -464,9 +465,42 @@ test('PostgreSQL member conversations, invitations and project collaboration', {
   await op(b,'leave',grp);
   assert.equal(await sql(`SELECT count(*) FROM member_work.rooms WHERE id='${grp.threadId}'`),'0');
 
+  await t.test('concurrent ordinary leaves preserve the last member and require explicit consent to delete the group', async () => {
+    const room = await op(b,'group',{name:'Ready to leave',targetIds:[d,f],clientId:randomUUID()});
+    await op(d,'accept',room);
+    await op(b,'createProject',{...room,title:'Shared project',goal:'Keep group work',clientId:randomUUID()});
+    await op(d,'send',{...room,body:'Shared entry',clientId:randomUUID()});
+    for (const operation of ['leaveGroup','leaveAndDeleteGroup']) {
+      assert.equal((await op(b,operation,room)).status,400,'updated clients cannot silently delete with the older RPC');
+    }
+    const migration = new URL('../supabase/migrations/20261128214000_confirm_last_group_leave.sql',import.meta.url);
+    await execute('psql',[...args,'-f',fileURLToPath(migration)]);
+    for (const role of ['anon','authenticated']) {
+      assert.equal(await sql(`SELECT has_function_privilege('${role}','public.member_workspace(uuid,text,jsonb)','execute')`),'f');
+      assert.equal(await sql(`SELECT has_schema_privilege('${role}','member_work','usage')`),'f');
+    }
+    assert.equal((await op(f,'leaveAndDeleteGroup',room)).status,404,'pending invitees cannot delete groups');
+    const competitors = [b,d];
+    const results = await Promise.all([op(b,'leave',room),op(d,'leaveGroup',room)]);
+    assert.equal(results.filter(r=>r.threadId===room.threadId).length,1);
+    const survivor = competitors[results.findIndex(r=>r.status===409)];
+    assert.ok(survivor);
+    const conflict = {status:409,error:'last_member_confirmation_required'};
+    assert.deepEqual(results.find(r=>r.status===409),conflict);
+    for (const operation of ['leave','leaveGroup']) assert.deepEqual(await op(survivor,operation,room),conflict);
+    const data = await op(survivor,'thread',room);
+    assert.deepEqual(data.members.filter(m=>m.status==='active').map(m=>m.id),[survivor]);
+    assert.deepEqual(data.projects.map(p=>p.title),['Shared project']);
+    assert.deepEqual(data.messages.map(m=>m.body),['Shared entry']);
+    assert.deepEqual(await op(survivor,'leaveAndDeleteGroup',room),room);
+    assert.equal((await op(survivor,'thread',room)).status,404);
+    assert.equal(await sql(`SELECT count(*) FROM member_work.projects WHERE room_id='${room.threadId}'`),'0');
+  });
+
   const last = {name:'Temporary',targetIds:[d],clientId:randomUUID()};
   const empty = await op(b,'group',last);
-  await op(b,'leave',empty);
+  assert.equal((await op(b,'leave',empty)).status,409);
+  assert.deepEqual(await op(b,'leaveAndDeleteGroup',empty),empty);
   assert.equal((await op(b,'group',last)).status,404);
   assert.equal((await op(d,'accept',empty)).status,404);
 });

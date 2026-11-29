@@ -105,7 +105,12 @@ function createSqliteRepository(db, { ownsDb = false } = {}) {
       } catch (error) { db.exec('ROLLBACK'); throw error; }
     },
     async updateUserProfile(id, patch) {
-      return updateUserProfile(db, id, patch);
+      db.exec('BEGIN IMMEDIATE');
+      try {
+        const user = updateUserProfile(db, id, patch);
+        db.exec('COMMIT');
+        return user;
+      } catch (error) { db.exec('ROLLBACK'); throw error; }
     },
     async setUserLocation(id, point, expectedCity) {
       return setUserLocation(db, id, point, expectedCity);

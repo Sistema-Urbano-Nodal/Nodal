@@ -89,6 +89,14 @@ test('members can find the right namesake, reply, invite a team and work on a pr
   const { data: exported } = await ok(ana, '/api/me/export');
   assert.deepEqual(exported.memberWorkspace.messages.map(m => m.body), ['Yes, Sunday works.']);
   assert.equal(exported.memberWorkspace.updates.length, 0);
+  await command(ana, 'leave', { threadId: group });
+  const ordinary = await call(lucas, '/api/workspace', { op: 'leave', threadId: group, confirmed: true });
+  assert.equal(ordinary.status, 409);
+  assert.deepEqual(await ordinary.json(), { error: 'last_member_confirmation_required' });
+  assert.equal((await ok(lucas, threadPath(group))).projects[0].id, project.projectId);
+  assert.equal((await call(rosa, '/api/workspace', { op: 'leaveAndDeleteGroup', threadId: group })).status, 404);
+  await command(lucas, 'leaveAndDeleteGroup', { threadId: group });
+  assert.equal((await call(lucas, threadPath(group))).status, 404);
 });
 
 test('the hosted store passes the session actor in a server-side RPC and preserves business refusals', async () => {
@@ -99,6 +107,8 @@ test('the hosted store passes the session actor in a server-side RPC and preserv
   } } });
   await assert.rejects(store.execute('actor', 'thread', { threadId: 'room' }), { status: 404 });
   assert.deepEqual(called, ['rpc/member_workspace', { method: 'POST', body: { p_actor: 'actor', p_op: 'thread', p_data: { threadId: 'room' } } }]);
+  await assert.rejects(store.execute('actor', 'leave', { threadId: 'room' }), { status: 404 });
+  assert.equal(called[1].body.p_op, 'leaveGroup', 'fail closed on older database versions');
   await assert.rejects(store.execute('actor', 'notifications', {}), { status: 404 });
   assert.deepEqual(called, ['rpc/member_workspace_notifications', { method: 'POST', body: { p_actor: 'actor' } }]);
 });

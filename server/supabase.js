@@ -22,6 +22,7 @@ import {
   cleanRequests,
   cleanTopics,
   normalizePartC,
+  withLinkedinAliases,
   profilePhotoFields,
   plainText,
 } from './profile-policy.js';
@@ -288,7 +289,7 @@ function toApiUserFromSupabase({ profile, preferences, onboarding }) {
   // through the same allow-list the write path uses, so anything a profile
   // picked up before that existed stops being served
   const partC = {
-    ...normalizePartC(rawPartC),
+    ...normalizePartC({ ...rawPartC, linkedin: rawPartC.linkedin || raw.linkedin }),
     bio: cleanString(profile.bio || rawPartC.bio || '', 2000),
     availability: cleanString(onboarding?.availability || rawPartC.availability || '', 120),
     consent: dataConsent.directoryPublic === true || (dataConsent.directoryPublic === undefined && rawPartC.consent === true),
@@ -311,7 +312,7 @@ function toApiUserFromSupabase({ profile, preferences, onboarding }) {
     country: cleanString(profile.country, 80),
     interests,
     active: cleanProfileList(asArray(raw.active), 6),
-    linkedin: cleanString(rawPartC.linkedin || raw.linkedin || '', 220),
+    linkedin: partC.linkedin,
     topics: rawTopics,
     skills: cleanProfileList(asArray(onboarding?.skills), 12),
     goals: cleanProfileList(asArray(onboarding?.goals), 12),
@@ -775,20 +776,32 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
     ? {or:'(city_region.is.null,city_region.eq.)'}
     : {city_region:`eq.${expectedCity}`};
 
-  async function upsertProfileState(userId, patch, current) {
+  function profileEdit(userId, changes, bundle) {
+    const patch = withLinkedinAliases(changes);
+    const current = toApiUserFromSupabase(bundle);
     if (!current) throw Object.assign(new Error('profile not found'), { status: 404 });
     const partC = 'partC' in patch ? normalizePartC(patch.partC, current.partC) : current.partC;
+    const preferences = {};
+    if ('notifRead' in patch) {
+      preferences.notification_preferences = { ...bundle.preferences?.notification_preferences, dashboardRead: Boolean(patch.notifRead) };
+    }
+    if (Object.hasOwn(patch.partC ?? {}, 'consent')) {
+      preferences.visibility = { ...bundle.preferences?.visibility, directory: partC.consent };
+      preferences.data_consent = { ...bundle.preferences?.data_consent, directoryPublic: partC.consent };
+    }
     const title = 'title' in patch ? cleanString(patch.title, 80) : current.title;
     const fullName = 'fullName' in patch ? cleanString(patch.fullName, PROFILE_NAME_MAX) : current.fullName;
     const city = 'city' in patch ? cleanString(patch.city, 120) : current.city;
     const topics = 'topics' in patch ? cleanTopics(patch.topics, current.topics) : current.topics;
-    const indicators = 'indicators' in patch ? cleanIndicators(patch.indicators) : current.indicators;
+    const indicators = 'indicators' in patch ? cleanIndicators(patch.indicators, current.indicators) : current.indicators;
     const assessed = 'assessed' in patch ? Boolean(patch.assessed) : current.assessed;
     const canApplyMentor = canApplyForMentor({ assessed, topics, indicators });
     const mentorApplied = 'mentorApplied' in patch
       ? Boolean(current.mentorApplied || (patch.mentorApplied && canApplyMentor))
       : current.mentorApplied;
     const rawAnswers = {
+      ...bundle.onboarding?.raw_answers,
+      linkedin: partC.linkedin,
       title,
       active: 'active' in patch ? cleanProfileList(asArray(patch.active), 6) : current.active,
       topics,
@@ -799,39 +812,22 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
       assessed,
       notifRead: 'notifRead' in patch ? Boolean(patch.notifRead) : current.notifRead,
     };
-    const guardedCity='city' in patch&&patch.expectedCity!==undefined;
-    const profileRows=await admin.rest('profiles', {
-      method: 'PATCH',
-      query: { id: `eq.${userId}`, ...(guardedCity?cityExpectation(patch.expectedCity):{}) },
-      headers: { Prefer: 'return=representation' },
-      body: {
-        full_name: fullName,
-        preferred_name: fullName.split(/\s+/)[0] || fullName,
-        ...('city' in patch?{city_region:city}:{}),
-        bio: cleanString(partC.bio, 2000),
-        public_role: title,
-        updated_at: nowIso(),
+    const expected = {};
+    for (const [key, row] of Object.entries(bundle)) {
+      if (row) expected[key] = row.updated_at ?? null;
+    }
+    return {
+      p_user_id: userId,
+      p_expected: expected,
+      p_expected_city: 'city' in patch ? patch.expectedCity ?? null : null,
+      p_profile: {
+        ...('fullName' in patch ? { full_name: fullName, preferred_name: fullName.split(/\s+/)[0] || fullName } : {}),
+        ...('city' in patch ? { city_region: city } : {}),
+        ...(Object.hasOwn(patch.partC ?? {}, 'bio') ? { bio: cleanString(partC.bio, 2000) } : {}),
+        ...('title' in patch ? { public_role: title } : {}),
       },
-    });
-    if(guardedCity&&!profileRows?.length)throw Object.assign(new Error('location_conflict'),{status:409});
-    await admin.rest('profile_preferences', {
-      method: 'POST',
-      query: { on_conflict: 'user_id' },
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: [{
-        user_id: userId,
-        visibility: { directory: Boolean(partC.consent) },
-        notification_preferences: { dashboardRead: Boolean(rawAnswers.notifRead) },
-        data_consent: { directoryPublic: Boolean(partC.consent) },
-        updated_at: nowIso(),
-      }],
-    });
-    await admin.rest('onboarding_responses', {
-      method: 'POST',
-      query: { on_conflict: 'user_id' },
-      headers: { Prefer: 'resolution=merge-duplicates,return=minimal' },
-      body: [{
-        user_id: userId,
+      p_preferences: preferences,
+      p_onboarding: Object.keys(patch).length === 1 && 'notifRead' in patch ? null : {
         interests: 'interests' in patch ? cleanProfileList(asArray(patch.interests), 12) : current.interests,
         skills: 'skills' in patch ? cleanProfileList(asArray(patch.skills), 12) : current.skills,
         goals: 'goals' in patch ? cleanProfileList(asArray(patch.goals), 12) : current.goals,
@@ -839,10 +835,8 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
         availability: cleanString(partC.availability, 120),
         mentoring_interest: rawAnswers.mentorApplied ? 'applied' : 'none',
         raw_answers: rawAnswers,
-        updated_at: nowIso(),
-      }],
-    });
-    return apiUser(userId);
+      },
+    };
   }
 
   return {
@@ -1173,8 +1167,15 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
       });
     },
     async updateUserProfile(id, patch) {
-      const current = await apiUser(id);
-      return upsertProfileState(id, patch, current);
+      for (let attempt = 0; attempt < 4; attempt++) {
+        const body = profileEdit(id, patch, await bundleForUser(id));
+        const result = await admin.rest('rpc/apply_member_profile_edit', { method: 'POST', body });
+        if (result === 'stored') return apiUser(id);
+        if (result === 'missing') throw Object.assign(new Error('profile not found'), { status: 404 });
+        if (result === 'location_conflict') throw Object.assign(new Error(result), { status: 409 });
+        if (result !== 'stale') throw new Error('unexpected profile edit result');
+      }
+      throw Object.assign(new Error('profile is being updated; please retry'), { status: 503 });
     },
     /* Separate from updateUserProfile on purpose: its allow-list is fed by the
        request body, and a coordinate must only ever come from the server. */

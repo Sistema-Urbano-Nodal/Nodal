@@ -402,7 +402,11 @@ export function createSqliteWorkspace(db) {
     } else {
       requireGroup(thread);
       if (op === 'invite') invite(threadId, actor, data.targetId);
-      else if (op === 'leave') {
+      else if (op === 'leave' || op === 'leaveAndDeleteGroup') {
+        if (op === 'leave' && !query(`SELECT 1 FROM workspace_members
+          WHERE thread_id=? AND status='active' AND user_id<>? LIMIT 1`).get(threadId, actor)) {
+          fail(409, 'last_member_confirmation_required');
+        }
         query("DELETE FROM workspace_members WHERE thread_id=? AND status='invited' AND inviter_id=?").run(threadId, actor);
         query(`UPDATE workspace_steps SET assignee_id=NULL WHERE assignee_id=?
           AND project_id IN (SELECT id FROM workspace_projects WHERE thread_id=?)`).run(actor, threadId);

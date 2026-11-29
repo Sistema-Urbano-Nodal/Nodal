@@ -392,13 +392,14 @@ function promptHarness({ stored = null, user: me = { id: 'ana', city: '', role: 
   const storage = new Map(stored === null ? [] : [['nodal.profilePrompt.dismissed', stored]]);
   let opened = 0;
   const context = {
-    api: async () => ({ user: me }), byId: () => null, t: (k) => k, applyAll() {}, state: {}, window: {},
+    api: async () => ({ user: me }), byId: () => null, t: (k) => k, applyAll() {}, window: {},
     normalizeApiUser: (u) => ({ topics: [], ...u }),
+    profileSnapshot: structuredClone,
     openUserDialog: () => { opened += 1; },
     localStorage: { getItem: (k) => storage.get(k) ?? null, setItem: (k, v) => storage.set(k, String(v)) },
   };
   const prompt = piece(source, '  /* ================= profile prompt', '  /* ================= profile dialog').replace(/ {2}\/\* =+ profile dialog$/, '');
-  vm.runInNewContext(`let U, confirmedCity;\n${prompt}\n${piece(source, '  async function init() {', '\n  }\n')}\nglobalThis.declinePrompt = declinePrompt; globalThis.done = init();`, context, { filename: 'dashboard-prompt.js' });
+  vm.runInNewContext(`let U, confirmedCity, confirmedProfile, dashboardPermission;\n${prompt}\n${piece(source, '  async function init() {', '\n  }\n')}\nglobalThis.declinePrompt = declinePrompt; globalThis.done = init();`, context, { filename: 'dashboard-prompt.js' });
   return { context, storage, opened: () => opened };
 }
 

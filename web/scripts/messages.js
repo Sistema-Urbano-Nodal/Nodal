@@ -59,12 +59,15 @@
     if (response.status === 401) {
       location.replace('/login.html?next=' + encodeURIComponent(location.pathname + location.search));
     }
-    if (!response.ok) throw Object.assign(new Error('Request failed'), { status: response.status });
+    if (!response.ok) {
+      const detail = response.status === 409 ? await response.json().catch(() => null) : null;
+      throw Object.assign(new Error('Request failed'), { status: response.status, reason: detail?.error });
+    }
     return response.json();
   }
   async function command(op, data) {
     const result = await api('/api/workspace', { op, ...data });
-    if (['read', 'accept', 'decline', 'block', 'leave'].includes(op)) {
+    if (['read', 'accept', 'decline', 'block', 'leave', 'leaveAndDeleteGroup'].includes(op)) {
       document.dispatchEvent(new Event('nodal:workspace-changed'));
     }
     return result;
@@ -197,18 +200,45 @@
       finally { pending = false; send.disabled = false; }
     });
   }
-  function action(label, cls, op, data, done, confirmKey) {
+  function actionButton(label, cls, perform) {
     const area = el('div'), b = button(label, cls), status = el('div');
     area.append(b, status);
     b.addEventListener('click', async () => {
-      if (confirmKey && !window.confirm(t(confirmKey))) return;
+      if (b.disabled) return;
       b.disabled = true;
       status.replaceChildren();
-      try { await command(op, data); if (area.isConnected) await done(); }
+      try { await perform(area); }
       catch (err) { feedback(status, errorKey(err), true); }
       finally { b.disabled = false; }
     });
     return area;
+  }
+  function action(label, cls, op, data, done, confirmKey) {
+    return actionButton(label, cls, async area => {
+      if (confirmKey && !window.confirm(t(confirmKey))) return;
+      await command(op, data);
+      if (area.isConnected) await done();
+    });
+  }
+  function leaveGroupButton(id, lastMember) {
+    return actionButton('leave', 'quiet', async area => {
+      let confirmDeletion = lastMember;
+      if (!lastMember) {
+        if (!window.confirm(t('confirmLeave'))) return;
+        try {
+          await command('leave', { threadId: id });
+        } catch (err) {
+          if (err.status !== 409 || err.reason !== 'last_member_confirmation_required') throw err;
+          if (!area.isConnected || threadId !== id) return;
+          confirmDeletion = true;
+        }
+      }
+      if (confirmDeletion) {
+        if (!window.confirm(t('lastLeave'))) return;
+        await command('leaveAndDeleteGroup', { threadId: id });
+      }
+      if (area.isConnected && threadId === id) go({});
+    });
   }
   function searchPicker(host, addPerson, selectedLabel = () => null, inInbox = false) {
     // Direct recipients are links to a draft or an existing thread. Group pickers select in place.
@@ -877,8 +907,7 @@
       if (member.status === 'invited') row.append(tr('span', 'meta person-state', 'invited'));
       roster.append(row);
     }
-    detail.append(addMembers, roster, action('leave', 'quiet', 'leave', { threadId }, () => go({}),
-      activeMembers().length === 1 ? 'lastLeave' : 'confirmLeave'));
+    detail.append(addMembers, roster, leaveGroupButton(threadId, activeMembers().length === 1));
   }
   function projectList() {
     const form = el('form', 'form new-project-form');

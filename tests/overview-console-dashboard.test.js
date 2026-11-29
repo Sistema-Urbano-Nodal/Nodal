@@ -144,9 +144,9 @@ const DEFAULTS = { assessed: false, topics: [], skills: [], partC: {}, indicator
    of the member, and refuses the whole patch with 409 location_conflict when the city it guards is no longer the stored one.
    respond(request, reply) answers any other request first (return nothing to leave it to the server above). Timers fire
    at once, so the search's debounce needs no waiting out. */
-function consoleFor(me, { lang = 'en', respond = () => undefined } = {}) {
+function consoleFor(me, { lang = 'en', respond = () => undefined, sharedProfile } = {}) {
   const doc = makeDocument(read('web', 'pages', 'dashboard.html'));
-  const stored = me && JSON.parse(JSON.stringify({ ...DEFAULTS, ...me }));
+  const stored = sharedProfile ?? (me && JSON.parse(JSON.stringify({ ...DEFAULTS, ...me })));
   const requests = [], windowListeners = {}, located = [];
   const reply = (status, data) => ({ ok: status < 400, status, json: async () => JSON.parse(JSON.stringify(data)) });
   const fetch = async (url, options = {}) => {
@@ -157,8 +157,12 @@ function consoleFor(me, { lang = 'en', respond = () => undefined } = {}) {
     if (answer) return answer;
     if (url === '/api/auth/me') return stored ? reply(200, { user: stored }) : reply(503, { error: 'unavailable' });
     if (url === '/api/me' && method === 'PATCH') {
-      const { expectedCity, ...fields } = body;
+      const { expectedCity, directoryConsent, ...fields } = body;
+      if (typeof directoryConsent === 'boolean') fields.partC = { ...fields.partC, consent: directoryConsent };
       if ('city' in fields && expectedCity !== undefined && stored.city !== expectedCity) return reply(409, { error: 'location_conflict' });
+      for (const field of ['partC', 'indicators', 'requests']) {
+        if (field in fields) fields[field] = { ...stored[field], ...fields[field] };
+      }
       Object.assign(stored, fields);
       return reply(200, { user: stored });
     }
@@ -197,6 +201,162 @@ const ana = { id: 'ana-id', fullName: 'Ana Quispe', title: 'Planner', city: 'Lim
   topics: [{ name: 'Mobility', level: 1, validatedAt: 0, endorsedAt: 0 }, { name: 'Housing', level: 1, validatedAt: 0, endorsedAt: 0 }] };
 // A FIIU registration brings a name and an account, but no NODAL topics (and often no city).
 const registrant = { id: 'rosa-id', fullName: 'Rosa Huamán', title: 'Member', city: '', topics: [] };
+
+test('reading account updates from another tab preserves saved biography and directory choices', async () => {
+  const a = consoleFor({ ...ana, partC: { bio: 'Old bio', consent: true } });
+  const b = consoleFor(ana, { sharedProfile: a.stored });
+  await flush();
+  a.byId('partCBtn').click();
+  a.byId('pcBio').value = 'Revised bio';
+  a.byId('pcConsent').checked = false;
+  a.byId('partCForm').fire('submit');
+  await flush();
+  b.byId('notifClear').click();
+  await flush();
+  assert.equal(a.stored.partC.bio, 'Revised bio');
+  assert.equal(a.stored.partC.consent, false);
+  assert.deepEqual(b.patches(), [{ notifRead: true }]);
+  assert.equal(a.stored.notifRead, true);
+});
+
+test('a lost directory opt-in cannot be replayed by a name edit or its automatic city-conflict retry', async () => {
+  const c = consoleFor({ ...ana, partC: { consent: false } }, { respond: ({ method, body }) => {
+    if (method === 'PATCH' && body.directoryConsent === true && c.patches().length === 1) {
+      c.stored.partC.consent = true;
+      return Promise.reject(new Error('response lost'));
+    }
+  } });
+  await flush();
+  c.byId('partCBtn').click();
+  c.byId('pcConsent').checked = true;
+  c.byId('partCForm').fire('submit');
+  await flush();
+  assert.deepEqual(c.patches(), [{ directoryConsent: true }]);
+  c.stored.partC.consent = false;
+  c.stored.city = 'Cusco';
+  c.byId('userBtn').click();
+  c.byId('ucName').value = 'Ana Torres';
+  c.byId('ucCity').value = 'Arequipa';
+  c.byId('userForm').fire('submit');
+  await flush();
+  assert.deepEqual(c.patches().slice(1), [
+    { fullName: 'Ana Torres', city: 'Arequipa', expectedCity: 'Lima' },
+    { fullName: 'Ana Torres' },
+  ]);
+  assert.equal(c.stored.partC.consent, false);
+  c.byId('partCBtn').click();
+  c.byId('pcConsent').checked = true;
+  c.byId('partCForm').fire('submit');
+  await flush();
+  assert.deepEqual(c.patches().at(-1), { directoryConsent: true });
+  assert.equal(c.stored.partC.consent, true);
+});
+
+test('changing one Part C field keeps a sibling changed since the dialog opened', async () => {
+  const c = consoleFor({ ...ana, partC: { bio: 'Original bio', consent: true } });
+  await flush();
+  c.byId('partCBtn').click();
+  c.stored.partC.consent = false;
+  c.byId('pcBio').value = 'New bio';
+  c.byId('partCForm').fire('submit');
+  await flush();
+  assert.deepEqual(c.patches(), [{ partC: { bio: 'New bio' } }]);
+  assert.equal(c.stored.partC.consent, false);
+});
+
+test('reviewing an unchecked directory box withdraws a grant whose response was lost', async () => {
+  const c = consoleFor({ ...ana, partC: { consent: false } }, { respond: ({ method, body }) => {
+    if (method === 'PATCH' && body.directoryConsent === true) {
+      c.stored.partC.consent = true;
+      return Promise.reject(new Error('response lost'));
+    }
+  } });
+  await flush();
+  c.byId('partCBtn').click();
+  c.byId('pcConsent').checked = true;
+  c.byId('partCForm').fire('submit');
+  await flush();
+  c.byId('saveRetry').click();
+  assert.equal(c.byId('pcConsent').checked, false);
+  c.byId('partCForm').fire('submit');
+  await flush();
+  assert.deepEqual(c.patches(), [{ directoryConsent: true }, { directoryConsent: false }]);
+  assert.equal(c.stored.partC.consent, false);
+});
+
+test('an open editor saves only fields the member changed, even if another save refreshes the profile behind it', async () => {
+  for (const editor of ['partC', 'identity']) {
+    let finish;
+    const c = consoleFor({ ...ana, partC: { bio: 'Old bio', consent: true } }, {
+      respond: ({ method, body }, reply) => {
+        if (method === 'PATCH' && body.notifRead && !finish) {
+          return new Promise(resolve => { finish = () => resolve(reply(200, { user: c.stored })); });
+        }
+      },
+    });
+    await flush();
+    c.byId('notifClear').click();
+    await flush();
+    c.byId(editor === 'partC' ? 'partCBtn' : 'userBtn').click();
+    c.stored.notifRead = true;
+    c.stored.partC.consent = false;
+    c.stored.fullName = 'Updated elsewhere';
+    finish(); await flush();
+    if (editor === 'partC') {
+      c.byId('pcBio').value = 'New bio';
+      c.byId('partCForm').fire('submit');
+    } else {
+      c.byId('ucRole').value = 'Designer';
+      c.byId('userForm').fire('submit');
+    }
+    await flush();
+    assert.deepEqual(c.patches().at(-1), editor === 'partC' ? { partC: { bio: 'New bio' } } : { title: 'Designer' });
+    assert.equal(c.stored.partC.consent, false);
+    assert.equal(c.stored.fullName, 'Updated elsewhere');
+  }
+});
+
+test('editing after a lost save response can restore the original value without replaying unrelated fields', async () => {
+  const c = consoleFor({ ...ana, partC: { bio: 'Original', consent: true } }, {
+    respond: ({ method, body }) => {
+      if (method === 'PATCH' && c.patches().length === 1) {
+        Object.assign(c.stored.partC, body.partC);
+        return Promise.reject(new Error('response lost'));
+      }
+    },
+  });
+  await flush();
+  const changeBio = async value => {
+    c.byId('partCBtn').click();
+    c.byId('pcBio').value = value;
+    c.byId('partCForm').fire('submit');
+    await flush();
+  };
+  await changeBio('First change');
+  assert.equal(c.stored.partC.bio, 'First change');
+  assert.equal(c.byId('saveAlert').hidden, false);
+  c.stored.partC.consent = false;
+  await changeBio('Original');
+  assert.equal(c.stored.partC.bio, 'Original');
+  assert.equal(c.stored.partC.consent, false);
+  assert.deepEqual(c.patches().at(-1), { partC: { bio: 'Original' } });
+});
+
+test('a later edit can restore the previous city after a city save lost its response', async () => {
+  const c = consoleFor(ana, { respond: ({ method, body }) => {
+    if (method === 'PATCH' && c.patches().length === 1) {
+      c.stored.city = body.city;
+      return Promise.reject(new Error('response lost'));
+    }
+  } });
+  await flush();
+  await saveCityAgain(c, 'Cusco');
+  assert.equal(c.stored.city, 'Cusco');
+  await saveCityAgain(c, 'Lima');
+  assert.equal(c.stored.city, 'Lima');
+  assert.deepEqual(c.patches().at(-1), { city: 'Lima', expectedCity: 'Cusco' });
+  assert.equal(c.byId('saveAlert').hidden, true);
+});
 
 /* ---------------- I2: export and deletion for every loaded account ---------------- */
 

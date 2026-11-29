@@ -13,9 +13,9 @@
   const localeTag = () => ({ en: 'en-GB', es: 'es-ES', pt: 'pt-BR' }[I18N?.lang] ?? 'en-GB');
 
   /* ================= persisted state ================= */
-  const DEFAULT_PART_C = { bio: '', linkedin: '', portfolio: '', references: '', availability: '', consent: false };
+  const DEFAULT_PART_C = { bio: '', linkedin: '', portfolio: '', references: '', availability: '', consent: false, listName: true };
   const DEFAULT_INDICATORS = { leadership: 'No', transmission: 'No' };
-  const state = { notifRead: false };
+  let confirmedProfile;
   let confirmedCity = '';
 
   async function api(path, options = {}) {
@@ -55,21 +55,40 @@
   }
 
   function serializeUser(user) {
+    const { consent: directoryConsent, ...partC } = user.partC;
     return {
       fullName: user.name,
       title: user.role,
-      ...(user.city !== confirmedCity ? { city: user.city, expectedCity: confirmedCity } : {}),
       interests: user.topics.map((t2) => String(t2.name || t2).toLowerCase()).filter(Boolean),
       active: user.active,
       topics: user.topics,
       skills: user.skills,
       indicators: user.indicators,
-      partC: user.partC,
+      partC,
+      directoryConsent,
       requests: user.requests,
       mentorApplied: user.mentorApplied,
       assessed: user.assessed,
-      notifRead: state.notifRead,
+      notifRead: user.notifRead,
     };
+  }
+
+  // Topics and other arrays are editable in place. A saved baseline must own its values.
+  function profileSnapshot(user) {
+    return JSON.parse(JSON.stringify(serializeUser(user)));
+  }
+
+  function changedFields(before, after, retry = {}) {
+    const patch = {};
+    for (const [key, value] of Object.entries(after)) {
+      if (value && typeof value === 'object' && !Array.isArray(value)) {
+        const fields = changedFields(before[key] || {}, value, retry[key]);
+        if (Object.keys(fields).length) patch[key] = fields;
+      } else if (Object.hasOwn(retry, key) || JSON.stringify(value) !== JSON.stringify(before[key])) {
+        patch[key] = value;
+      }
+    }
+    return patch;
   }
 
   /* ================= model ================= */
@@ -103,6 +122,8 @@
   /* Profile saves are serialized so each city edit uses the last confirmed
      city as its conflict check. Older replies update that baseline without
      overwriting newer edits which are still waiting to be saved. */
+  let retryFields = {};
+  let reviewDirectoryGrant = false;
   let saveSeq = 0;
   let profileWrites = 0;
   let profileQueue = Promise.resolve();
@@ -154,14 +175,17 @@
     if (!user || user.id !== U.id) throw refusal;
     const city = user.city || '';
     confirmedCity = city;
-    if (U.city === refusedCity) U.city = city;
+    // A lost response may have stored our previous city. Keep a newer edit against that confirmed value.
+    const previousWriteStored = Object.hasOwn(retryFields, 'city') && city === retryFields.city;
+    delete retryFields.city;
+    if (U.city === refusedCity && !previousWriteStored) U.city = city;
     const cityInput = document.getElementById('ucCity');
-    if (cityInput?.value === refusedCity) cityInput.value = city;
+    if (cityInput?.value === refusedCity) cityInput.value = U.city;
     window.nodalLocationCheck?.setUser(user);
-    if (U.city === city) keptCity = city;
+    if (U.city === city && !previousWriteStored) keptCity = city;
     applyAll();
     window.dispatchEvent(new CustomEvent('nodal:profile-location-changed', { detail: { userId: U.id } }));
-    return api('/api/me', { method: 'PATCH', body: JSON.stringify(serializeUser(U)) });
+    return user;
   }
   async function saveProfile() {
     if (!U) return;
@@ -177,23 +201,61 @@
       // Serialize after location acceptance, so other queued edits cannot
       // inadvertently move the map back to the old city.
       if (locationSave) await locationSave;
-      const submittedCity = U.city;
-      const data = await api('/api/me', { method: 'PATCH', body: JSON.stringify(serializeUser(U)) }).catch((error) => {
-        if (error?.status === 409 && error.message === 'location_conflict') return keepStoredCity(submittedCity, error);
-        throw error;
-      });
+      let submitted, submittedCity;
+      const writeEdits = async () => {
+        submittedCity = U.city;
+        submitted = profileSnapshot(U);
+        const patch = changedFields(confirmedProfile, submitted, retryFields);
+        if (submittedCity !== confirmedCity || Object.hasOwn(retryFields, 'city')) {
+          Object.assign(patch, { city: submittedCity, expectedCity: confirmedCity });
+        }
+        if (!Object.keys(patch).length) return null;
+        try {
+          const result = await api('/api/me', { method: 'PATCH', body: JSON.stringify(patch) });
+          retryFields = {};
+          return result;
+        } catch (error) {
+          // The server may have committed a write before the connection failed.
+          if (!error.status || error.status >= 500) retryFields = patch;
+          // A later withdrawal must win over an automatic retry of an unconfirmed grant.
+          if (patch.directoryConsent === true && error.message !== 'location_conflict') {
+            delete retryFields.directoryConsent;
+            if (U.partC.consent) {
+              U.partC.consent = confirmedProfile.directoryConsent;
+              reviewDirectoryGrant = true;
+            }
+          }
+          throw error;
+        }
+      };
+      let data;
+      try { data = await writeEdits(); }
+      catch (error) {
+        if (error?.status !== 409 || error.message !== 'location_conflict') throw error;
+        const user = await keepStoredCity(submittedCity, error);
+        data = await writeEdits() || { user };
+      }
+      if (!data) return;
+      reviewDirectoryGrant = false;
+      // Keep edits made while the request was in flight on top of the server's latest profile.
+      const pending = changedFields(submitted, serializeUser(U));
       const previousCity = confirmedCity;
       confirmedCity = data.user.city || '';
       if (keptCity !== null && confirmedCity !== keptCity) keptCity = null;
-      if (U.city === submittedCity) U.city = confirmedCity;
+      const saved = normalizeApiUser(data.user);
+      confirmedProfile = profileSnapshot(saved);
+      const next = { ...data.user, ...pending, city: U.city === submittedCity ? confirmedCity : U.city };
+      for (const key of ['partC', 'indicators', 'requests']) {
+        if (pending[key]) next[key] = { ...saved[key], ...pending[key] };
+      }
+      if (Object.hasOwn(pending, 'directoryConsent')) next.partC = { ...next.partC, consent: pending.directoryConsent };
+      U = normalizeApiUser(next);
       window.nodalLocationCheck?.setUser(data.user);
       if (previousCity !== confirmedCity) {
         applyAll();
         window.dispatchEvent(new CustomEvent('nodal:profile-location-changed', { detail: { userId: U.id } }));
       }
       if (seq !== saveSeq) return;
-      U = normalizeApiUser(data.user);
-      state.notifRead = U.notifRead;
       if (U.assessed && partCCount() === partCTotal && window.nodalPilot && !document.getElementById('profileFeedback')) {
         const feedback = window.nodalPilot.feedback('profile');
         feedback.id = 'profileFeedback';
@@ -215,7 +277,7 @@
     if (!box) return;
     const notice = ok && keptCity !== null;
     if (ok && !notice) { box.hidden = true; return; }
-    setText('saveAlertText', notice ? t('d.save.cityKept', { city: keptCity || t('d.sheet.cityPending') })
+    setText('saveAlertText', reviewDirectoryGrant ? t('d.save.reviewDirectory') : notice ? t('d.save.cityKept', { city: keptCity || t('d.sheet.cityPending') })
       : t(retrying ? 'd.save.stillFailing' : 'd.save.failed'));
     setText('saveRetry', t('d.save.retry'));
     const retry = document.getElementById('saveRetry');
@@ -1097,8 +1159,10 @@
     error: byId('pcError'),
   };
   const LINKEDIN_RE = /^https:\/\/(www\.)?linkedin\.com\/(in|company)\/[A-Za-z0-9_-]+/;
+  let initialPartC;
   function openPartC() {
     if (!pcDialog || !pcForm || !U) return;
+    initialPartC = { ...U.partC };
     pc.bio.value = U.partC.bio;
     pc.linkedin.value = U.partC.linkedin;
     pc.portfolio.value = U.partC.portfolio;
@@ -1128,7 +1192,7 @@
         pc.error.hidden = false;
         return;
       }
-      U.partC = {
+      const entered = {
         bio: pc.bio.value.trim(),
         linkedin: li,
         portfolio: url,
@@ -1137,6 +1201,10 @@
         consent: pc.consent.checked,
         listName: pc.listName.checked,
       };
+      // The grant may have reached the server. Submitting the review must also save an unchecked box.
+      if (reviewDirectoryGrant) retryFields.directoryConsent = entered.consent;
+      reviewDirectoryGrant = false;
+      Object.assign(U.partC, changedFields(initialPartC, entered));
       touchUser();
       renderIdentity();
       renderCompleteness();
@@ -1232,7 +1300,13 @@
     const ucTitle = byId('ucTitle');
     const ucSub = byId('ucSub');
     const ucSubmit = byId('ucSubmit');
-    let editing = false;
+    let editing = false, initialIdentity;
+    const identityFormValues = () => ({
+      name: uc.name.value.trim(),
+      city: cleanCity(uc.city.value),
+      role: cleanRole(uc.role.value),
+      topics: [...uc.topics.querySelectorAll('input:checked')].map(input => input.value),
+    });
     relabelUserDialog = () => {
       if (ucTitle) ucTitle.textContent = t(editing ? 'd.uc.titleEdit' : 'd.uc.titleNew');
       if (ucSub) ucSub.textContent = t(editing ? 'd.uc.subEdit' : 'd.uc.subNew');
@@ -1253,6 +1327,7 @@
       setCityOptions(U.city ? [{ name: U.city, label: U.city }] : []);
       const current = new Set(U.topics.map((x) => x.name));
       uc.topics.querySelectorAll('input').forEach((i) => { i.checked = current.has(i.value); });
+      initialIdentity = identityFormValues();
       if (typeof userDialog.showModal === 'function' && !userDialog.open) userDialog.showModal();
     };
     byId('userBtn')?.addEventListener('click', openUserDialog);
@@ -1261,11 +1336,9 @@
     userDialog.addEventListener('cancel', declinePrompt);
 
     userForm.addEventListener('submit', (e) => {
-      const name = uc.name.value.trim();
-      const city = cleanCity(uc.city.value);
-      const role = cleanRole(uc.role.value);
-      const topics = [...uc.topics.querySelectorAll('input:checked')].map((i) => i.value);
-      // The server refuses a name under two characters, and every later save sends the name, so the dialog does too.
+      const entered = identityFormValues();
+      const { name, city, role, topics } = entered;
+      // The server requires at least two characters in a profile name.
       if (name.length < 2 || !city || !role || topics.length === 0) {
         e.preventDefault();
         uc.error.textContent = !name ? t('d.uc.errName') : name.length < 2 ? t('d.uc.errNameShort')
@@ -1275,12 +1348,12 @@
         uc.error.hidden = false;
         return;
       }
-      // edit in place — keep levels and validation for topics that stay
-      U.name = name;
-      U.city = city;
-      U.role = role;
-      const byName = new Map(U.topics.map((x) => [x.name, x]));
-      U.topics = topics.map((n) => byName.get(n) ?? makeTopic(n));
+      const changes = changedFields(initialIdentity, entered);
+      if (changes.topics) {
+        const byName = new Map(U.topics.map(topic => [topic.name, topic]));
+        changes.topics = changes.topics.map(name => byName.get(name) ?? makeTopic(name));
+      }
+      Object.assign(U, changes);
       setUser(U);
     });
 
@@ -1610,15 +1683,15 @@
       li.append(el('strong', null, n.title), el('span', null, n.sub));
       return li;
     }));
-    if (notifDot) notifDot.hidden = state.notifRead;
+    if (notifDot) notifDot.hidden = U.notifRead;
     if (notifClear) {
-      notifClear.disabled = state.notifRead;
-      notifClear.textContent = t(state.notifRead ? 'd.notif.clearDone' : 'd.notif.clear');
+      notifClear.disabled = U.notifRead;
+      notifClear.textContent = t(U.notifRead ? 'd.notif.clearDone' : 'd.notif.clear');
     }
   }
   notifClear?.addEventListener('click', () => {
     if (!U) return;
-    state.notifRead = true;
+    U.notifRead = true;
     touchUser();
     renderNotifs();
   });
@@ -1690,6 +1763,7 @@
   });
   const saveRetry = byId('saveRetry');
   saveRetry?.addEventListener('click', () => {
+    if (reviewDirectoryGrant) { openPartC(); return; }
     saveRetry.disabled = true;
     saveProfile()
       .then(() => { reportSave(true); applyAll(); })
@@ -1730,7 +1804,7 @@
       if (!profileWrites && !needsRetry && JSON.stringify(fresh) !== JSON.stringify(U)) {
         U = fresh;
         confirmedCity = U.city;
-        state.notifRead = U.notifRead;
+        confirmedProfile = profileSnapshot(U);
         window.nodalLocationCheck?.setUser(user);
         applyAll();
       }
@@ -1749,7 +1823,7 @@
       if (publish) publish.hidden = data.user?.permission !== 'admin';
       if (publish && staffLabel) staffLabel.hidden = publish.hidden;
       confirmedCity = U.city;
-      state.notifRead = U.notifRead;
+      confirmedProfile = profileSnapshot(U);
       window.nodalLocationCheck?.setUser(data.user);
       const retry = byId('loadRetry');
       if (retry) retry.hidden = true;

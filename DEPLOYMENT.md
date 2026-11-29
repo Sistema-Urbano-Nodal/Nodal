@@ -327,6 +327,10 @@ Before releasing the notification bell, apply `supabase/migrations/2026111923265
 
 For news and featured opportunities in the bell, apply `supabase/migrations/20261124030000_editorial_bell.sql` after the publication email migrations and record version `20261124030000`. A new public editorial event becomes visible to existing members regardless of email subscription. Opening a notice clears it for that member. The chat-only notification RPC remains available to older clients.
 
+### Directory consent and leaving a group
+
+Before releasing the dashboard and messages changes, apply `supabase/migrations/20261128214000_confirm_last_group_leave.sql` and `supabase/migrations/20261128214500_atomic_profile_edits.sql` using the single-file SQL Migration Steps below. Record both versions. The first migration checks the active membership before allowing a group to be deleted. The second gives profile saves a single transaction across the profile, preferences and onboarding answers.
+
 ### Founder training benefits for 2027
 
 Before releasing the training flow, apply `supabase/migrations/20261128193756_training_benefits_2027.sql` using the single-file SQL Migration Steps and record version `20261128193756`. Existing accounts start without a verified training term. On the Founders tab of the publishing desk, look up the member and activate the training term after reconciling the first approved payment and terms acceptance. Record suspension only after any applicable grace period. The permanent badge and a 2026 pilot seat are separate from this term.
@@ -754,8 +758,8 @@ npm start
 
 1. Confirm `.env`, `.env.local`, `.env.production`, `.vercel/`, and `data/` are not committed.
 2. Apply every pending Supabase migration (every file in the release sections
-   above, most recently `20261128193756_training_benefits_2027.sql` under
-   "Founder training benefits for 2027", before pushing `main`) one file
+   above, most recently `20261128214500_atomic_profile_edits.sql` under
+   "Directory consent and leaving a group", before pushing `main`) one file
    at a time as described in "SQL Migration Steps" (never `supabase db push`
    against production) and confirm them.
 3. Configure Vercel environment variables.

@@ -835,6 +835,18 @@ function sanitizeProfilePatch(body) {
   if (![body.title, body.city, body.partC?.bio, body.partC?.references, body.partC?.availability, body.indicators?.leadership, body.indicators?.transmission].every(text)) {
     throw Object.assign(new Error('invalid profile payload'), { status: 400 });
   }
+  if (Object.hasOwn(body, 'directoryConsent')) {
+    const { directoryConsent, ...fields } = body;
+    if (typeof directoryConsent !== 'boolean') throw badRequest('directoryConsent must be a boolean');
+    return { ...fields, partC: { ...fields.partC, consent: directoryConsent } };
+  }
+  // The previous dashboard included its cached checkbox with every name change and read receipt.
+  // Only a deliberate choice may grant visibility. An older client can still withdraw.
+  if (body.partC?.consent === true && ('fullName' in body || 'notifRead' in body)) {
+    const partC = { ...body.partC };
+    delete partC.consent;
+    return { ...body, partC };
+  }
   return body;
 }
 

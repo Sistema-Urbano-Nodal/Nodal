@@ -127,6 +127,24 @@ function statefulFetch(state, calls, { expireAccessToken = false, signupResponse
       if (table === 'catalog_interests') return response(state.catalogInterests || []);
       if (['member_follows', 'member_interactions', 'stripe_customers', 'membership_acceptances'].includes(table)) return response([]);
     }
+    if (table === 'rpc/apply_member_profile_edit' && method === 'POST') {
+      if (!state.profile) return response('missing');
+      if (body.p_expected_city !== null && body.p_expected_city !== (state.profile.city_region ?? '')) {
+        return response('location_conflict');
+      }
+      const keys = ['profile', 'preferences', 'onboarding'];
+      for (const key of keys) {
+        if (Object.hasOwn(body.p_expected, key) !== Boolean(state[key])
+            || (body.p_expected[key] ?? null) !== (state[key]?.updated_at ?? null)) return response('stale');
+      }
+      const latest = Math.max(0, ...keys.map(key => Date.parse(state[key]?.updated_at) || 0));
+      const updated_at = new Date(latest + 1).toISOString();
+      for (const key of keys) {
+        const fields = body['p_' + key];
+        if (fields && Object.keys(fields).length) state[key] = { ...state[key], ...fields, updated_at };
+      }
+      return response('stored');
+    }
     if (table === 'profiles' && method === 'POST') return response([state.profile]);
     if (table === 'profiles' && method === 'PATCH') {
       state.profile = { ...state.profile, ...body };
@@ -424,16 +442,91 @@ test('Supabase partial profile updates preserve nested profile state and goals',
 
   const updated = await repo.updateUserProfile(TEST_USER_ID, {
     partC: { bio: 'Updated bio' },
+    indicators: { transmission: 'Formally' },
   });
+  assert.deepEqual(updated.indicators, { leadership: 'Regularly', transmission: 'Formally' });
 
-  const onboardingWrite = calls.find(({ url, options }) =>
-    url.pathname === '/rest/v1/onboarding_responses' && options.method === 'POST');
-  assert.equal(onboardingWrite.body[0].goals[0], 'build a coalition');
-  assert.equal(onboardingWrite.body[0].raw_answers.partC.bio, 'Updated bio');
-  assert.equal(onboardingWrite.body[0].raw_answers.partC.consent, true);
-  assert.equal(onboardingWrite.body[0].raw_answers.partC.linkedin, 'https://www.linkedin.com/in/persisted-member');
+  const { p_onboarding } = calls.find(call => call.url.pathname.endsWith('/apply_member_profile_edit')).body;
+  assert.equal(p_onboarding.goals[0], 'build a coalition');
+  assert.equal(p_onboarding.raw_answers.partC.bio, 'Updated bio');
+  assert.equal(p_onboarding.raw_answers.partC.consent, true);
+  assert.equal(p_onboarding.raw_answers.partC.linkedin, 'https://www.linkedin.com/in/persisted-member');
   assert.equal(updated.partC.consent, true);
   assert.deepEqual(updated.goals, ['build a coalition']);
+});
+
+test('legacy LinkedIn and unrelated onboarding answers survive an edit until the member clears the link', async () => {
+  const state = profileState();
+  const old = 'https://www.linkedin.com/in/old-member';
+  const replacement = 'https://www.linkedin.com/in/current-member';
+  delete state.onboarding.raw_answers.partC.linkedin;
+  state.onboarding.raw_answers.linkedin = old;
+  state.onboarding.raw_answers.referral = { source: 'festival' };
+  const repo = createSupabaseRepository({ env: testEnv(), fetchImpl: statefulFetch(state, []) });
+  const edit = patch => repo.updateUserProfile(TEST_USER_ID, patch);
+  const edited = await edit({ partC: { bio: 'New bio' } });
+  assert.equal(edited.linkedin, old);
+  assert.equal(edited.partC.linkedin, old);
+  assert.deepEqual(state.onboarding.raw_answers.referral, { source: 'festival' });
+  assert.equal((await edit({ linkedin: replacement })).partC.linkedin, replacement);
+  const cleared = await edit({ partC: { linkedin: '' } });
+  assert.equal(cleared.linkedin, '');
+  assert.equal(cleared.partC.bio, 'New bio');
+  assert.equal(state.onboarding.raw_answers.linkedin, '');
+});
+
+test('overlapping notification and profile writes keep both the read receipt and the new privacy choice', async () => {
+  const markRead = { notifRead: true };
+  const editProfile = { partC: { bio: 'New bio', consent: false } };
+  for (const [firstPatch, secondPatch] of [[markRead, editProfile], [editProfile, markRead]]) {
+    const state = profileState();
+    state.preferences.notification_preferences.dashboardRead = false;
+    state.preferences.notification_preferences.email = true;
+    state.preferences.data_consent.research = false;
+    const fetchImpl = statefulFetch(state, []);
+    const started = Promise.withResolvers();
+    const resume = Promise.withResolvers();
+    // Independent app instances see the same database. Hold the first write after its profile read.
+    const first = createSupabaseRepository({ env: testEnv(), fetchImpl: async (url, options) => {
+      if (options.method !== 'GET') {
+        started.resolve();
+        await resume.promise;
+      }
+      return fetchImpl(url, options);
+    } });
+    const second = createSupabaseRepository({ env: testEnv(), fetchImpl });
+    const pending = first.updateUserProfile(TEST_USER_ID, firstPatch);
+    await started.promise;
+    try { await second.updateUserProfile(TEST_USER_ID, secondPatch); }
+    finally { resume.resolve(); }
+    const saved = await pending;
+    assert.equal(saved.partC.bio, 'New bio');
+    assert.equal(saved.partC.consent, false);
+    assert.equal(saved.notifRead, true);
+    assert.equal(state.preferences.notification_preferences.email, true);
+    assert.equal(state.preferences.data_consent.research, false);
+  }
+});
+
+test('simultaneous profile edits preserve both changes, including when onboarding has not yet been created', async () => {
+  for (const firstVisit of [false, true]) {
+    const state = profileState();
+    if (firstVisit) state.onboarding = null;
+    const transport = statefulFetch(state, []);
+    const firstWrite = Promise.withResolvers(), resume = Promise.withResolvers();
+    const first = createSupabaseRepository({ env: testEnv(), fetchImpl: async (url, options) => {
+      if (options.method !== 'GET') { firstWrite.resolve(); await resume.promise; }
+      return transport(url, options);
+    } });
+    const second = createSupabaseRepository({ env: testEnv(), fetchImpl: transport });
+    const pending = first.updateUserProfile(TEST_USER_ID, { interests: ['public space'] });
+    await firstWrite.promise;
+    try { await second.updateUserProfile(TEST_USER_ID, { skills: ['planning'] }); }
+    finally { resume.resolve(); }
+    const saved = await pending;
+    assert.deepEqual(saved.interests, ['public space']);
+    assert.deepEqual(saved.skills, ['planning']);
+  }
 });
 
 test('Supabase profile updates preserve validation markers and enforce mentor eligibility', async () => {
@@ -670,9 +763,9 @@ test('a member cannot lift their own suspension through the profile API', async 
     accountStatus: 'active',
   });
   assert.equal(state.profile.account_status, 'disabled', 'the column is untouched');
-  const patches = calls.filter((c) => c.options.method === 'PATCH' && c.url.pathname.endsWith('/profiles'));
+  const patches = calls.filter(c => c.url.pathname.endsWith('/apply_member_profile_edit'));
   assert.ok(patches.length > 0, 'the profile was actually patched');
-  assert.ok(patches.every((c) => !('account_status' in (c.body || {}))),
+  assert.ok(patches.every((c) => !('account_status' in c.body.p_profile)),
     'account_status is never part of a profile write');
 });
 
@@ -683,8 +776,8 @@ test('Supabase maps server-owned app_role and never includes it in profile write
   const user = await repository.getUserById(TEST_USER_ID);
   assert.equal(user.permission, 'admin');
   await repository.updateUserProfile(TEST_USER_ID, { fullName: 'Updated Admin', app_role: 'member', permission: 'member' });
-  const profilePatches = calls.filter((call) => call.options.method === 'PATCH' && call.url.pathname.endsWith('/profiles'));
-  assert.ok(profilePatches.every((call) => !('app_role' in call.body)), 'app_role must remain server-owned');
+  const profilePatches = calls.filter(call => call.url.pathname.endsWith('/apply_member_profile_edit'));
+  assert.ok(profilePatches.every((call) => !('app_role' in call.body.p_profile)), 'app_role must remain server-owned');
   assert.equal(state.profile.app_role, 'admin');
 });
 
@@ -1399,7 +1492,7 @@ test('location acceptance and manual city guards use atomic owner filters withou
  await assert.rejects(repo.updateUserProfile(TEST_USER_ID,{city:'Stale',expectedCity:'Lima',fullName:'Stale name'}),{status:409});assert.equal(state.profile.full_name,'Persisted Member');assert.equal(JSON.stringify(state.preferences),beforePreferences);
  await repo.setUserLocation(TEST_USER_ID,{lat:1,lon:2,label:'Old'},'Lima');assert.equal(state.profile.city_lat,city.lat);
  calls.length=0;await repo.updateUserProfile(TEST_USER_ID,{title:'New title'});
- const profileWrite=calls.find(call=>call.options.method==='PATCH'&&call.url.pathname==='/rest/v1/profiles');assert.equal(Object.hasOwn(profileWrite.body,'city_region'),false);
+ const profileWrite=calls.find(call=>call.url.pathname.endsWith('/apply_member_profile_edit'));assert.equal(Object.hasOwn(profileWrite.body.p_profile,'city_region'),false);
 });
 
 test('fresh nullable and empty city baselines accept the first city but reject subsequent stale blank edits',async()=>{
@@ -1418,8 +1511,17 @@ test('fresh nullable and empty city baselines accept the first city but reject s
   const city={label:'Cambridge, Massachusetts, United States',lat:42.375,lon:-71.106111111};
   const result=mode==='accept'?await repo.acceptUserLocation(TEST_USER_ID,city,''):await repo.updateUserProfile(TEST_USER_ID,{city:city.label,expectedCity:''});
   assert.equal(result?.city,city.label,`${mode} from ${baseline}`);
-  const write=calls.find(call=>call.options.method==='PATCH');assert.equal(write.url.searchParams.get('or'),'(city_region.is.null,city_region.eq.)');assert.equal(write.url.searchParams.get('id'),`eq.${TEST_USER_ID}`);assert.equal(write.url.searchParams.has('city_region'),false);
-  if(mode==='accept')assert.equal(write.url.searchParams.get('account_status'),'eq.active');
+  if(mode==='accept') {
+    const write=calls.find(call=>call.options.method==='PATCH');
+    assert.equal(write.url.searchParams.get('or'),'(city_region.is.null,city_region.eq.)');
+    assert.equal(write.url.searchParams.get('id'),`eq.${TEST_USER_ID}`);
+    assert.equal(write.url.searchParams.has('city_region'),false);
+    assert.equal(write.url.searchParams.get('account_status'),'eq.active');
+  } else {
+    const write=calls.find(call=>call.url.pathname.endsWith('/apply_member_profile_edit'));
+    assert.equal(write.body.p_user_id,TEST_USER_ID);
+    assert.equal(write.body.p_expected_city,'');
+  }
   assert.equal(await repo.acceptUserLocation(TEST_USER_ID,city,''),null);
   await assert.rejects(repo.updateUserProfile(TEST_USER_ID,{city:'Stale',expectedCity:''}),{status:409});assert.equal(state.profile.city_region,city.label);
  }

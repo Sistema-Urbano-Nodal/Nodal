@@ -46,6 +46,7 @@ const fields = {
 const commands = {
   direct: ['targetId', 'body', 'clientId'], send: ['threadId', 'body', 'clientId'],
   block: ['threadId'], read: ['threadId', 'revision'], accept: ['threadId'], decline: ['threadId'], leave: ['threadId'],
+  leaveAndDeleteGroup: ['threadId'],
   group: ['name', 'targetIds', 'clientId'], invite: ['threadId', 'targetId', 'clientId'],
   createProject: ['threadId', 'title', 'goal', 'clientId'], link: ['threadId', 'projectId', 'link'],
   step: ['threadId', 'projectId', 'description', 'assigneeId', 'clientId'],
@@ -59,6 +60,8 @@ export function createHostedWorkspace(clients) {
     async execute(actorId, op, data) {
       clients ??= createSupabaseClients();
       let rpc = 'member_workspace', body = {p_actor:actorId, p_op:op, p_data:data};
+      // An older database rejects this name instead of silently deleting the last member's group.
+      if (op === 'leave') body.p_op = 'leaveGroup';
       if (op === 'notifications' || op === 'combinedBell') {
         rpc = op === 'combinedBell' ? 'member_workspace_bell' : 'member_workspace_notifications';
         body = {p_actor:actorId};

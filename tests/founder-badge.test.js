@@ -200,7 +200,7 @@ test('another member\'s card says whether they hold the badge, without its date'
   const consent = { bio: 'Works on bus corridors.', linkedin: '', portfolio: '', references: '', availability: '', consent: true };
   const ana = app.account('Ana Fundadora', 'ana@example.test');
   const bruno = app.account('Bruno Dias', 'bruno@example.test');
-  for (const member of [ana, bruno]) assert.equal((await app.call('/api/me', { cookie: member.cookie, method: 'PATCH', body: { fullName: member.user.full_name, partC: consent } })).status, 200);
+  for (const member of [ana, bruno]) assert.equal((await app.call('/api/me', { cookie: member.cookie, method: 'PATCH', body: { fullName: member.user.full_name, partC: consent, directoryConsent: true } })).status, 200);
   assert.equal((await grant(app, admin, 'ana@example.test')).status, 201);
   const card = await app.json(`/api/users/${ana.id}`, { cookie: bruno.cookie });
   assert.equal(card.status, 200);
@@ -405,12 +405,13 @@ test('Supabase answers an id that is not a uuid as no founder, without a request
 test('Supabase profile updates never write founder_since, whatever the patch says', async () => {
   const { calls, repository } = supabaseFake(({ method, url }) => {
     if (url.pathname === '/rest/v1/profiles') return [{ ...PROFILE }];
+    if (url.pathname === '/rest/v1/rpc/apply_member_profile_edit' && method === 'POST') return { rows: 'stored' };
     if (method === 'GET' || method === 'POST') return [];
     return undefined;
   });
   await repository.updateUserProfile(ANA, { fullName: 'Ana Fundadora', founder: true, founderSince: '2020-01-01T00:00:00.000Z', founder_since: '2020-01-01T00:00:00.000Z' });
   const writes = calls.filter((c) => c.method !== 'GET');
-  assert.ok(writes.some((c) => c.method === 'PATCH' && c.url.pathname === '/rest/v1/profiles'), 'the profile was patched');
+  assert.ok(writes.some((c) => c.method === 'POST' && c.url.pathname.endsWith('/apply_member_profile_edit')), 'the profile was patched');
   assert.ok(writes.every((c) => !JSON.stringify(c.body).includes('founder')), 'no founder field in any write');
 });
 

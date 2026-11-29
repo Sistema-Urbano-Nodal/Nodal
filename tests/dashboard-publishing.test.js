@@ -38,12 +38,12 @@ async function consoleFor(me, nodes = {}) {
     normalizeApiUser: (user) => ({ city: 'Lima', role: 'Planner', topics: ['mobility'], notifRead: false, ...user }),
     applyAll() {},
     openUserDialog() {},
-    state: {},
+    profileSnapshot: structuredClone,
     window: {},
   };
   // init() asks partADone() whether to prompt for the profile; that line is cut from the same file.
   const partA = source.match(/^ {2}const partADone = .*$/m)[0];
-  vm.runInNewContext(`let U, confirmedCity;\n${partA}\n${source.slice(start, end)}\nglobalThis.done = init();`, context, { filename: 'dashboard-init.js' });
+  vm.runInNewContext(`let U, confirmedCity, confirmedProfile, dashboardPermission;\n${partA}\n${source.slice(start, end)}\nglobalThis.done = init();`, context, { filename: 'dashboard-init.js' });
   await context.done;
   // Both halves of the staff group move together; a test that reads `.hidden` reads the link.
   assert.equal(label.hidden, link.hidden, 'the Team label shows exactly when the link does');

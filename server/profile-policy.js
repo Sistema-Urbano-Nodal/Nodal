@@ -64,12 +64,20 @@ export function normalizePartC(value, current = DEFAULT_PART_C) {
   return out;
 }
 
+// Older clients edit the top-level directory link; the profile editor edits the Part C link.
+export function withLinkedinAliases(patch) {
+  const fromPartC = Object.hasOwn(patch.partC ?? {}, 'linkedin');
+  if (!fromPartC && !Object.hasOwn(patch, 'linkedin')) return patch;
+  const linkedin = fromPartC ? patch.partC.linkedin : patch.linkedin;
+  return { ...patch, linkedin, partC: { ...patch.partC, linkedin } };
+}
+
 export function normalizeIndicators(value) {
   return { ...DEFAULT_INDICATORS, ...(value && typeof value === 'object' ? value : {}) };
 }
 
-export function cleanIndicators(value) {
-  const merged = normalizeIndicators(value);
+export function cleanIndicators(value, current = DEFAULT_INDICATORS) {
+  const merged = { ...current, ...value };
   return Object.fromEntries(Object.entries(DEFAULT_INDICATORS).map(([key, fallback]) => {
     const candidate = plainText(merged[key] ?? fallback);
     return [key, INDICATOR_VALUES[key].has(candidate) ? candidate : fallback];

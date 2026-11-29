@@ -13,14 +13,15 @@ function profileHarness() {
   assert.ok(start>0&&end>start);
   const window=events(), requests=[], saving=[], profiles=[];
   window.nodalLocationCheck={setSaving:v=>saving.push(v),setUser:u=>profiles.push({...u})};
-  const context={window, U:{id:'me',city:'Mococa',role:'Researcher',topics:[],partC:{consent:false}},confirmedCity:'Mococa',state:{},Promise,
+  const context={window, U:{id:'me',city:'Mococa',role:'Researcher',topics:[],partC:{consent:false}},confirmedCity:'Mococa',Promise,
     api:async(path,opts)=>{requests.push(JSON.parse(opts.body));return{user:{...context.U}};},
-    serializeUser:u=>({...u}),normalizeApiUser:u=>u,applyAll:()=>{},document:{getElementById:()=>null},partCCount:()=>0,partCTotal:5,
+    normalizeApiUser:u=>({...u,role:u.title??u.role}),applyAll:()=>{},document:{getElementById:()=>null},partCCount:()=>0,partCTotal:5,
     CustomEvent:class {constructor(type,opts){this.type=type;this.detail=opts.detail;}},
   };
   window.dispatchEvent=e=>window.emit(e.type,e.detail);
   vm.createContext(context);
   vm.runInContext(src.slice(src.indexOf('  function serializeUser'),src.indexOf('  /* ================= model')),context);
+  context.confirmedProfile=vm.runInContext('profileSnapshot(U)',context);
   vm.runInContext(src.slice(start,end),context);
   return {context,window,requests,saving,profiles,save:()=>vm.runInContext('saveProfile()',context)};
 }
@@ -34,7 +35,7 @@ test('profile edits queued during location acceptance save the confirmed city an
   h.window.emit('nodal:location-saving',{saving:false});await saved;
   assert.equal(h.requests.length,1);assert.equal(Object.hasOwn(h.requests[0],'city'),false);
   assert.equal(h.context.U.city,'Cambridge, Massachusetts, United States');
-  assert.equal(h.requests[0].title,'Updated researcher');assert.equal(h.requests[0].partC.consent,false);
+  assert.equal(h.requests[0].title,'Updated researcher');assert.equal(Object.hasOwn(h.requests[0],'partC'),false);
   assert.equal(h.saving.at(-1),false);
 });
 
@@ -66,13 +67,14 @@ test('a profile editor opened during acceptance follows the confirmed city witho
   assert.equal(field.value,'An intentional city edit');
 });
 
-test('unrelated profile saves omit the city so another tab cannot undo an accepted move',()=>{
-  const src=read('dashboard'),start=src.indexOf('  function serializeUser'),end=src.indexOf('  /* ================= model');
-  const ctx={confirmedCity:'Mococa',state:{notifRead:false}};vm.createContext(ctx);vm.runInContext(src.slice(start,end),ctx);
-  ctx.user={name:'Member',city:'Mococa',topics:[],partC:{consent:false}};
-  let patch=vm.runInContext('serializeUser(user)',ctx);assert.equal(Object.hasOwn(patch,'city'),false);
-  ctx.user.city='Cambridge';patch=vm.runInContext('serializeUser(user)',ctx);
-  assert.equal(patch.city,'Cambridge');assert.equal(patch.expectedCity,'Mococa');
+test('unrelated saves omit the city and city edits send the last confirmed city',async()=>{
+  const h=profileHarness();
+  h.context.U.role='Planner';
+  await h.save();
+  assert.deepEqual(h.requests[0], { title:'Planner' });
+  h.context.U.city='Cambridge';
+  await h.save();
+  assert.deepEqual(h.requests[1], { city:'Cambridge', expectedCity:'Mococa' });
 });
 
 test('globe discards an old response and immediately refetches after a city update',async()=>{
