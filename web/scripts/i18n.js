@@ -709,10 +709,6 @@
   // Keep homepage copy page-scoped: catalog and
   // member-console pages share keys but retain their current vocabulary.
   const HOME_ES = {
-    'hero.building': 'Encuentra aliados',
-    'hero.infra': 'para tu',
-    'hero.collabPre': '',
-    'hero.collabMark': 'proyecto urbano',
     'mem.f2': 'Recursos, casos y círculos de lectura',
     'mem.f3': 'Rutas de aprendizaje y convocatorias regionales',
     'mem.f4': 'Intercambio de experiencias con otros miembros',
@@ -884,10 +880,6 @@
   };
 
   const HOME_PT = {
-    'hero.building': 'Encontre parceiros',
-    'hero.infra': 'para seu',
-    'hero.collabPre': '',
-    'hero.collabMark': 'projeto urbano',
     'mem.f2': 'Recursos, casos e círculos de leitura',
     'mem.f3': 'Trilhas de aprendizagem e editais regionais',
     'mem.f4': 'Troca de experiências com outros membros',

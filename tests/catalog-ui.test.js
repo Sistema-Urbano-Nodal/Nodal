@@ -363,8 +363,9 @@ function dictionaryKeys(source, name) {
 test('homepage leads with membership choices and retains the network story and festival archive', () => {
   const html = index();
   assert.match(html, /<body data-page="home">/);
-  assert.match(html, /data-i18n="hero\.building">Find partners</);
-  assert.match(html, /data-i18n="hero\.collabMark">urban project</);
+  assert.match(html, /data-i18n="hero\.building">A living network</);
+  assert.match(html, /data-i18n="hero\.infra">for Latin America's</);
+  assert.match(html, /data-i18n="hero\.collabMark">urban transformation</);
   const order = [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]);
   assert.deepEqual(order, ['home', 'membership', 'urbanismo', 'platform', 'profile', 'resources', 'fiiu']);
   for (const id of ['about', 'problem', 'insight', 'knowledge', 'partners', 'leaderRow']) {

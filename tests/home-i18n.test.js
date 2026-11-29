@@ -276,8 +276,8 @@ const HOME_KEYS=[
 ];
 const SNAPSHOTS={
   "home": {
-    "es": "81a9d8ccc226ecc84368543dad76b069a50107f9059b22db23e73ea4f6af67bb",
-    "pt": "76c45d4beb558bd906c2b0b0fcef89a866f2fe9a6d8ef63edecd11cc3943325c"
+    "es": "d9e59852b5a13e841860cc704c6845103810c904fe5e88fde04c2d64b7bcc7d6",
+    "pt": "0bfb6608edeabae296fd31adc5bd482143143fd92b6969e696dd0d590c3fcd6d"
   },
   "nonhome": {
     "es": "810c24a455bf737c5d5f75c8151bf695ff476d3ec542fca87e9560b390384492",
