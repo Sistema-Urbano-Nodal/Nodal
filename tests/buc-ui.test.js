@@ -240,12 +240,12 @@ test('the knowledge hub has a Biblioteca Urbana Colaborativa block with BUC’s 
  const h=await knowledgeHub(path=>path.startsWith('/api/readings?')?ALL:{status:404,data:{}});
  const [request]=readingsOf(h.requests);assert.deepEqual(params(request),{context:'knowledge',limit:'6'},'no filters: every category');
  const block=h.hub.querySelector('.f-buc');assert.ok(block,'the library block');assert.equal(block.hidden,false);
- assert.ok(h.hub.querySelector('.f-hub-grid').children.includes(block),'it sits with the hub’s other blocks');
+ assert.deepEqual(h.hub.querySelector('.hub-layout').children,[h.hub.querySelector('.hub-destinations'),block],'the open library follows the catalog and archive links');
  assert.equal(block.children[0].tagName,'h2');assert.equal(block.children[0].dataset.fiiuText,'bucLibrary');assert.ok(key(block,'bucLibraryHint'));
  assert.deepEqual(anchors(block).map(text),NAMES.en);assert.ok(anchors(block).every(a=>a.href.startsWith('https://buc.sistemaurbano.org/busqueda?')));
  h.lang('es');assert.deepEqual(anchors(block).map(text),NAMES.es);
  const down=await knowledgeHub(()=>({status:503,data:{}}));const none=down.hub.querySelector('.f-buc');
- assert.ok(!none||none.hidden,'no answer, no block');assert.ok(down.hub.querySelector('.f-hub-card'),'the rest of the hub is untouched');
+ assert.ok(!none||none.hidden,'no answer, no block');assert.equal(down.hub.querySelector('.hub-destinations').querySelectorAll('a').length,3,'the three destinations still work without the library');
 });
 
 /* ================= B1: strings and script tags ================= */

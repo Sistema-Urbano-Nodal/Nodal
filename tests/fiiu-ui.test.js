@@ -422,10 +422,22 @@ test('the festival date range follows a language change',async()=>{
 // context adds or replaces globals, as widgetHarness's does (a Date frozen at a festival hour).
 async function hubHarness(page,respond,context={}){
  const body=new Node('body'),hub=new Node(),message=new Node(),requests=[];hub.dataset.hub=page;body.append(hub,message);
+ let staticHeading, artwork;
+ if(page==='knowledge'||page==='resources'){
+  const html=readFileSync(new URL('../web/pages/'+page+'.html',import.meta.url),'utf8');
+  const headings=[...html.matchAll(/<h1\b([^>]*)>([^<]+)<\/h1>/g)];
+  assert.equal(headings.length,1,'the page delivers one heading before the scripts run');
+  const [,attrs,text]=headings[0], intro=new Node('header');
+  staticHeading=new Node('h1');staticHeading.id=attrs.match(/\bid="([^"]+)"/)?.[1];staticHeading.dataset.fiiuText=attrs.match(/data-fiiu-text="([^"]+)"/)?.[1];staticHeading.textContent=text;
+  assert.equal(staticHeading.id,'hub-title');assert.equal(staticHeading.dataset.fiiuText,page+'Title');
+  const images=[...html.matchAll(/<img\b[^>]*>/g)].filter(([tag])=>/class="[^"]*\bhub-art\b/.test(tag));
+  assert.equal(images.length,1,'the page delivers one illustration');
+  artwork=new Node('img');artwork.className='hub-art';intro.className='f-hub-intro';intro.append(staticHeading,artwork);hub.append(intro);
+ }
  const document={body,documentElement:{lang:'en'},getElementById:id=>({fiiuHub:hub,fiiuStatus:message})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
  const ctx={document,window:{nodalI18n:{lang:'en',onChange(){}}},Intl,Date,Error,AbortSignal,fetch:async path=>{requests.push(path);const result=await respond(path);return{ok:!result.status||result.status<400,status:result.status||200,json:async()=>result.data??result};},...context};
  vm.createContext(ctx);for(const name of ['fiiu-ui','fiiu-hubs'])vm.runInContext(readFileSync(new URL('../web/scripts/'+name+'.js',import.meta.url),'utf8'),ctx);await flush();
- return{hub,requests};
+ return{hub,requests,staticHeading,artwork};
 }
 
 test('the dashboard widget and the community card follow the registration settings',async()=>{
@@ -438,14 +450,37 @@ test('the dashboard widget and the community card follow the registration settin
  const offline=await hubHarness('community',()=>({status:503,data:{error:'unavailable'}}));assert.equal(key(offline.hub,'register').href,'fiiu.html','without the settings the card keeps Register');
 });
 
-test('the resources hub card says what it leads to instead of repeating the page heading, in every language',async()=>{
- const {hub}=await hubHarness('resources',path=>widgetFeed(path)),heading=hub.querySelector('h1'),card=hub.querySelector('.f-hub-card');
- assert.equal(heading.dataset.fiiuText,'resourcesTitle');assert.equal(key(card,'resources').tagName,'h2');
- assert.deepEqual(card.querySelectorAll('p').map(node=>node.dataset.fiiuText),['resourcesHint']);
- assert.deepEqual(card.querySelectorAll('a').map(a=>a.href),['opportunities.html?kind=opportunity','opportunities.html?kind=resource,case_study']);
- const context={window:{nodalI18n:{lang:'en',onChange(){}}},document:{documentElement:{lang:'en'},querySelectorAll:()=>[]},Intl,Date,Error};
- vm.runInNewContext(readFileSync(new URL('../web/scripts/fiiu-ui.js',import.meta.url),'utf8'),context);const {rows}=context.window.Fiiu;
- assert.equal(rows.resourcesHint.length,3);rows.resourcesHint.forEach((text,i)=>{assert.ok(text.trim());assert.notEqual(text,rows.resourcesTitle[i]);});
+test('the public hubs name each destination in all three languages and link to its own catalog or archive',async()=>{
+ const training=['courses.html','Courses and masterclasses','Cursos y masterclasses','Cursos e masterclasses'];
+ const resources=['opportunities.html?kind=resource,case_study','Resources and case studies','Recursos y casos de estudio','Recursos e estudos de caso'];
+ const recordings=['fiiu.html#materials','FIIU recordings and materials','Grabaciones y materiales del FIIU','Gravações e materiais do FIIU'];
+ const opportunities=['opportunities.html?kind=opportunity','Opportunities','Oportunidades','Oportunidades'];
+ const titles={knowledge:['Knowledge we build together','Conocimiento que construimos juntos','Conhecimento que construímos juntos'],resources:['Ideas and opportunities to put into practice','Ideas y oportunidades para llevar a la práctica','Ideias e oportunidades para colocar em prática']};
+ for(const [page,expected] of [['knowledge',[training,resources,recordings]],['resources',[opportunities,resources]]]){
+  for(const [index,lang] of ['en','es','pt'].entries()){
+   const {hub,staticHeading,artwork}=await hubHarness(page,path=>widgetFeed(path),{window:{nodalI18n:{lang,onChange(){}}}});
+   const nav=hub.querySelector('.hub-destinations'),links=nav.querySelectorAll('a'),heading=hub.querySelector('h1');
+   assert.deepEqual(hub.querySelectorAll('h1'),[staticHeading]);assert.equal(heading.textContent,titles[page][index]);
+   assert.equal(hub.querySelector('.hub-art'),artwork);
+   assert.equal(nav.tagName,'nav');assert.equal(nav.getAttribute('aria-labelledby'),heading.id);
+   assert.deepEqual(links.map(anchor=>anchor.href),expected.map(entry=>entry[0]));
+   for(const [i,anchor] of links.entries()){
+    const title=anchor.querySelector('.hub-link-title'),hint=anchor.querySelector('.hub-link-hint');
+    assert.equal(title.textContent,expected[i][index+1]);assert.ok(hint.textContent);assert.notEqual(hint.textContent,hint.dataset.fiiuText);
+    assert.equal(anchor.getAttribute('aria-labelledby'),title.id);assert.equal(anchor.getAttribute('aria-describedby'),hint.id);
+   }
+  }
+ }
+});
+
+test('a failed festival news feed can be retried without hiding resource links',async()=>{
+ let fail=true;
+ const {hub,requests}=await hubHarness('resources',()=>fail?{status:503,data:{error:'unavailable'}}:publicData);
+ const collection=hub.querySelector('.hub-collection'),nav=hub.querySelector('.hub-destinations');
+ assert.ok(key(collection,'news'));assert.ok(key(collection,'loadError'));assert.equal(nav.querySelectorAll('a').length,2);
+ fail=false;await key(collection,'retry').listeners.click();
+ assert.deepEqual(requests,['/api/fiiu?kind=news','/api/fiiu?kind=news']);
+ assert.ok(key(collection,'noNews'));assert.equal(key(collection,'allNews').href,'fiiu.html#news');assert.equal(key(collection,'retry'),undefined);
 });
 
 test('the English festival strings spell organiser the British way, as the page names the organiser dashboard',()=>{

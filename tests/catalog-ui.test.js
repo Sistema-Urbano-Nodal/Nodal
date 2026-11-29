@@ -367,7 +367,7 @@ test('homepage leads with membership choices and retains the network story and f
   assert.match(html, /data-i18n="hero\.infra">for Latin America's</);
   assert.match(html, /data-i18n="hero\.collabMark">urban transformation</);
   const order = [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(order, ['home', 'membership', 'urbanismo', 'platform', 'profile', 'resources', 'fiiu']);
+  assert.deepEqual(order, ['home', 'membership', 'about', 'urbanismo', 'platform', 'profile', 'resources', 'fiiu']);
   for (const id of ['about', 'problem', 'insight', 'knowledge', 'partners', 'leaderRow']) {
     assert.equal(html.split(`id="${id}"`).length, 2, `#${id} still points to one destination`);
   }

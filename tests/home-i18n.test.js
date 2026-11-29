@@ -276,8 +276,8 @@ const HOME_KEYS=[
 ];
 const SNAPSHOTS={
   "home": {
-    "es": "d9e59852b5a13e841860cc704c6845103810c904fe5e88fde04c2d64b7bcc7d6",
-    "pt": "0bfb6608edeabae296fd31adc5bd482143143fd92b6969e696dd0d590c3fcd6d"
+    "es": "585e84afdf36677f6f3d5d5e0423f17df99e06c2dcf2a394b4e433eb41e70b18",
+    "pt": "19f39b2f79e41e7cf20749fbec087be1e6f637fc085fc88c6e9c77bd5fd66d46"
   },
   "nonhome": {
     "es": "810c24a455bf737c5d5f75c8151bf695ff476d3ec542fca87e9560b390384492",
@@ -416,4 +416,31 @@ test('the hero ends on collaborative urbanism, highlighted, and the approach sec
   assert.match(css,/\.hero-sub mark\s*\{/,'the hero highlight has its own style, not the browser yellow');
   const home=load('home').api;
   for(const [index,lang] of [[1,'es'],[2,'pt']]){home.apply(lang);for(const [key,copy] of Object.entries(COPY))assert.equal(home.t(key),copy[index],`${lang} ${key}`);}
+});
+
+test('the network introduction, street example and resource descriptions switch languages and restore the HTML copy',()=>{
+  const html=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8');
+  const about=html.match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+  const steps=html.match(/<ol class="street-steps">([\s\S]*?)<\/ol>/)?.[1];
+  assert.ok(about&&steps);
+  assert.equal((steps.match(/<li>\s*<h3\b[^>]*>[^<]+<\/h3>\s*<p\b[^>]*>[^<]+<\/p>\s*<\/li>/g)||[]).length,3);
+  const credit=readFileSync(new URL('../web/assets/source/training-city-credit.txt',import.meta.url),'utf8');
+  for(const url of credit.match(/https:\/\/\S+/g))assert.ok(about.includes('href="'+url+'"'),url);
+  assert.match(about,/<figure class="home-about-photo">[\s\S]*training-city-684\.webp 684w, \/assets\/training-city\.webp 1368w[\s\S]*width="1368" height="720"[\s\S]*Steffen Schmitz[\s\S]*CC BY-SA 4.0/);
+
+  const rows=[...html.matchAll(/data-i18n="((?:homeAbout|street)\.[\w]+|res\.r[123]p)">([^<]+)</g)];
+  assert.equal(new Set(rows.map(([,key])=>key)).size,14);
+  const nodes=rows.map(([,i18n,textContent])=>({dataset:{i18n},textContent}));
+  const {api}=load('home',nodes),english=nodes.map(n=>n.textContent);
+  const text=key=>nodes.find(node=>node.dataset.i18n===key).textContent;
+  for(const [lang,title,trial] of [['es','¿Qué es NODAL?','Acordar una prueba'],['pt','O que é a NODAL?','Combinar um teste']]){
+    api.apply(lang);
+    assert.equal(text('homeAbout.title'),title);assert.equal(text('street.trialTitle'),trial);
+    for(const [idx,node] of nodes.entries()){
+      if(node.dataset.i18n==='homeAbout.place')continue; // The Colombian place names are the same in Spanish and English.
+      assert.notEqual(node.textContent,english[idx],node.dataset.i18n+' in '+lang);
+      assert.notEqual(node.textContent,node.dataset.i18n);
+    }
+  }
+  api.apply('en');assert.deepEqual(nodes.map(n=>n.textContent),english);
 });

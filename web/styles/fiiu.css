@@ -273,6 +273,110 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .f-segmented{display:inline-flex}.f-shell .f-segmented>.f-filter{border-radius:0}.f-shell .f-segmented>.f-filter+.f-filter{margin-left:-2px}.f-shell .f-segmented>.f-filter:first-child{border-radius:7px 0 0 7px}.f-shell .f-segmented>.f-filter:last-child{border-radius:0 7px 7px 0}.f-segmented[aria-busy="true"]{opacity:.6}
 @media(max-width:1000px){.f-conversations-layout{grid-template-columns:minmax(0,1fr)}}
 @media(pointer:coarse){.f-shell .f-segmented>.f-filter,.f-question-links>.f-text-link{min-height:44px}}
+
+/* Knowledge and Resources share the public navigation, library and festival feed. */
+.public-hub {
+  --hub-ink: #173d37;
+  --hub-muted: #4e645b;
+  --hub-line: #c9d7cd;
+  max-width: 1192px;
+  margin-inline: auto;
+}
+.public-hub .f-hub-intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(112px, 24%, 256px);
+  align-items: center;
+  gap: clamp(14px, 3vw, 42px);
+  margin-top: clamp(16px, 2.2vw, 32px);
+  padding: clamp(12px, 2vw, 24px) clamp(18px, 3.8vw, 52px);
+  background: #e8f2e4;
+  border-bottom: 2px solid #9abc99;
+}
+.public-hub .hub-art {
+  display: block;
+  justify-self: center;
+  width: 100%;
+  height: clamp(100px, 14vw, 176px);
+  object-fit: contain;
+}
+.public-hub[data-hub="resources"] .f-hub-intro {
+  background: #e6efeb;
+  border-color: #a1b8ae;
+}
+.f-page .public-hub .f-hub-intro h1 {
+  max-width: 24ch;
+  margin: 0;
+  font-size: clamp(2rem, 4.3vw, 3.95rem);
+  font-weight: 620;
+  line-height: 1.06;
+  letter-spacing: -.05em;
+  hyphens: manual;
+  color: var(--hub-ink);
+}
+.hub-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, .8fr);
+  align-items: start;
+  gap: clamp(25px, 4vw, 58px);
+  padding-block: clamp(18px, 2.6vw, 36px);
+}
+.hub-destinations { display: grid; min-width: 0; }
+.public-hub .hub-destination {
+  position: relative;
+  display: grid;
+  align-content: center;
+  gap: 6px;
+  padding: 19px 44px 19px 0;
+  border-bottom: 1px solid var(--hub-line);
+  text-decoration: none;
+  color: var(--hub-ink);
+}
+.hub-destination::after {
+  content: "";
+  position: absolute;
+  inset-inline-end: 14px;
+  top: calc(50% - 5px);
+  width: 9px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 2px 2px 0 0;
+  transform: rotate(45deg);
+}
+.public-hub .hub-destination-featured {
+  margin-bottom: 3px;
+  padding: clamp(19px, 2.4vw, 34px) 54px clamp(19px, 2.4vw, 34px) clamp(18px, 2vw, 28px);
+  border: 0;
+  border-radius: 8px;
+  background: var(--hub-ink);
+  color: white;
+}
+.hub-destination-featured::after { inset-inline-end: 24px; color: #b1e794; }
+.hub-link-title { font-size: clamp(1.06rem, 1.65vw, 1.4rem); font-weight: 650; line-height: 1.22; }
+.hub-destination-featured .hub-link-title { font-size: clamp(1.32rem, 2.2vw, 1.9rem); }
+.hub-link-hint { max-width: 52ch; color: var(--hub-muted); font-size: .93rem; line-height: 1.5; }
+.hub-destination-featured .hub-link-hint { color: #dfede5; }
+.hub-destination:is(:hover, :focus-visible) .hub-link-title { text-decoration: underline; text-underline-offset: .15em; }
+.public-hub .hub-collection { min-width: 0; margin: 0; padding: 0; border: 0; }
+.public-hub .hub-collection h2 { margin: 0 0 8px; color: var(--hub-ink); font-size: clamp(1.35rem, 2.1vw, 1.75rem); }
+.public-hub .hub-collection > p { margin: 0; color: var(--hub-muted); font-size: .93rem; }
+.public-hub .buc-list { display: grid; gap: 0; margin-top: 12px; }
+.public-hub .buc-list > li { border-top: 1px solid var(--hub-line); }
+.public-hub .buc-link { display: inline-flex; align-items: center; min-height: 44px; padding-block: 8px; }
+.public-hub .buc-list.is-items .buc-item { padding-block: 6px; }
+.public-hub .f-news { display: grid; grid-template-columns: 1fr; gap: 0; }
+.public-hub .f-news .f-empty { margin: 0; padding: 0; border: 0; color: var(--hub-muted); }
+.public-hub .f-news-item { padding-block: 14px; }
+.public-hub .f-news-item h3 { margin: 0 0 4px; }
+.public-hub .f-news > .f-text-link { justify-self: start; display: inline-flex; align-items: center; min-height: 44px; }
+@media (max-width: 760px) {
+  .hub-layout { grid-template-columns: 1fr; gap: 28px; }
+  .public-hub .f-hub-intro { grid-template-columns: minmax(0, 1fr) clamp(58px, 17vw, 120px); gap: 12px; padding: 14px; }
+  .public-hub .hub-art { height: auto; max-height: 120px; }
+  .f-page .public-hub .f-hub-intro h1 { font-size: clamp(1.55rem, 5vw, 2.2rem); }
+  .public-hub .hub-destination { padding-block: 14px; }
+  .public-hub .hub-destination-featured { padding-block: 19px; }
+}
+
 /* Organiser: programme, party announcement, ratings */
 /* Programme: days side by side where the sheet is wide (each at least 460px, so the open form keeps its fields readable), one column on phones. A day's
    heading is its only break; its blocks are spaced, not ruled. Each row is time, title with its kind and Edited pill, then Edit; the form opens under it. */

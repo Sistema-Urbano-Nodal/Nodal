@@ -4,10 +4,34 @@
  const hub=document.getElementById('fiiuHub'),widget=document.getElementById('fiiuDashboardBody'),message=document.getElementById('fiiuStatus');
  // A link is given as [key, url], or as a node when the caller updates it later.
  function card(title,copy,links,featured=false){const box=el('article','f-hub-card'+(featured?' featured':''));box.append(tr('h2',title),tr('p',copy));const actions=el('div','f-actions');for(const item of links)actions.append(Array.isArray(item)?link(...item):item);box.append(actions);return box;}
+ function destination(titleKey, hintKey, href, featured = false) {
+  const anchor = el('a', featured ? 'hub-destination hub-destination-featured' : 'hub-destination');
+  const title = tr('span', titleKey, 'hub-link-title');
+  const hint = tr('span', hintKey, 'hub-link-hint');
+  title.id = 'hub-' + titleKey;
+  hint.id = 'hub-' + hintKey;
+  anchor.href = href;
+  anchor.setAttribute('aria-labelledby', title.id);
+  anchor.setAttribute('aria-describedby', hint.id);
+  anchor.append(title, hint);
+  return anchor;
+ }
  // Hubs list news from the news feed (the unfiltered /api/fiiu page mixes in materials); each feed page also carries the event and the registration settings.
  async function news(container,heading='h3',page=api('/api/fiiu?kind=news')){try{const data=await page;contentCards(container,data.content.slice(0,5),'noNews',heading);container.append(link('allNews','fiiu.html#news','f-text-link'));}catch(err){container.replaceChildren(tr('p','loadError'),button('retry',()=>news(container,heading)));}}
- if(hub){const page=hub.dataset.hub;const intro=el('div','f-hub-intro');intro.append(tr('h1',page+'Title'));if(page==='community')intro.append(tr('p','communityIntro'));hub.append(intro);const grid=el('div','f-hub-grid');hub.append(grid);
+ if(hub){
+  const page=hub.dataset.hub;
+  // The public hubs deliver their illustrated header in the HTML. Community
+  // and older cached hub pages still need the header built here.
+  if (!hub.querySelector('h1')) {
+   const intro = el('div', 'f-hub-intro');
+   const heading = tr('h1', page + 'Title');
+   intro.append(heading);
+   if (page === 'community') intro.append(tr('p','communityIntro'));
+   else heading.id = 'hub-title';
+   hub.append(intro);
+  }
   if(page==='community'){
+   const grid=el('div','f-hub-grid');hub.append(grid);
    const register=link('register','fiiu.html'),festival=card('dates','intro',[register,['website','https://fiiu.sistemaurbano.org/']],true);festival.prepend(el('p','f-festival-name','FIIU Fest 11'),tr('span','spanishContent','content-language'));
    const events=card('events','eventsHint',[['viewProgramme','fiiu.html#programme'],['people','dashboard.html#network']]);
    grid.append(festival,card('chelas','chelasHint',[['circles','opportunities.html?kind=learning_circle'],['organize','index.html#contact']]),events);
@@ -15,13 +39,34 @@
    // the festival both cards speak of it in the past.
    const past=(box,key,next)=>[...box.children].find(node=>node.dataset?.fiiuText===key)?.replaceWith(tr('p',next));
    api('/api/fiiu?kind=news').then(data=>{if(data.config?.registrationOpen===false)register.replaceWith(link('viewProgramme','fiiu.html#programme'));if(festivalOver(data.event)){past(festival,'intro','introPast');past(events,'eventsHint','eventsHintPast');}}).catch(()=>{});
-  }else if(page==='knowledge'){
-   grid.append(card('courses','coursesHint',[['courses','courses.html']],true),card('masterclasses','masterclassesHint',[['browseResources','opportunities.html?kind=resource,case_study']]),card('materials','hubMaterials',[['open','fiiu.html#materials']]));
-   // BUC, Sistema Urbano's open library (buc.js): its categories as links into it and, once it publishes its feed, its newest publications. The block
-   // stays hidden until the readings answer, so a failed read leaves the hub as it was.
-   const library=el('article','f-hub-card f-buc');library.hidden=true;grid.append(library);
-   window.Buc?.mount(library,{context:'knowledge',limit:6,heading:[tr('h2','bucLibrary'),tr('p','bucLibraryHint')]});
-  }else{grid.append(card('resources','resourcesHint',[['opportunities','opportunities.html?kind=opportunity'],['browseResources','opportunities.html?kind=resource,case_study']],true));const updates=el('section','f-updates');updates.append(tr('h2','news'));const list=el('div','f-news');updates.append(list);hub.append(updates);news(list);}
+  }else{
+   const layout = el('div','hub-layout');
+   const destinations = el('nav','hub-destinations');
+   destinations.setAttribute('aria-labelledby', 'hub-title');
+   hub.append(layout);
+   layout.append(destinations);
+   const resources = destination('hubResources', 'hubResourcesHint', 'opportunities.html?kind=resource,case_study');
+   if (page === 'knowledge') {
+    destinations.append(
+     destination('hubTraining', 'hubTrainingHint', 'courses.html', true),
+     resources,
+     destination('hubRecordings', 'hubRecordingsHint', 'fiiu.html#materials')
+    );
+    const library = el('section', 'hub-collection f-buc');
+    const libraryHeading = [tr('h2','bucLibrary'), tr('p','bucLibraryHint')];
+    library.hidden = true;
+    library.append(...libraryHeading);
+    layout.append(library);
+    window.Buc?.mount(library, {context:'knowledge', limit:6, heading:libraryHeading});
+   } else {
+    destinations.append(destination('hubOpportunities', 'hubOpportunitiesHint', 'opportunities.html?kind=opportunity', true), resources);
+    const updates = el('section', 'hub-collection f-updates');
+    const list = el('div', 'f-news');
+    updates.append(tr('h2','news'), list);
+    layout.append(updates);
+    news(list);
+   }
+  }
   hub.append(newTabNote());status(message,'');
  }
  // The answers a complete registration has, the same rule as missingAnswers in fiiu.js: a count of those still missing.

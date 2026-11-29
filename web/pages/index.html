@@ -14,11 +14,11 @@
   <script src="locale.js?v=20261009a"></script>
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=20260911b" />
-  <link rel="stylesheet" href="styles.css?v=20261128c" />
+  <link rel="stylesheet" href="styles.css?v=20261128home" />
   <link rel="stylesheet" href="node-request.css?v=20261128c" />
 
   <script defer src="nav.js?v=20261116a"></script>
-  <script defer src="i18n.js?v=20261128t"></script>
+  <script defer src="i18n.js?v=20261128home"></script>
   <script defer src="script.js?v=18"></script>
   <script defer src="hero-network.js?v=2"></script>
   <script defer src="app.js?v=20261128p"></script>
@@ -188,11 +188,43 @@
     </div>
   </section>
 
+  <section class="section home-about" id="about" aria-labelledby="home-about-title">
+    <div class="wrap home-about-grid">
+      <div class="home-about-copy">
+        <h2 class="section-title" id="home-about-title" data-i18n="homeAbout.title">What is NODAL?</h2>
+        <p data-i18n="homeAbout.purpose">NODAL connects people who work on cities across Latin America. A neighborhood group planning a new public space can find people who have tried something similar, ask what worked and share its own experience.</p>
+        <p data-i18n="homeAbout.origin">The network grew out of Sistema Urbano’s work with communities, local governments and civic initiatives. It gives people a place to keep exchanging ideas after a workshop or a project ends.</p>
+      </div>
+      <figure class="home-about-photo">
+        <img src="/assets/training-city.webp" srcset="/assets/training-city-684.webp 684w, /assets/training-city.webp 1368w"
+             sizes="(max-width: 760px) 100vw, (max-width: 1250px) 48vw, 620px" width="1368" height="720" loading="lazy" decoding="async" alt="">
+        <figcaption>
+          <span class="home-photo-place" data-i18n="homeAbout.place">San Javier (Comuna 13), Medellín, Colombia</span>
+          <span class="home-photo-credit"><span data-i18n="homeAbout.credit">Photo, cropped</span> © <a href="https://commons.wikimedia.org/wiki/File:Medell%C3%ADn,_San_Javier,_2023-07_CN-07.jpg">Steffen Schmitz</a> / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span>
+        </figcaption>
+      </figure>
+    </div>
+  </section>
+
   <section class="section collab" id="urbanismo">
-    <div class="wrap" id="about">
+    <div class="wrap">
       <p class="eyebrow" data-i18n="uc.eyebrow">Our approach</p>
       <h2 class="section-lead"><span class="hl" data-i18n="uc.title">Collaborative urbanism</span></h2>
       <p class="collab-text" id="problem" data-i18n="uc.p">Who should help redesign a street? Sistema Urbano brings residents, local governments and practitioners together to compare what they see and decide what to try.</p>
+      <ol class="street-steps">
+        <li>
+          <h3 data-i18n="street.mapTitle">Map the barriers</h3>
+          <p data-i18n="street.mapText">Residents could mark where it is hard to cross on the way to school or to a bus stop.</p>
+        </li>
+        <li>
+          <h3 data-i18n="street.compareTitle">Compare two options</h3>
+          <p data-i18n="street.compareText">Planners could walk those routes with residents and sketch two possible locations for a safer crossing.</p>
+        </li>
+        <li>
+          <h3 data-i18n="street.trialTitle">Agree on a trial</h3>
+          <p data-i18n="street.trialText">Together they could choose one crossing to test and set a date to return and ask people how it worked.</p>
+        </li>
+      </ol>
     </div>
   </section>
 
@@ -478,15 +510,15 @@
       <div class="res-grid">
         <article class="res-card">
           <h3><a class="link-arrow" href="courses.html" data-i18n="res.r1t">Courses</a></h3>
-          <p data-i18n="res.r1p">Find courses taught by urban practitioners.</p>
+          <p data-i18n="res.r1p">Explore courses and masterclasses in urban practice. Open an activity to check its dates and how to enrol.</p>
         </article>
         <article class="res-card">
           <h3><a class="link-arrow" href="opportunities.html?kind=resource,case_study" data-i18n="res.r2t">Library</a></h3>
-          <p data-i18n="res.r2p">Browse tools and case studies by topic.</p>
+          <p data-i18n="res.r2p">Find tools and case studies from urban projects. Search by topic or place to find material relevant to your work.</p>
         </article>
         <article class="res-card">
           <h3><a class="link-arrow" href="opportunities.html?kind=opportunity" data-i18n="res.r3t">Opportunities</a></h3>
-          <p data-i18n="res.r3p">Explore jobs, grants and calls for projects.</p>
+          <p data-i18n="res.r3p">Look for jobs, funding and calls for projects. Check where each opportunity applies and when applications close.</p>
         </article>
       </div>
     </div>
