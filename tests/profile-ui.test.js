@@ -103,9 +103,14 @@ test('a profile that is not found removes the placeholder badge and empty panels
 });
 
 // The "active this week" dot sat on every profile with no data behind it, in English only; the footer link stayed English.
-test('the profile page carries no unbacked online dot, and its footer link follows the page language',()=>{
+test('the profile shell avoids invented member details and localizes its signals and footer links before data arrives',()=>{
  const html=readFileSync(new URL('../web/pages/profile.html',import.meta.url),'utf8');
  assert.doesNotMatch(html,/pf-online/);
+ const signals = html.match(/<article class="pf-card pf-locked"[^>]*>([\s\S]*?)<\/article>/)?.[1];
+ assert.ok(signals);
+ assert.doesNotMatch(signals,/pf-blur|email visible to members|Availability: 10 h\/week/i);
+ assert.match(signals,/data-i18n="p\.signals"/);
+ assert.match(signals,/href="payments\.html"[^>]+data-i18n="ops\.index\.founders"/);
  assert.match(html,/<a class="footer-old" href="https:\/\/sistemaurbano\.org\/nodal\/"[^>]*data-i18n="foot\.old">/);
 });
 

@@ -139,7 +139,7 @@ test('recovery API is anonymous, same-origin, rate limited by email, and ignores
 });
 
 function ui(fetchImpl,{search='?code=one-use-code',hash=''}={}){
-  const nodes=new Map();const node=id=>({id,attributes:{},setAttribute(k,v){this.attributes[k]=v;},value:'',dataset:{},hidden:false,disabled:false,textContent:'',listeners:{},addEventListener(k,fn){this.listeners[k]=fn;},focus(){this.focused=true;},checkValidity:()=>true,reportValidity(){},querySelector(){return nodes.get(id+'Button');}});
+  const nodes=new Map();const node=id=>({id,attributes:{},setAttribute(k,v){this.attributes[k]=v;},removeAttribute(k){delete this.attributes[k];},value:'',dataset:{},hidden:false,disabled:false,textContent:'',listeners:{},addEventListener(k,fn){this.listeners[k]=fn;},focus(){this.focused=true;},checkValidity:()=>true,reportValidity(){},querySelector(){return nodes.get(id+'Button');}});
   for(const id of['recoveryLanguages','recoveryTitle','recoveryRequest','recoveryReset','recoveryMessage','recoveryEmail','recoveryPassword','recoveryConfirm','recoveryAnother','recoveryRequestButton','recoveryResetButton'])nodes.set(id,node(id));
   for(const id of ['recoveryRequestButton','recoveryResetButton'])nodes.get(id).disabled=true;
   let change;const history=[];const calls=[];
@@ -161,17 +161,21 @@ test('reset UI removes callback code immediately, waits for explicit submit and 
   const h=ui(async()=>response({ok:true,passwordChanged:true}));
   assert.equal(h.calls.length,0);assert.equal(h.history[0][2],'/reset-password.html');assert.equal(h.nodes.get('recoveryRequest').hidden,true);
   assert.equal(h.nodes.get('recoveryTitle').textContent,'Choose a new password');assert.equal(h.nodes.get('recoveryAnother').hidden,false);
+  assert.equal(h.context.document.title,'Choose a new password · NODAL');
   h.nodes.get('recoveryPassword').value='safe-new-password';h.nodes.get('recoveryConfirm').value='safe-new-password';
   h.lang('pt');assert.equal(h.nodes.get('recoveryPassword').value,'safe-new-password');assert.equal(h.nodes.get('recoveryLanguages').attributes['aria-label'],'Idioma');
   await h.submit('recoveryReset');assert.deepEqual(h.calls[0].body,{code:'one-use-code',password:'safe-new-password'});
   assert.equal(h.nodes.get('recoveryPassword').value,'');assert.match(h.nodes.get('recoveryMessage').textContent,/Sua senha foi alterada/);
   assert.equal(h.nodes.get('recoveryTitle').textContent,'Senha atualizada');
+  assert.equal(h.context.document.title,'Senha atualizada · NODAL');
   h.lang('es');assert.match(h.nodes.get('recoveryMessage').textContent,/Tu contraseña ha sido cambiada/);
 });
 test('reset UI blocks mismatched passwords and renders consumed-proof or ambiguous failures without a false success',async()=>{
   const h=ui(async()=>response({ok:false,code:'recovery_password_rejected'},400));
   h.nodes.get('recoveryPassword').value='safe-new-password';h.nodes.get('recoveryConfirm').value='other-password';await h.submit('recoveryReset');assert.equal(h.calls.length,0);
+  assert.ok(h.nodes.get('recoveryConfirm').focused);assert.equal(h.nodes.get('recoveryConfirm').attributes['aria-invalid'],'true');
   h.nodes.get('recoveryConfirm').value='safe-new-password';await h.submit('recoveryReset');assert.equal(h.nodes.get('recoveryRequest').hidden,false);assert.match(h.nodes.get('recoveryMessage').textContent,/could not be accepted/);
+  assert.equal(h.nodes.get('recoveryConfirm').attributes['aria-invalid'],undefined);
   // The server says recovery_uncertain only after the provider took the code, so that link is spent.
   const q=ui(async()=>response({code:'recovery_uncertain'},503));q.nodes.get('recoveryPassword').value=q.nodes.get('recoveryConfirm').value='safe-new-password';await q.submit('recoveryReset');assert.match(q.nodes.get('recoveryMessage').textContent,/could not confirm whether/);assert.equal(q.nodes.get('recoveryReset').hidden,true);
 });
@@ -332,6 +336,7 @@ test('reset UI refuses passwords over the provider limit of 72 UTF-8 bytes befor
     const h=ui(async()=>response({ok:true,passwordChanged:true}));
     h.nodes.get('recoveryPassword').value=h.nodes.get('recoveryConfirm').value=password;await h.submit('recoveryReset');
     assert.equal(h.calls.length,0);assert.match(h.nodes.get('recoveryMessage').textContent,/8.72/);
+    assert.equal(h.nodes.get('recoveryPassword').attributes['aria-invalid'],'true');assert.ok(h.nodes.get('recoveryPassword').focused);
   }
   for(const password of ['x'.repeat(72),'é'.repeat(36)]){
     const h=ui(async()=>response({ok:true,passwordChanged:true}));

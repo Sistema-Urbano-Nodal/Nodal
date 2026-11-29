@@ -1,0 +1,196 @@
+/* Shared working surfaces. The reporting stylesheet retains its own print layout. */
+@media screen {
+  body {
+    --staff-ink: #213e32;
+    --staff-paper: #f4f7f3;
+    --staff-line: #cbd6cd;
+    --staff-current: #dcebdc;
+    --staff-pad: clamp(14px, 2vw, 28px);
+  }
+
+  /* The dark strip identifies staff destinations below the public site navigation. */
+  body[data-page] .staff-nav {
+    gap: 0 4px;
+    align-items: stretch;
+    padding-block: 3px;
+    color: #fff;
+    background: var(--staff-ink);
+    border-bottom: 0;
+  }
+  body[data-page] .staff-nav :is(a, button) {
+    padding: 9px clamp(8px, 1.3vw, 18px);
+    border: 0;
+    color: inherit;
+    text-decoration: none;
+  }
+  body[data-page] .staff-nav a[aria-current="page"] {
+    background: var(--staff-current);
+    color: var(--staff-ink);
+    border-radius: 4px;
+    text-decoration: none;
+  }
+  body[data-page] .staff-nav a:hover, body[data-page] .staff-nav button:hover { text-decoration: underline; }
+  body[data-page] .staff-nav :focus-visible { outline: 2px solid #f3ce6c; outline-offset: -2px; }
+  body[data-page] .staff-nav [data-staff-status]:empty { display: none; }
+
+  #adminMain, #homeMain, #fiiuAdminRoot, .pilot-main, .f-qr-list {
+    max-width: 1440px;
+    margin-inline: auto;
+  }
+  #homeMain { max-width: none; }
+  :is(.admin-head, .home-head, .f-admin-head, .f-qr-head, .pilot-teaching-hero) {
+    padding-block: clamp(22px, 3vw, 40px);
+    border-bottom: 1px solid var(--staff-line);
+  }
+  #homeMain { padding-top: 0; }
+  .pilot-teaching-hero { margin: 0 0 var(--staff-pad); max-width: none; }
+  .pilot-teaching-hero p { margin: 6px 0 0; font-size: .9375rem; }
+  .f-page .f-admin-head h1, .f-page .f-qr-head h1, .admin-head h1, #homeTitle, .pilot-teaching-hero h1 {
+    max-width: 34ch;
+    margin: 0;
+    color: var(--staff-ink);
+    font-size: clamp(1.85rem, 2.8vw, 2.65rem);
+    font-weight: 700;
+    line-height: 1.14;
+    letter-spacing: -.04em;
+    overflow-wrap: anywhere;
+  }
+
+  .admin-band { padding-block: clamp(22px, 3vw, 42px); }
+  .admin-band > .admin-section-head { margin-bottom: 18px; }
+  :is(.admin-news-index, .admin-index, .admin-founder-form, .pilot-staff-nav, .f-admin-detail) {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: var(--staff-pad);
+    border: 1px solid var(--staff-line);
+    border-radius: 8px;
+    background: var(--staff-paper);
+  }
+  .admin-index-head h3 { white-space: normal; }
+  .admin-record-list button, .admin-news-list button { padding-inline: 10px; }
+  :is(.admin-record, .admin-news-item).is-selected {
+    background: var(--staff-current);
+    box-shadow: inset 3px 0 0 var(--staff-ink);
+  }
+  .admin-editor > fieldset + fieldset { padding-top: 12px; }
+  .admin-locale {
+    padding-inline-start: 14px;
+    border-inline-start: 2px solid var(--staff-line);
+  }
+  .admin-locale h4 { color: var(--staff-ink); }
+  .admin-locale abbr {
+    display: inline-block;
+    padding: 2px 5px;
+    border-radius: 3px;
+    background: var(--staff-paper);
+    font-weight: 650;
+  }
+  .admin-check, .admin-tabs a { min-height: 44px; }
+  .admin-interest:nth-child(even), .admin-node:nth-child(even) { background: var(--staff-paper); }
+  .admin-interest, .admin-node { padding-inline: 10px; }
+
+  /* Separate reporting controls from the figures they change. */
+  #homeMain .home-views { gap: 4px; flex-wrap: wrap; padding-block: 6px; margin-top: 0; }
+  #homeMain .home-views a { padding: 8px clamp(8px, 1.6vw, 20px); border: 0; border-radius: 4px; }
+  #homeMain .home-views a[aria-current] { color: var(--staff-ink); background: var(--staff-current); }
+  .home-top .home-lead { gap: 0; border-block: 1px solid var(--staff-line); background: var(--staff-paper); }
+  .home-top .home-lead-item { border-inline-end: 1px solid var(--staff-line); background: transparent; }
+  .home-top .home-lead-item:last-child { border-inline-end: 0; }
+  .home-family-panels th, .home-tracking-table th { line-height: 1.4; }
+  .home-family-panels thead th, .home-tracking-table thead th { background: var(--staff-paper); }
+  .home-family-panels tr:hover td, .home-tracking-table tr:hover td { background: #edf4ec; }
+
+  .f-admin-columns > *, .pilot-staff-layout > * { min-width: 0; }
+  .f-admin-filters { padding: 14px; border-radius: 6px; background: var(--staff-paper); }
+  .f-summary-table thead th { background: var(--staff-paper); }
+  .f-summary-table tbody tr:not(.f-group):hover { background: #f0f6ef; }
+  .f-page .f-admin-toolbar, .f-admin-head-side { row-gap: 8px; }
+  .f-page .f-qr-day-label {
+    padding: 10px 14px;
+    margin: 0;
+    background: var(--staff-ink);
+    color: white;
+    border-radius: 5px 5px 0 0;
+  }
+  .f-qr-row { padding-inline: 14px; }
+  .f-qr-row:nth-child(even) { background: var(--staff-paper); }
+  .f-qr-stage:not(:fullscreen) { border: 1px solid var(--staff-line); border-radius: 8px; padding: var(--staff-pad); }
+  .f-qr-code { max-width: 100%; min-width: min(220px, 100%); }
+  .f-page .f-qr-typed {
+    padding: 10px 14px;
+    border: 0;
+    border-inline-start: 3px solid var(--staff-ink);
+    background: var(--staff-paper);
+  }
+
+  #fiiuCheckinRoot, .f-shell:has(> .f-locked) { margin-inline: auto; }
+  .f-page[data-page="fiiu-checkin"] #fiiuCheckinRoot { max-width: 44rem; }
+  .f-checkin, .f-locked {
+    margin: clamp(22px, 5vw, 72px) auto;
+    padding: clamp(18px, 4vw, 44px);
+    border: 1px solid var(--staff-line);
+    border-top: 4px solid var(--staff-ink);
+    border-radius: 6px;
+    background: #fff;
+  }
+  .f-checkin.is-ok { border-top-color: var(--f-ok); }
+  .f-checkin.is-warn { border-top-color: var(--f-amber); }
+  .f-checkin-facts { padding: 4px 12px; background: var(--staff-paper); }
+  .f-checkin-fact { align-items: baseline; }
+  .f-page .f-locked > p { margin-bottom: 1.25rem; max-width: 55ch; }
+  .f-page .f-locked .f-actions { padding-top: 1rem; border-top: 1px solid var(--staff-line); }
+
+  .pilot-page .pilot-main { padding-block-start: 0; }
+  .pilot-staff-nav > h2, .pilot-staff-nav .pilot-course-select { font-size: .9375rem; }
+  .pilot-staff-nav > h2 { margin-bottom: 12px; color: var(--staff-ink); }
+  .pilot-course-select small, .pilot-staff-nav > .pilot-button { font-size: .8125rem; }
+  .pilot-course-select[aria-current="page"] { background: var(--staff-current); border-left-color: var(--staff-ink); }
+  .pilot-staff-nav > .pilot-button { min-height: 44px; }
+  .pilot-teaching-course { align-items: baseline; gap: 14px; margin-bottom: 16px; }
+  .pilot-teaching-course h2 { overflow-wrap: anywhere; }
+  .pilot-tabs { gap: 4px 8px; }
+  .pilot-tabs > .pilot-button { min-height: 44px; padding: 8px; font-size: .875rem; }
+  .pilot-tabs > .pilot-button[aria-selected="true"] { background: var(--staff-current); }
+  .pilot-staff-work .pilot-table { font-size: .875rem; }
+  .pilot-staff-work .pilot-table th { background: var(--staff-paper); color: var(--staff-ink); }
+  .pilot-editor-section > summary { padding: 8px 0; color: var(--staff-ink); font-size: .9375rem; }
+  .pilot-form-grid > *, .pilot-resource-edit > * { min-width: 0; }
+  .pilot-form-grid :is(input, select), .pilot-resource-edit input { max-width: 100%; }
+}
+
+@media screen and (min-width: 900px) {
+  .pilot-staff-layout { grid-template-columns: minmax(210px, 260px) minmax(0, 1fr); gap: clamp(22px, 3vw, 42px); }
+  .f-qr-list { max-width: 75rem; }
+}
+
+@media screen and (max-width: 760px) {
+  body[data-page] .staff-nav {
+    flex-wrap: nowrap;
+    padding-inline: 10px;
+    overflow-x: auto;
+    scrollbar-width: thin;
+  }
+  body[data-page] .staff-nav :is(a,button) { flex: 0 0 auto; }
+  body[data-page] .staff-nav [data-staff-status]:not(:empty) { flex: 0 0 auto; align-self: center; }
+  .admin-filter-row { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .admin-filter-row select { min-width: 0; }
+  .admin-download { white-space: normal; }
+  .admin-interest, .admin-node { padding: 12px 8px; }
+  .f-page .f-admin-head-side { justify-items: start; }
+  .f-page .f-admin-head-side .f-actions { justify-content: start; }
+  .pilot-staff-layout { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .pilot-staff-nav { padding: 12px; }
+  .pilot-staff-list { margin-bottom: 8px; }
+  .pilot-teaching-course { flex-wrap: wrap; }
+  .pilot-teaching-course > .pilot-text-link { margin: 0; }
+  .pilot-staff-work .pilot-table-wrap { max-width: 100%; }
+}
+
+@media screen and (max-width: 480px) {
+  .admin-shell input:not([type="checkbox"]), .admin-shell select, .admin-shell textarea,
+  .f-code-form input { font-size: max(1rem, 16px); }
+  .pilot-staff-work .pilot-form-grid { grid-template-columns: minmax(0, 1fr); }
+  .f-qr-row { padding-inline: 10px; }
+  .f-code-form { align-items: stretch; }
+  .f-code-form > .f-field, .f-code-form > button { flex: 1 1 100%; }
+}

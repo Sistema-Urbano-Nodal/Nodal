@@ -6,6 +6,8 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { createDatabase } from '../server/db.js';
+import { identifier } from '../server/courses-domain.js';
+import { seedCourseId, seedModuleIds, upgradeSeedCourseIds } from '../scripts/seed-course-ids.js';
 import { createFiiuStore } from '../server/fiiu-repository.js';
 import { createCourseStore } from '../server/courses-repository.js';
 import { createVisitStore } from '../server/visits-repository.js';
@@ -37,6 +39,7 @@ test('the dev seed gives every block of the admin home something to show', async
   const db = createDatabase({ filename: file });
   t.after(() => db.close());
   const before = count(db);
+  for (const {id} of db.prepare('SELECT id FROM pilot_courses UNION ALL SELECT id FROM course_modules').all()) assert.equal(identifier(id), id);
   // Never the real clock: the seed's last visit day is its "today".
   const today = db.prepare('SELECT max(day) AS day FROM visit_counts').get().day;
   assert.equal(today, '2026-11-14');
@@ -60,4 +63,22 @@ test('the dev seed gives every block of the admin home something to show', async
     cwd: new URL('..', import.meta.url),
     env: { ...process.env, NODE_ENV: 'production', DATABASE_PATH: file, SEED_ADMIN_PASSWORD: '' },
   }), error => error.code === 1 && /development only/i.test(error.stderr));
+});
+
+
+test('existing preview course and session links gain routable IDs while keeping local edits and their relationships', t => {
+  const db = createDatabase({ filename: ':memory:' });
+  t.after(() => db.close());
+  createCourseStore({ db });
+  db.prepare(`INSERT INTO pilot_courses(id,title,status,created_at,updated_at)
+    VALUES ('seed-course','Custom preview title','published','2026-11-01','2026-11-01')`).run();
+  db.prepare(`INSERT INTO course_modules(id,course_id,title,position,status,created_at,updated_at)
+    VALUES ('seed-module-1','seed-course','Edited session',1,'published','2026-11-01','2026-11-01')`).run();
+  const discussion = db.prepare("SELECT id FROM course_modules WHERE kind='discussion'").get().id;
+  upgradeSeedCourseIds(db);
+  upgradeSeedCourseIds(db);
+  assert.equal(db.prepare('SELECT title FROM pilot_courses WHERE id=?').get(seedCourseId).title, 'Custom preview title');
+  assert.equal(db.prepare('SELECT title FROM course_modules WHERE course_id=? AND id=?').get(seedCourseId, seedModuleIds[0]).title, 'Edited session');
+  assert.equal(db.prepare('SELECT course_id FROM course_modules WHERE id=?').get(discussion).course_id, seedCourseId);
+  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(), []);
 });

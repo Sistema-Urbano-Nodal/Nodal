@@ -4,6 +4,15 @@ import vm from 'node:vm';
 import { readFileSync } from 'node:fs';
 
 const script=name=>readFileSync(new URL('../web/scripts/'+name+'.js',import.meta.url),'utf8');
+test('course navigation identifies the current catalogue and its location on a course detail page', () => {
+ for (const [page, current] of [['courses','page'],['course','location']]) {
+  const html = readFileSync(new URL('../web/pages/' + page + '.html', import.meta.url), 'utf8');
+  const nav = html.match(/<nav\b[^>]*>[\s\S]*?<\/nav>/)[0];
+  assert.equal((nav.match(/aria-current=/g) || []).length, 1);
+  assert.match(nav, new RegExp('<a href="courses\\.html" aria-current="' + current + '"'));
+ }
+});
+
 class Node {
  constructor(tag='div'){this.tagName=tag;this.children=[];this.dataset={};this.listeners={};this.hidden=false;this.textContent='';this.value='';this.files=[];this.classList={toggle(){}};}
  // Like the DOM, inserting a node that already has a parent moves it rather than copying it.

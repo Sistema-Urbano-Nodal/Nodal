@@ -5,7 +5,8 @@
     forgot:['Forgot your password?','¿Olvidaste tu contraseña?','Esqueceu sua senha?'],
     newHere:['New to NODAL? Create an account','¿Primera vez en NODAL? Crea tu cuenta','Primeira vez na NODAL? Crie sua conta'],
     alreadyMember:['Already have an account? Sign in','¿Ya tienes una cuenta? Inicia sesión','Já tem uma conta? Entre'],
-    paymentNext:['After signing in, you’ll return to the Founder Membership payment options.','Al iniciar sesión, volverás a las opciones de pago de la Membresía Fundador.','Ao entrar, você voltará às opções de pagamento da Membresia Fundador.'],
+    freeSignup:['Registration is free. You don’t need a payment card.','El registro es gratuito. No necesitas tarjeta.','O cadastro é gratuito. Você não precisa de cartão.'],
+    paymentNext:['After signing in, you’ll return to the Founder Membership page.','Al iniciar sesión, volverás a la página de la Membresía Fundador.','Ao entrar, você voltará à página da membresia de fundador.'],
     requestTitle:['Reset your password','Restablece tu contraseña','Redefina sua senha'],
     requestIntro:["Enter the email you used for NODAL. We'll send you a link to choose a new password.",'Escribe el correo que usaste en NODAL. Te enviaremos un enlace para elegir una nueva contraseña.','Digite o e-mail usado na NODAL. Vamos enviar um link para você escolher uma nova senha.'],
     browserNote:['Open the latest link in this same browser as soon as it arrives.','Abre el enlace más reciente en este mismo navegador en cuanto llegue.','Abra o link mais recente neste mesmo navegador assim que ele chegar.'],
@@ -43,7 +44,7 @@
   function apply(){
     document.querySelectorAll('[data-recovery-text]').forEach(node=>{node.textContent=rt(node.dataset.recoveryText);});
     document.querySelectorAll('.lang-btn').forEach(node=>node.setAttribute('aria-pressed',String(node.dataset.lang===(window.nodalI18n?.lang||'en'))));
-    if(document.body.dataset.page==='password-recovery'){document.title=rt('requestTitle')+' · NODAL';document.querySelector('.recovery-languages')?.setAttribute('aria-label',rt('language'));}
+    if(document.body.dataset.page==='password-recovery'){document.title=(document.getElementById('recoveryTitle')?.textContent || rt('requestTitle'))+' · NODAL';document.querySelector('.recovery-languages')?.setAttribute('aria-label',rt('language'));}
   }
   window.nodalRecoveryI18n={rows,rt,apply};window.nodalI18n?.onChange(apply);apply();
   window.nodalLocale?.ready?.('recovery-i18n');

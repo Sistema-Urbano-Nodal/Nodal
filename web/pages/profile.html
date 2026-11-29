@@ -25,6 +25,7 @@
   <script defer src="profile.js?v=20261123h"></script>
   <script defer src="workspace-notifications.js?v=20261124a"></script>
   <script defer src="visit.js?v=20261114b"></script>
+  <link rel="stylesheet" href="member-workspace.css?v=20261129a">
 </head>
 <body class="profile-page">
 
@@ -91,36 +92,19 @@
 
         <div class="pf-main">
           <article class="pf-card">
-            <span class="pf-num" aria-hidden="true">P.01</span>
             <h2 data-i18n="p.about">About</h2>
             <p id="pfAbout">…</p>
             <p class="pf-quote" id="pfQuote" hidden></p>
           </article>
 
           <article class="pf-card">
-            <span class="pf-num" aria-hidden="true">P.02</span>
             <h2 data-i18n="p.projects">Projects</h2>
             <div id="pfProjects"><p data-i18n="p.groupVisibility">Group projects are visible to the people who join the group.</p></div>
           </article>
 
           <article class="pf-card pf-locked" data-billing-only>
-            <div class="pf-blur" aria-hidden="true">
-              <span class="pf-num">P.03</span>
-            <h2>Community signals</h2>
-            <p>Skills: transport modelling, stakeholder facilitation, GIS, survey design.</p>
-            <p>Availability: 10 h/week from August. Preferred engagement: learning circle, advisory or field work.</p>
-              <p>Contact: direct message and email visible to members.</p>
-            </div>
-            <div class="pf-lock-overlay">
-              <div class="pf-lock-inner">
-                <span class="lock" aria-hidden="true">
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>
-                </span>
-                <h3>Members only</h3>
-                <p>Full skills, contact details and community signals are visible to members.</p>
-                <a class="btn btn-primary" href="payments.html" data-supporter-link>See membership</a>
-              </div>
-            </div>
+            <h2 data-i18n="p.signals">Community signals</h2>
+            <a class="btn btn-ghost" href="payments.html" data-supporter-link data-i18n="ops.index.founders">Founder Membership</a>
           </article>
         </div>
 

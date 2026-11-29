@@ -22,7 +22,7 @@
   // Emptied, not hidden, while a request is sent: a live region that stays on the page announces its next text even
   // when it repeats the last one (two lost answers in a row); one that reappears may not be announced at all.
   function clear(){delete message.dataset.recoveryText;message.textContent='';}
-  function heading(key){title.dataset.recoveryText=key;title.textContent=rt(key);}
+  function heading(key){title.dataset.recoveryText=key;apply();}
   function requestMode(){code='';resetForm.hidden=true;requestForm.hidden=false;another.hidden=true;heading('requestTitle');}
   requestForm.hidden=Boolean(code);resetForm.hidden=!code;
   another.hidden=!code;heading(code?'newTitle':'requestTitle');
@@ -68,8 +68,15 @@
     event.preventDefault();
     if(busy||resetForm.hidden)return;
     if(!code){show('recovery_invalid');requestMode();return;}
-    if(password.value.length<8||utf8Bytes(password.value)>72){show('recovery_password_length');return;}
-    if(password.value!==confirm.value){show('mismatch');return;}
+    for(const field of [password,confirm])field.removeAttribute('aria-invalid');
+    const shortOrLong=password.value.length<8||utf8Bytes(password.value)>72;
+    if(shortOrLong||password.value!==confirm.value){
+      const field=shortOrLong?password:confirm;
+      show(shortOrLong?'recovery_password_length':'mismatch');
+      field.setAttribute('aria-invalid','true');
+      field.focus();
+      return;
+    }
     const button=resetForm.querySelector('button[type="submit"]');setBusy(resetForm,true);clear();button.dataset.recoveryText='saving';apply();
     try{
       const result=await post('/api/auth/recovery/complete',{code,password:password.value});

@@ -13,10 +13,10 @@
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=20260911b" />
   <link rel="stylesheet" href="styles.css?v=37" />
-  <link rel="stylesheet" href="auth.css?v=20261128" />
+  <link rel="stylesheet" href="auth.css?v=20261129a" />
 
   <script defer src="i18n.js?v=20261116a"></script>
-  <script defer src="recovery-i18n.js?v=20261128"></script>
+  <script defer src="recovery-i18n.js?v=20261129a"></script>
   <script defer src="nav.js?v=20261116a"></script>
   <script defer src="auth.js?v=20261128lang"></script>
   <script defer src="visit.js?v=20261114b"></script>
@@ -35,39 +35,45 @@
   </header>
 
   <main class="auth-shell">
-    <p class="auth-return" id="paymentNext" data-recovery-text="paymentNext" hidden>After signing in, you’ll return to the Founder Membership payment options.</p>
-    <section class="auth-grid" aria-label="Sign-in forms">
-      <form method="post" class="auth-card" id="loginForm" aria-labelledby="loginTitle" novalidate>
-        <h1 id="loginTitle" data-i18n="a.signin">Sign in</h1>
-        <label><span data-i18n="a.email">Email</span>
-          <input type="email" id="loginEmail" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="loginError" required />
-        </label>
-        <label><span data-i18n="a.password">Password</span>
-          <input type="password" id="loginPassword" autocomplete="current-password" minlength="8" aria-describedby="loginError" required />
-        </label>
-        <a class="auth-recovery" href="reset-password.html" data-recovery-text="forgot">Forgot your password?</a>
-        <p class="auth-error" id="loginError" role="status" aria-live="polite" hidden></p>
-        <button type="submit" disabled class="btn btn-primary" data-i18n="a.signinBtn">Sign in</button>
-        <a class="auth-recovery" id="signupLink" href="#signupForm" data-recovery-text="newHere">New to NODAL? Create an account</a>
-      </form>
+    <p class="auth-return" id="paymentNext" data-recovery-text="paymentNext" hidden>After signing in, you’ll return to the Founder Membership page.</p>
+    <div class="auth-spread">
+      <section class="auth-grid" aria-label="Sign-in forms">
+        <form method="post" class="auth-card" id="loginForm" aria-labelledby="loginTitle" novalidate>
+          <h1 id="loginTitle" data-i18n="a.signin">Sign in</h1>
+          <label><span data-i18n="a.email">Email</span>
+            <input type="email" id="loginEmail" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="loginError" required />
+          </label>
+          <label><span data-i18n="a.password">Password</span>
+            <input type="password" id="loginPassword" autocomplete="current-password" minlength="8" aria-describedby="loginError" required />
+          </label>
+          <a class="auth-recovery" href="reset-password.html" data-recovery-text="forgot">Forgot your password?</a>
+          <p class="auth-error" id="loginError" role="status" aria-live="polite" hidden></p>
+          <button type="submit" disabled class="btn btn-primary" data-i18n="a.signinBtn">Sign in</button>
+          <a class="auth-recovery" id="signupLink" href="#signupForm" data-recovery-text="newHere">New to NODAL? Create an account</a>
+        </form>
 
-      <form method="post" class="auth-card" id="signupForm" aria-labelledby="signupTitle" novalidate hidden>
-        <h1 id="signupTitle" data-i18n="a.create">Create account</h1>
-        <label><span data-i18n="a.name">Full name</span>
-          <input type="text" id="signupName" autocomplete="name" maxlength="80" aria-describedby="signupError" required />
-        </label>
-        <label><span data-i18n="a.email">Email</span>
-          <input type="email" id="signupEmail" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="signupError" required />
-        </label>
-        <label><span data-i18n="a.password">Password</span>
-          <input type="password" id="signupPassword" autocomplete="new-password" minlength="8" aria-describedby="signupHint signupError" required />
-        </label>
-        <p class="auth-hint" id="signupHint" data-i18n="a.hint">Use 8–72 characters (fewer with accents or emoji). Your password is protected before storage.</p>
-        <p class="auth-error" id="signupError" role="status" aria-live="polite" hidden></p>
-        <button type="submit" disabled class="btn btn-primary" data-i18n="a.createBtn">Create account</button>
-        <a class="auth-recovery" href="#loginForm" data-recovery-text="alreadyMember">Already have an account? Sign in</a>
-      </form>
-    </section>
+        <form method="post" class="auth-card" id="signupForm" aria-labelledby="signupTitle" novalidate hidden>
+          <h1 id="signupTitle" data-i18n="a.create">Create account</h1>
+          <p class="auth-introduction" data-recovery-text="freeSignup">Registration is free. You don’t need a payment card.</p>
+          <label><span data-i18n="a.name">Full name</span>
+            <input type="text" id="signupName" autocomplete="name" maxlength="80" aria-describedby="signupError" required />
+          </label>
+          <label><span data-i18n="a.email">Email</span>
+            <input type="email" id="signupEmail" autocomplete="email" autocapitalize="none" spellcheck="false" aria-describedby="signupError" required />
+          </label>
+          <label><span data-i18n="a.password">Password</span>
+            <input type="password" id="signupPassword" autocomplete="new-password" minlength="8" aria-describedby="signupHint signupError" required />
+          </label>
+          <p class="auth-hint" id="signupHint" data-i18n="a.hint">Use 8–72 characters (fewer with accents or emoji). Your password is protected before storage.</p>
+          <p class="auth-error" id="signupError" role="status" aria-live="polite" hidden></p>
+          <button type="submit" disabled class="btn btn-primary" data-i18n="a.createBtn">Create account</button>
+          <a class="auth-recovery" href="#loginForm" data-recovery-text="alreadyMember">Already have an account? Sign in</a>
+        </form>
+      </section>
+      <div class="auth-illustration" aria-hidden="true">
+        <img src="/assets/nodal-community.webp" width="1061" height="1001" alt="">
+      </div>
+    </div>
   </main>
 
   <footer class="auth-footer"><a href="privacy.html" data-i18n="nav.privacy">Privacy policy</a></footer>

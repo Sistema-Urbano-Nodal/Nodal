@@ -1,0 +1,249 @@
+/* The Community hub keeps the festival beside the two ways to meet locally. */
+[data-hub="community"] .f-hub-intro {
+  background: #e6efe4;
+}
+[data-hub="community"] .f-hub-intro p {
+  max-width: 55ch;
+  margin: 12px 0 0;
+  color: var(--hub-muted);
+  font-size: clamp(.92rem, 1.5vw, 1.06rem);
+}
+[data-hub="community"] .f-hub-grid {
+  grid-template-columns: minmax(0, 1.12fr) minmax(0, 1fr);
+  gap: 0 clamp(24px, 4.8vw, 72px);
+  margin-top: clamp(22px, 3vw, 44px);
+}
+[data-hub="community"] .f-hub-card {
+  min-width: 0;
+  padding: clamp(16px, 2vw, 26px) 0;
+  background: transparent;
+  border-block-start: 1px solid var(--hub-line);
+  border-radius: 0;
+}
+[data-hub="community"] .f-hub-card.featured {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+  align-self: start;
+  padding: clamp(20px, 3.2vw, 46px);
+  color: #f4f7ed;
+  border: 0;
+  background: #21453d;
+}
+[data-hub="community"] .f-hub-card h2 {
+  margin: 0 0 8px;
+  color: var(--hub-ink);
+  font-size: clamp(1.25rem, 2vw, 1.7rem);
+  line-height: 1.2;
+}
+[data-hub="community"] .f-hub-card p {
+  margin: 0;
+  max-width: 56ch;
+}
+[data-hub="community"] .featured .f-festival-name {
+  color: #f4f7ed;
+  font-size: clamp(1.8rem, 4vw, 3.4rem);
+  font-weight: 650;
+  line-height: 1.06;
+  letter-spacing: -.045em;
+}
+[data-hub="community"] .featured h2 {
+  margin: 14px 0 9px;
+  color: #d3edce;
+}
+[data-hub="community"] .featured .content-language {
+  margin-top: 8px;
+  padding: 0;
+  border: 0;
+  color: #d3edce;
+  background: transparent;
+}
+[data-hub="community"] .f-actions {
+  align-items: center;
+  gap: 4px 18px;
+  margin-top: 14px;
+}
+[data-hub="community"] .f-actions a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  max-width: 100%;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+[data-hub="community"] .f-actions a + a {
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+[data-hub="community"] .f-actions a + a:hover {
+  color: var(--hub-ink) !important;
+  transform: none;
+  text-decoration-thickness: 2px;
+}
+[data-hub="community"] .featured .f-actions a + a {
+  color: #f2f7ee !important;
+}
+[data-hub="community"] .featured .f-actions a:first-child {
+  padding: 8px 14px;
+  border-color: transparent;
+  color: #183a32 !important;
+  background: #d9efcd;
+  text-decoration: none;
+  font-weight: 700;
+}
+[data-hub="community"] .featured .f-actions a:first-child:hover {
+  background: #f2faec;
+}
+[data-hub="community"] .featured .f-actions a:focus-visible {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+[data-page="community"] :is(#nodal-news, #news-email) {
+  max-width: 1192px;
+  margin-inline: auto;
+  padding-top: clamp(18px, 3vw, 34px);
+  border-top: 1px solid #c9d7cd;
+}
+[data-page="community"] #news-email button {
+  margin-block: 8px;
+}
+
+/* Programme dates, session details and conversations. */
+[data-page="fiiu"] .f-hero {
+  padding-block: clamp(28px, 4.5vw, 68px);
+}
+[data-page="fiiu"] .f-date-panel {
+  border-radius: 0;
+  border-top: 4px solid #86b785;
+  padding: clamp(20px, 3.5vw, 46px);
+  background: #e2eee2;
+}
+[data-page="fiiu"] .f-date-range {
+  color: #20453c;
+  font-variant-numeric: tabular-nums;
+}
+[data-page="fiiu"] .f-date-month {
+  letter-spacing: .07em;
+}
+[data-page="fiiu"] .f-day-head {
+  padding: 10px 14px;
+  background: #edf3ec;
+}
+.f-page:is([data-page="fiiu-session"], [data-page="fiiu-talk"]) .f-talk-session,
+.f-page:is([data-page="fiiu-session"], [data-page="fiiu-talk"]) #fiiuTalkRoot > .f-locked {
+  margin-top: clamp(18px, 3vw, 38px);
+  padding: clamp(20px, 3.8vw, 40px);
+  border-top: 3px solid #82a981;
+  background: #edf3e9;
+}
+.f-talk-session .f-talk-when {
+  font-variant-numeric: tabular-nums;
+}
+.f-talk-session .f-talk-desc {
+  line-height: 1.65;
+}
+
+/* The catalogue keeps its city photograph and its agenda. */
+.training-catalog .training-filters button[aria-pressed="true"] {
+  color: white;
+  background: #234c42;
+}
+.training-catalog .training-activity-link:focus-visible {
+  outline: 2px solid #356c4c;
+  outline-offset: -2px;
+}
+[data-page="course"] .training-booking {
+  padding: 0 clamp(14px, 2vw, 24px) clamp(16px, 2vw, 24px);
+  background: #edf3ee;
+}
+[data-page="course"] .pilot-route button[aria-current="step"] {
+  box-shadow: inset 3px 0 #487551;
+}
+[data-page="course"] .pilot-course-hero p {
+  line-height: 1.65;
+}
+
+/* Membership pricing, availability and benefit comparisons. */
+.fund-page .fund-benefit-list {
+  gap: 0 clamp(28px, 5vw, 74px);
+}
+.fund-page .fund-benefit-list li {
+  padding-block: clamp(16px, 2.5vw, 28px);
+  border-top: 1px solid #c7d6c9;
+}
+.fund-page .fund-benefit-list li::before {
+  content: none;
+}
+.fund-page .fund-founder {
+  background: #e3eee5;
+}
+.pay-page .pay-hero {
+  padding-block: clamp(35px, 5.5vw, 75px);
+  background: #e8f0e4;
+}
+.pay-page .pay-hero::before {
+  content: none;
+}
+.pay-page .pay-summary {
+  border: 0;
+  border-radius: 0;
+  background: #1c3d35;
+}
+.pay-page .pay-benefits {
+  gap: 0 clamp(20px, 3vw, 38px);
+}
+.pay-page .pay-benefits li {
+  padding-block: 12px;
+  border-top: 1px solid #ccd9cf;
+}
+
+/* Legal documents share a reading measure and a clearly separated contents block.
+   Restrict paper and ink treatments to the screen to preserve the print edition. */
+@media screen {
+  :is(.policy-main, .terms-main) {
+    max-width: 84ch;
+    padding-block-start: clamp(32px, 5.1vw, 68px);
+  }
+  :is(.policy-main, .terms-main) h1 {
+    max-width: 24ch;
+    color: #24473d;
+    font-size: clamp(2rem, 4vw, 3.3rem);
+    line-height: 1.1;
+    overflow-wrap: break-word;
+  }
+  :is(.policy-contents, .terms-contents) {
+    padding: clamp(16px, 2.8vw, 26px);
+    border: 0;
+    border-top: 3px solid #94b495;
+    background: #eef3eb;
+  }
+  :is(.policy-contents, .terms-contents) h2 {
+    font-size: 1.05rem;
+  }
+  :is(.policy-contents, .terms-contents) a {
+    color: #284a3d;
+    text-underline-offset: 3px;
+  }
+  :is(.policy-contents, .terms-contents) a:is(:hover, :focus-visible) {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 760px) {
+  [data-hub="community"] .f-hub-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  [data-hub="community"] .f-hub-card.featured {
+    grid-column: auto;
+    grid-row: auto;
+    margin-bottom: 14px;
+  }
+  [data-hub="community"] .f-hub-intro p {
+    margin-top: 7px;
+    line-height: 1.45;
+  }
+}

@@ -20,8 +20,8 @@
  async function news(container,heading='h3',page=api('/api/fiiu?kind=news')){try{const data=await page;contentCards(container,data.content.slice(0,5),'noNews',heading);container.append(link('allNews','fiiu.html#news','f-text-link'));}catch(err){container.replaceChildren(tr('p','loadError'),button('retry',()=>news(container,heading)));}}
  if(hub){
   const page=hub.dataset.hub;
-  // The public hubs deliver their illustrated header in the HTML. Community
-  // and older cached hub pages still need the header built here.
+  // The public hubs deliver their illustrated header in the HTML.
+  // Older cached hub pages still need the header built here.
   if (!hub.querySelector('h1')) {
    const intro = el('div', 'f-hub-intro');
    const heading = tr('h1', page + 'Title');
@@ -32,7 +32,7 @@
   }
   if(page==='community'){
    const grid=el('div','f-hub-grid');hub.append(grid);
-   const register=link('register','fiiu.html'),festival=card('dates','intro',[register,['website','https://fiiu.sistemaurbano.org/']],true);festival.prepend(el('p','f-festival-name','FIIU Fest 11'),tr('span','spanishContent','content-language'));
+   const register=link('register','fiiu.html#registration'),festival=card('dates','intro',[register,['website','https://fiiu.sistemaurbano.org/']],true);festival.prepend(el('p','f-festival-name','FIIU Fest 11'),tr('span','spanishContent','content-language'));
    const events=card('events','eventsHint',[['viewProgramme','fiiu.html#programme'],['people','dashboard.html#network']]);
    grid.append(festival,card('chelas','chelasHint',[['circles','opportunities.html?kind=learning_circle'],['organize','index.html#contact']]),events);
    // Once registration closes, the festival card points to the programme instead; the news page carries the registration settings and the event, so after

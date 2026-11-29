@@ -34,8 +34,10 @@
   if(window.nodalLocale)language=window.nodalLocale.read();
   const t=key=>rows[key]?.[({en:0,es:1,pt:2})[language]]||rows[key]?.[0]||key;
   function apply(){
-    document.documentElement.lang=language;document.title=t('title')+' · NODAL';
+    document.documentElement.lang=language;
     document.querySelectorAll('[data-invitation-text]').forEach(node=>{node.textContent=t(node.dataset.invitationText);});
+    const heading=document.querySelector('#invitationTitle');
+    document.title=(heading?.textContent || t('title'))+' · NODAL';
     document.querySelector('.recovery-languages')?.setAttribute('aria-label',t('language'));
     document.querySelectorAll('.lang-btn').forEach(node=>{node.classList.toggle('is-on',node.dataset.lang===language);node.setAttribute('aria-pressed',String(node.dataset.lang===language));});
   }

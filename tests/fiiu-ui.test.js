@@ -423,7 +423,7 @@ test('the festival date range follows a language change',async()=>{
 async function hubHarness(page,respond,context={}){
  const body=new Node('body'),hub=new Node(),message=new Node(),requests=[];hub.dataset.hub=page;body.append(hub,message);
  let staticHeading, artwork;
- if(page==='knowledge'||page==='resources'){
+ if(['knowledge','resources','community'].includes(page)){
   const html=readFileSync(new URL('../web/pages/'+page+'.html',import.meta.url),'utf8');
   const headings=[...html.matchAll(/<h1\b([^>]*)>([^<]+)<\/h1>/g)];
   assert.equal(headings.length,1,'the page delivers one heading before the scripts run');
@@ -432,7 +432,16 @@ async function hubHarness(page,respond,context={}){
   assert.equal(staticHeading.id,'hub-title');assert.equal(staticHeading.dataset.fiiuText,page+'Title');
   const images=[...html.matchAll(/<img\b[^>]*>/g)].filter(([tag])=>/class="[^"]*\bhub-art\b/.test(tag));
   assert.equal(images.length,1,'the page delivers one illustration');
-  artwork=new Node('img');artwork.className='hub-art';intro.className='f-hub-intro';intro.append(staticHeading,artwork);hub.append(intro);
+  intro.className='f-hub-intro';
+  intro.append(staticHeading);
+  if (page === 'community') {
+   const copy = new Node('p');
+   const [,key,text] = html.match(/<p data-fiiu-text="(communityIntro)">([^<]+)<\/p>/);
+   copy.dataset.fiiuText = key;
+   copy.textContent = text;
+   intro.append(copy);
+  }
+  artwork=new Node('img');artwork.className='hub-art';intro.append(artwork);hub.append(intro);
  }
  const document={body,documentElement:{lang:'en'},getElementById:id=>({fiiuHub:hub,fiiuStatus:message})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
  const ctx={document,window:{nodalI18n:{lang:'en',onChange(){}}},Intl,Date,Error,AbortSignal,fetch:async path=>{requests.push(path);const result=await respond(path);return{ok:!result.status||result.status<400,status:result.status||200,json:async()=>result.data??result};},...context};
@@ -440,14 +449,23 @@ async function hubHarness(page,respond,context={}){
  return{hub,requests,staticHeading,artwork};
 }
 
+test('Community localizes the illustrated page heading once in each language', async () => {
+ for (const [lang, title] of [['en','A community that meets'],['es','Una comunidad que se encuentra'],['pt','Uma comunidade que se encontra']]) {
+  const {hub, staticHeading, artwork} = await hubHarness('community', path => widgetFeed(path), {window:{nodalI18n:{lang,onChange(){}}}});
+  assert.deepEqual(hub.querySelectorAll('h1'), [staticHeading]);
+  assert.equal(staticHeading.textContent, title);
+  assert.equal(hub.querySelector('.hub-art'), artwork);
+ }
+});
+
 test('the dashboard widget and the community card follow the registration settings',async()=>{
  const closed={...publicData.config,registrationOpen:false};
  const member=await widgetHarness(path=>widgetFeed(path,closed)||self(null));assert.equal(key(member.widget,'register'),undefined);assert.equal(key(member.widget,'viewProgramme').href,'fiiu.html#programme');
  assert.deepEqual(member.requests.sort(),['/api/fiiu/pulse','/api/fiiu/registration','/api/fiiu?kind=news'],'the public pulse only feeds the General link');
  assert.ok(key((await widgetHarness(path=>widgetFeed(path,closed)||self(saved))).widget,'viewRegistration'),'a registration keeps its way back');
  const community=await hubHarness('community',path=>widgetFeed(path,closed));assert.equal(key(community.hub,'register'),undefined);assert.equal(key(community.hub,'viewProgramme').href,'fiiu.html#programme');
- const open=await hubHarness('community',path=>widgetFeed(path));assert.equal(key(open.hub,'register').href,'fiiu.html');assert.deepEqual(open.requests,['/api/fiiu?kind=news']);
- const offline=await hubHarness('community',()=>({status:503,data:{error:'unavailable'}}));assert.equal(key(offline.hub,'register').href,'fiiu.html','without the settings the card keeps Register');
+ const open=await hubHarness('community',path=>widgetFeed(path));assert.equal(key(open.hub,'register').href,'fiiu.html#registration');assert.deepEqual(open.requests,['/api/fiiu?kind=news']);
+ const offline=await hubHarness('community',()=>({status:503,data:{error:'unavailable'}}));assert.equal(key(offline.hub,'register').href,'fiiu.html#registration','without the settings the card keeps its registration link');
 });
 
 test('the public hubs name each destination in all three languages and link to its own catalog or archive',async()=>{

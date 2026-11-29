@@ -7,6 +7,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {once} from 'node:events';
+import {fileURLToPath} from 'node:url';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {STATIC_PAGES} from '../scripts/build-static.js';
@@ -318,7 +319,7 @@ test('the page works under the strict CSP: no inline script, style or handler, a
   assert.ok(scripts.every(([, , body]) => body === ''), 'no inline script');
   assert.ok(html.lastIndexOf('<script') < html.indexOf('</head>'));
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=37', 'fundadores.css?v=20261029a']);
+  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=37', 'fundadores.css?v=20261029a', 'public-pages.css?v=20261128public']);
 });
 
 test('the page has a description, the NODAL icon, and the site’s header and footer', () => {
@@ -353,9 +354,9 @@ test('the page ships to the CDN like the terms page, with the same headers for i
     assert.deepEqual(rules(file), rules(like), file);
     assert.deepEqual(merged(file), merged(like), file);
   }
-  assert.equal(staticSourcePath('/fundadores.html'), new URL('../' + PAGE, import.meta.url).pathname);
-  assert.equal(staticSourcePath('/fundadores.js'), new URL('../' + SCRIPT, import.meta.url).pathname);
-  assert.equal(staticSourcePath('/fundadores.css'), new URL('../' + STYLE, import.meta.url).pathname);
+  assert.equal(staticSourcePath('/fundadores.html'), fileURLToPath(new URL('../' + PAGE, import.meta.url)));
+  assert.equal(staticSourcePath('/fundadores.js'), fileURLToPath(new URL('../' + SCRIPT, import.meta.url)));
+  assert.equal(staticSourcePath('/fundadores.css'), fileURLToPath(new URL('../' + STYLE, import.meta.url)));
 });
 
 test('a signed-out visitor reads the page, and its button takes them to sign in and back to the payments page', async (t) => {

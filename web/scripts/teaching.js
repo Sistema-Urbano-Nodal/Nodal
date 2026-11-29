@@ -10,6 +10,19 @@ const leave=()=>{if(dirty.size&&!confirm(t('discardEdits')))return false;dirty.c
 window.nodalUnsaved=()=>dirty.size>0;
 window.addEventListener?.('beforeunload',e=>{if(dirty.size&&!window.nodalSignedOut){e.preventDefault();e.returnValue='';}});
 const endpoint=id=>'/api/admin/courses'+(id?'/'+id:'');
+function setWorkspaceAddress(course, tab) {
+  const params = new URLSearchParams();
+  if (course) {
+    params.set('course', course);
+    params.set('tab', tab);
+  }
+  const lang = new URLSearchParams(location.search).get('lang');
+  if (['en', 'es', 'pt'].includes(lang)) params.set('lang', lang);
+  try {
+    history.replaceState(history.state, '', params.size ? '?' + params : location.pathname);
+  } catch { /* The workspace also works without browser history. */ }
+}
+
 // Publication status plus a closed-enrollment marker, re-read on language change.
 const courseState=(c,cls)=>dynamic(cls?'span':'small',()=>t(c.status)+(c.enrollmentOpen===false?' · '+t('closed'):''),cls);
 function translationEditor(record,keys){
@@ -601,7 +614,7 @@ async function showCourse(id,selected='responses',participantNotice=null){
         panes[name].hidden=name!==key;buttons[name].setAttribute('aria-selected',String(name===key));buttons[name].tabIndex=name===key?0:-1;
       }
       // The address keeps the course and tab, so a reload or a return from the course page lands here again.
-      try{history.replaceState(null,'','?'+new URLSearchParams({course:id,tab:key}));}catch{/* The view works without it. */}
+      setWorkspaceAddress(id, key);
       if(key==='finalSurvey')survey.open();
       if(key==='courseCertificates')certificates.open();
     }
@@ -635,7 +648,7 @@ async function refreshList(fetchLatest=true){
 async function allFeedback(){
   const version=++selectionVersion;selectedId=null;status(msg,t('loading'));
   document.querySelectorAll('#staffCourses button').forEach(b=>b.removeAttribute('aria-current'));
-  try{history.replaceState(null,'',location.pathname);}catch{/* The view works without it. */}
+  setWorkspaceAddress();
   try{const data=await api('/api/admin/feedback');if(version!==selectionVersion)return;workspace.replaceChildren(responseView(data.feedback,null,new Map(courses.map(c=>[c.id,c]))));dirty.clear();status(msg,'');}
   catch(err){if(version===selectionVersion)status(msg,err);}
 }
@@ -647,7 +660,7 @@ async function start(){status(msg,t('loading'));
     const layout=el('div','pilot-staff-layout'),nav=el('aside','pilot-staff-nav'),list=el('div','pilot-staff-list');list.id='staffCourses';workspace=el('div','pilot-staff-work');
     const create=button('newCourse',()=>{
       if(!leave())return;selectionVersion++;selectedId=null;workspace.replaceChildren();status(msg,'');const section=el('section','pilot-setup');
-      try{history.replaceState(null,'',location.pathname);}catch{/* The view works without it. */}
+      setWorkspaceAddress();
       // The course is created once the POST answers: a list that cannot be read again right after must not read as a failed save
       // (staff would create it twice), so the list shows the course as the server returned it, and the course opens.
       section.append(tr('h2','newCourse'),makeEditor(null,false,null,async c=>{try{await refreshList();}catch{courses=[...courses.filter(x=>x.id!==c.id),c];await refreshList(false);}await showCourse(c.id,'courseSetup');}));workspace.append(section);

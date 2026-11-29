@@ -56,6 +56,23 @@ const routes=(over=()=>undefined)=>async(path,opts)=>{
 const byName=(node,name)=>descendants(node).find(n=>n.name===name);
 const findKey=(node,key)=>descendants(node).find(n=>n.dataset.pilotText===key);
 
+test('teaching deep links keep the chosen language through course tabs and workspace navigation', async () => {
+ const h = harness(routes(path => path === '/api/admin/feedback' ? {feedback: []} : undefined), {search: '?lang=pt&course=c1'});
+ const addresses = [];
+ h.ctx.history.replaceState = (_state, _title, address) => addresses.push(new URL(address, h.ctx.location.href));
+ await flush();
+ assert.equal(addresses.at(-1).searchParams.get('lang'), 'pt');
+ h.ctx.document.getElementById('staff-tab-participants').click();
+ assert.equal(addresses.at(-1).searchParams.get('tab'), 'participants');
+ assert.equal(addresses.at(-1).searchParams.get('lang'), 'pt');
+ for (const key of ['allFeedback', 'newCourse']) {
+   findKey(h.body, key).click();
+   await flush();
+   assert.equal(addresses.at(-1).pathname, '/teaching.html');
+   assert.equal(addresses.at(-1).search, '?lang=pt');
+ }
+});
+
 test('M61/M141: the workspace tells the staff bar about unsaved editors, and once signed out its leave prompt asks nothing more',async()=>{
  const h=harness(routes(),{search:'?course=c1&tab=courseSetup'});await flush();
  assert.equal(h.ctx.window.nodalUnsaved(),false,'a course just opened has nothing unsaved');

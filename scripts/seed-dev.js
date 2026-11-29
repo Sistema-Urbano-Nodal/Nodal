@@ -7,6 +7,7 @@ import { createVisitStore } from '../server/visits-repository.js';
 import { createMetricsStore } from '../server/metrics-repository.js';
 import { EVENT_ID } from '../server/fiiu-domain.js';
 import { seedData } from '../server/store.js';
+import { seedCourseId, seedModuleIds, upgradeSeedCourseIds } from './seed-course-ids.js';
 
 if (process.env.NODE_ENV === 'production') {
   throw new Error('seed:dev is for development only; refusing to modify a production database');
@@ -108,20 +109,22 @@ personas.forEach((userId, i) => {
 });
 
 // Course: one published course with two modules, enrolments (the administrator is one) and module, content and recording opens.
+upgradeSeedCourseIds(db);
 const courseAt = ago(20);
 db.prepare(`INSERT OR IGNORE INTO pilot_courses (id, title, description, status, enrollment_open, created_at, updated_at)
-  VALUES ('seed-course', 'Seed course', 'Local seed course for the preview.', 'published', 1, ?, ?)`).run(courseAt, courseAt);
-for (const [n, id] of [[1, 'seed-module-1'], [2, 'seed-module-2']]) {
+  VALUES (?, 'Seed course', 'Local seed course for the preview.', 'published', 1, ?, ?)`).run(seedCourseId, courseAt, courseAt);
+for (const [i, id] of seedModuleIds.entries()) {
+  const n = i + 1;
   db.prepare(`INSERT OR IGNORE INTO course_modules (id, course_id, title, position, status, created_at, updated_at)
-    VALUES (?, 'seed-course', ?, ?, 'published', ?, ?)`).run(id, `Seed module ${n}`, n, courseAt, courseAt);
+    VALUES (?, ?, ?, ?, 'published', ?, ?)`).run(id, seedCourseId, `Seed module ${n}`, n, courseAt, courseAt);
 }
 const learners = [...personas.slice(0, 3), ...(adminRow ? [adminRow.id] : [])];
 learners.forEach((userId, i) => {
-  db.prepare("INSERT OR IGNORE INTO course_enrollments (id, course_id, user_id, created_at) VALUES (?, 'seed-course', ?, ?)").run(`seed-enrolment-${i}`, userId, ago(10 - i));
-  db.prepare("INSERT OR IGNORE INTO course_intakes (id, course_id, user_id, answers, updated_at) VALUES (?, 'seed-course', ?, '{}', ?)").run(`seed-intake-${i}`, userId, ago(9 - i));
+  db.prepare("INSERT OR IGNORE INTO course_enrollments (id, course_id, user_id, created_at) VALUES (?, ?, ?, ?)").run(`seed-enrolment-${i}`, seedCourseId, userId, ago(10 - i));
+  db.prepare("INSERT OR IGNORE INTO course_intakes (id, course_id, user_id, answers, updated_at) VALUES (?, ?, ?, '{}', ?)").run(`seed-intake-${i}`, seedCourseId, userId, ago(9 - i));
   ['module_open', 'content_open', 'recording_open'].forEach((kind, k) => {
-    db.prepare("INSERT OR IGNORE INTO course_events (id, course_id, module_id, user_id, kind, created_at) VALUES (?, 'seed-course', ?, ?, ?, ?)")
-      .run(`seed-event-${i}-${k}`, `seed-module-${(k % 2) + 1}`, userId, kind, ago(1 + k));
+    db.prepare("INSERT OR IGNORE INTO course_events (id, course_id, module_id, user_id, kind, created_at) VALUES (?, ?, ?, ?, ?, ?)")
+      .run(`seed-event-${i}-${k}`, seedCourseId, seedModuleIds[k % seedModuleIds.length], userId, kind, ago(1 + k));
   });
 });
 

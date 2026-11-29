@@ -1,0 +1,117 @@
+/* Member console: give the greeting and its current profile data one reading group. */
+.dash-page #overview {
+  background: #eaf2e9;
+  border-bottom-color: #bccbb9;
+}
+.dash-page .lede {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(.8rem, 2vw, 1.5rem);
+}
+.dash-page .lede h1 { margin: 0; color: #203e32; font-weight: 700; overflow-wrap: anywhere; }
+.dash-page .lede .sheet {
+  margin: 0 0 .5rem;
+  font-size: .8rem; line-height: 1.5; letter-spacing: normal; text-transform: none;
+}
+.dash-page .lede-meta {
+  min-width: 0; max-width: none; width: 100%; padding: 0;
+  border: 0; grid-template-columns: minmax(0, 1fr) auto;
+  font-size: .81rem; line-height: 1.35; letter-spacing: normal; text-transform: none;
+}
+.dash-page .lede-meta > :is(span,b) { border-top: 1px solid #bccbb9; }
+.dash-page .lede-meta > b { text-align: end; }
+.dash-page .spine { margin-top: 1.35rem; }
+.dash-page .band-head > h2.eyebrow {
+  color: #234637; font-size: clamp(1.1rem, 1.6vw, 1.45rem);
+  font-weight: 700; letter-spacing: -.025em; line-height: 1.25; text-transform: none;
+}
+.dash-page .search { border-color: #aab9a6; background: #fff; }
+.dash-page .search:focus-within { border-color: #436649; }
+@media (min-width: 761px) {
+  .dash-page .lede { grid-template-columns: minmax(0, 1.4fr) minmax(11.5rem, .75fr); }
+}
+@media (max-width: 760px) {
+  .dash-page .lede-meta { max-width: 31rem; }
+  .dash-page .side .side-link { min-height: 44px; }
+}
+
+/* Profile: identity, actions and member information share a single page instead of
+   shifting cards on hover. The layout also accommodates a long name or a share link. */
+.profile-page .pf-hero { background: #eaf2e9; padding-block: clamp(1.5rem, 4vw, 3.2rem); }
+.profile-page .pf-hero::before,
+.profile-page .pf-hero-card::before, .profile-page .pf-hero-card::after,
+.profile-page .pf-panel::before, .profile-page .pf-panel::after { content: none; }
+.profile-page .pf-hero-card {
+  position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr);
+  gap: 1.3rem clamp(1.25rem, 3vw, 2.5rem); align-items: center; padding: 0;
+  border: 0; border-radius: 0; box-shadow: none; background: transparent;
+}
+.profile-page .pf-coord, .profile-page .pf-num { display: none; }
+.profile-page .pf-avatar { background: #335941; outline: 0; border: 2px solid #fff; border-radius: 50%; }
+.profile-page .pf-id { min-width: 0; overflow-wrap: anywhere; }
+.profile-page .pf-id h1 { color: #203e32; font-size: clamp(1.85rem, 4.2vw, 3.45rem); letter-spacing: -.045em; }
+.profile-page .pf-id .pf-kicker { color: #42614a; text-transform: none; letter-spacing: 0; font: 650 .85rem/1.3 var(--font-body); }
+.profile-page .pf-id .pf-role { margin: .5rem 0; }
+.profile-page .pf-id .pf-meta { max-width: 65ch; }
+.profile-page .pf-actions { grid-column: 1 / -1; min-width: 0; margin: 0; align-items: flex-start; }
+.profile-page .pf-btns { flex-wrap: wrap; max-width: 100%; }
+.profile-page .pf-btns .btn { max-width: 100%; min-height: 44px; white-space: normal; overflow-wrap: anywhere; }
+.profile-page .pf-match { padding: .3rem .6rem; border: 1px solid #a8c09f; transform: none; box-shadow: none; }
+.profile-page .pf-body { padding-top: clamp(1.25rem, 3vw, 2.8rem); }
+.profile-page .pf-main, .profile-page .pf-side { min-width: 0; }
+.profile-page .pf-main .pf-card {
+  margin: 0; padding: clamp(1rem, 2.3vw, 1.8rem) 0; border: 0; border-top: 1px solid #c2cec0;
+  border-radius: 0; background: white; box-shadow: none; transform: none; transition: none; overflow-wrap: anywhere;
+}
+.profile-page .pf-card h2 { color: #254c39; text-transform: none; letter-spacing: -.02em; font: 700 1.25rem/1.3 var(--font-body); }
+.profile-page .pf-card h2::before { content: none; }
+.profile-page .pf-locked .btn { justify-self: start; }
+.profile-page .pf-panel { background: #edf3eb; color: #243d30; }
+.profile-page .pf-panel :is(h2,dt) { color: inherit; }
+.profile-page .pf-panel dl > div { border-bottom-color: #c8d5c5; }
+.profile-page .pf-panel dd { color: #204732; font-variant-numeric: tabular-nums; }
+.profile-page .pf-panel .pf-links span { color: #243d30; background: #fff; border-color: #c8d5c5; }
+@media (min-width: 1050px) {
+  .profile-page .pf-hero-card { grid-template-columns: auto minmax(0, 1.5fr) minmax(12rem, .8fr); }
+  .profile-page .pf-actions { grid-column: auto; }
+}
+@media (max-width: 560px) {
+  .profile-page .pf-hero-card { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
+  .profile-page .pf-portrait { width: auto; display: flex; align-items: center; gap: 1rem; }
+  .profile-page .pf-avatar { width: 76px; height: 76px; flex-shrink: 0; margin: 0; }
+  .profile-page .pf-avatar .leader-initial { font-size: 1.9rem; }
+  .profile-page .pf-photo-tools { min-width: 0; justify-content: flex-start; margin: 0; }
+  .profile-page .pf-photo-status { text-align: start; }
+}
+
+/* Messages: writing and finding a conversation should stay distinct from settings. */
+.messages-page .rail-brand { background: #1d4236; }
+.messages-page .inbox-heading { align-items: center; gap: .6rem; }
+.messages-page .write-link {
+  justify-content: center; gap: .45rem; min-height: 44px; padding: .5rem .75rem;
+  text-align: center; line-height: 1.25; font-weight: 650; border-radius: 5px;
+  color: #fff; background: #2e5741;
+}
+.messages-page .write-link:hover { background: #21422f; }
+.messages-page .write-link .compose-icon { font-size: 1.05rem; }
+.messages-page .inbox-search input { min-height: 44px; border-color: #a4b5a4; background: #fff; }
+.messages-page .inbox-email summary { min-height: 44px; padding-block: .65rem; }
+.messages-page .thread-row[aria-current="page"] { background: #e3eee3; }
+.messages-page .inbox-date { font-size: .75rem; }
+.messages-page .rail-foot { padding-block: .25rem; }
+.messages-page .rail-foot a { min-height: 44px; align-content: center; }
+.messages-page .chat-view .timeline { background: #f1f4ef; }
+.messages-page .chat-day { padding: .2rem .65rem; background: #e3ebe0; border-radius: 999px; color: #3d5543; }
+.messages-page .composer-bar {
+  gap: .4rem; padding: .35rem; border: 1px solid #a6b6a6; border-radius: 10px;
+  background: #fff;
+}
+.messages-page .composer-bar:focus-within { border-color: #336040; }
+.messages-page textarea.message-input { border-color: transparent; background: transparent; }
+.messages-page textarea.message-input:focus-visible { outline: 2px solid #47753d; outline-offset: -2px; }
+.messages-page .chat-dock { background: #f8faf6; }
+.messages-page .detail .chat-menu-toggle { width: 44px; height: 44px; }
+@media (max-width: 720px) {
+  .messages-page .inbox-heading { padding-block: 1rem .65rem; }
+  .messages-page .detail .chat-dock { padding-inline: .55rem; }
+}
