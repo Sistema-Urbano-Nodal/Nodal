@@ -91,7 +91,7 @@ const LINKS = {
 };
 const TITLES = {es: 'Nodal Fundadores · Membresía Fundador 2027', en: 'Nodal Fundadores · Founder Membership 2027', pt: 'Nodal Fundadores · Membresia Fundador 2027'};
 const ENDED = {es: 'La oferta Membresía Fundador 2027 cerró el 31 de diciembre de 2026.', en: 'The Founder Membership 2027 offer closed on 31 December 2026.', pt: 'A oferta Membresia Fundador 2027 foi encerrada em 31 de dezembro de 2026.'};
-const SOON = {es: 'Próximamente', en: 'Coming soon', pt: 'Em breve'};
+const SOON = {es: 'La inscripción en línea no está disponible.', en: 'Online sign-up is unavailable.', pt: 'A inscrição online está indisponível.'};
 
 test('the Spanish page is the team’s text, every heading and paragraph word for word and in its order', () => {
   const html = read(PAGE);
@@ -187,7 +187,7 @@ async function run({lang = 'es', answer, i18n = true} = {}) {
   const node = extra => ({hidden: true, removed: false, textContent: '', dataset: {}, ...extra, remove() { this.removed = true; }});
   const joins = LANGS.map(() => node({}));
   // Per language: the line under the title (only for a closed offer) and the one in the closing band.
-  const states = LANGS.flatMap(language => [0, 1].map(() => node({hidden:false, textContent:SOON[language], dataset:{fundState:language}})));
+  const states = LANGS.flatMap(language => [0, 1].map(() => node({hidden:true, textContent:'', dataset:{fundState:language}})));
   const listeners = [], requests = [];
   const document = {
     documentElement: {lang, dataset: {}},
@@ -240,7 +240,7 @@ test('once the offer has ended the stylesheet hides early access, prices and the
   for (const lang of LANGS) for (const name of ['fund-early', 'fund-price', 'fund-year']) assert.match(block(html, lang), new RegExp(`<section class="fund-band ${name}"`), `${lang} ${name}`);
 });
 
-test('before sign-ups open, without an answer, or on static hosting, there is no button and sign-ups open soon', async () => {
+test('without an open offer the page reports sign-ups unavailable', async () => {
   const answers = {
     soon: json(SERVER.soon),
     refused: async () => ({ok: false, status: 500, async json() { return SERVER.open; }}),
@@ -265,11 +265,11 @@ test('before sign-ups open, without an answer, or on static hosting, there is no
   }
 });
 
-test('while availability loads, the pause message remains visible and the payment button stays hidden', async () => {
+test('while availability loads, the status and payment button stay hidden', async () => {
   let respond;
   const page = await run({answer: () => new Promise(resolve => { respond = resolve; })});
   for (const link of page.joins) { assert.equal(link.removed, false); assert.equal(link.hidden, true); }
-  for (const slot of page.states) assert.equal(slot.hidden, false);
+  for (const slot of page.states) assert.equal(slot.hidden, true);
   respond({ok: true, status: 200, async json() { return SERVER.open; }});
   for (let i = 0; i < 10; i += 1) await new Promise(resolve => setImmediate(resolve));
   for (const link of page.joins) assert.equal(link.hidden, false);
@@ -293,10 +293,10 @@ test('the script writes text, never markup', () => {
   assert.match(js, /textContent/);
 });
 
-test('each language ships the pause message and terms link with the pay button hidden', () => {
+test('each language ships the terms link with the status and pay button hidden', () => {
   const html = read(PAGE);
   for (const lang of LANGS) {
-    const part = block(html, lang), line = `<p class="fund-state" data-fund-state="${lang}">${SOON[lang]}</p>`, top = line;
+    const part = block(html, lang), line = `<p class="fund-state" data-fund-state="${lang}" hidden></p>`, top = line;
     assert.match(part, /<a class="btn btn-primary btn-lg" href="payments\.html" data-fund-join hidden>[^<]+<\/a>/, `${lang} button`);
     // One line under the title, so a closed offer says so first, and one where the button would be.
     assert.equal(part.split('data-fund-state=').length - 1, 2, `${lang} two lines`);
@@ -315,11 +315,11 @@ test('the page works under the strict CSP: no inline script, style or handler, a
   assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+=|javascript:/i);
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
   const i18n = read('web/pages/index.html').match(/src="i18n\.js\?v=([^"]+)"/)[1];
-  assert.deepEqual(scripts.map(([, attributes]) => attributes.trim()), ['src="locale.js?v=20261009a"', 'defer src="nav.js?v=20261116a"', `defer src="i18n.js?v=${i18n}"`, 'defer src="fundadores.js?v=20261128p"', 'defer src="overview-return.js?v=20261123h"', 'defer src="visit.js?v=20261114b"']);
+  assert.deepEqual(scripts.map(([, attributes]) => attributes.trim()), ['src="locale.js?v=20261009a"', 'defer src="nav.js?v=20261116a"', `defer src="i18n.js?v=${i18n}"`, 'defer src="fundadores.js?v=20261130a"', 'defer src="overview-return.js?v=20261123h"', 'defer src="visit.js?v=20261114b"']);
   assert.ok(scripts.every(([, , body]) => body === ''), 'no inline script');
   assert.ok(html.lastIndexOf('<script') < html.indexOf('</head>'));
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=37', 'fundadores.css?v=20261029a', 'public-pages.css?v=20261128public']);
+  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=20261130a', 'fundadores.css?v=20261029a', 'public-pages.css?v=20261128public']);
 });
 
 test('the page has a description, the NODAL icon, and the site’s header and footer', () => {

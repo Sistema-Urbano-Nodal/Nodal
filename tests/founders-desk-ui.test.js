@@ -129,7 +129,7 @@ test('the desk has a Founder Membership tab and band after Interest requests and
   assert.doesNotMatch(html, /id="adminFounderListTitle"[^>]*data-i18n=/, 'the list title carries its count, so admin.js writes it');
   // Still the desk's own assets: no course-pilot script or stylesheet comes with the band.
   assert.doesNotMatch(html, /pilot\.js|pilot-i18n\.js|courses\.css/);
-  assert.match(html, /href="admin\.css\?v=20261123f"/);
+  assert.match(html, /href="admin\.css\?v=20261130a"/);
   assert.match(html, /src="admin\.js\?v=20261123f"/);
   const dictionary = /<script defer src="(i18n-dashboard\.js\?v=\d{8}[a-z]?)"><\/script>/;
   const sharedDictionary = read('web','pages','dashboard.html').match(dictionary);
@@ -139,8 +139,8 @@ test('the desk has a Founder Membership tab and band after Interest requests and
 
 test('the band’s copy is the desk’s own in English, Spanish and Portuguese, and keeps the word Founder', () => {
   const COPY = {
-    en: { title: 'Founder Membership', lead: 'Give the Founder badge to each member whose payment Mercado Pago approved, after you check their acceptance. It shows on their profile, console and course posts, and stays for as long as they keep their NODAL account.', csv: 'Download the acceptances (CSV)', email: 'Email of the member’s NODAL account', grant: 'Give the Founder badge' },
-    es: { title: 'Membresía Fundador', lead: 'Da el badge Founder a cada miembro cuyo pago aprobó Mercado Pago, después de revisar su aceptación. Aparece en su perfil, su panel y sus aportes en los cursos, y se mantiene mientras conserve su cuenta en Nodal.', csv: 'Descargar las aceptaciones (CSV)', email: 'Correo de la cuenta Nodal del miembro', grant: 'Dar el badge Founder' },
+    en: { title: 'Founder Membership', lead: 'Before granting a Founder badge, verify that the member accepted the terms and Mercado Pago approved the payment.', csv: 'Download the acceptances (CSV)', email: 'Email of the member’s NODAL account', grant: 'Give the Founder badge' },
+    es: { title: 'Membresía Fundador', lead: 'Antes de otorgar la insignia Founder, verifica que el miembro aceptó las condiciones y que Mercado Pago aprobó el pago.', csv: 'Descargar las aceptaciones (CSV)', email: 'Correo de la cuenta Nodal del miembro', grant: 'Dar el badge Founder' },
     pt: { title: 'Membresia Fundador' },
   };
   for (const lang of ['en', 'es', 'pt']) {

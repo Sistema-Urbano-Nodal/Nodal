@@ -14,16 +14,16 @@
   <script src="locale.js?v=20261009a"></script>
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=20260911b" />
-  <link rel="stylesheet" href="styles.css?v=20261128home" />
+  <link rel="stylesheet" href="styles.css?v=20261130a" />
   <link rel="stylesheet" href="node-request.css?v=20261128c" />
 
   <script defer src="nav.js?v=20261116a"></script>
-  <script defer src="i18n.js?v=20261128home"></script>
+  <script defer src="i18n.js?v=20261130a"></script>
   <script defer src="script.js?v=18"></script>
   <script defer src="hero-network.js?v=2"></script>
-  <script defer src="app.js?v=20261128p"></script>
+  <script defer src="app.js?v=20261130a"></script>
   <script defer src="node-request.js?v=20261116a"></script>
-  <script defer src="recs.js?v=6"></script>
+  <script defer src="recs.js?v=20261130a"></script>
   <script defer src="overview-return.js?v=20261123h"></script>
   <script defer src="visit.js?v=20261114b"></script>
 </head>
@@ -167,7 +167,7 @@
 
         <article class="plan plan-pro">
           <div class="plan-flag" data-i18n="mem.fund.flag">Membership 2027</div>
-          <header><h3 data-i18n="mem.fund.name">Founder Membership</h3><p class="price" data-i18n="mem.fund.tagline">Supporting the community's growth</p><p class="plan-note" data-billing-state data-i18n="mem.fund.soon">Coming soon</p></header>
+          <header><h3 data-i18n="mem.fund.name">Founder Membership</h3><p class="price" data-i18n="mem.fund.tagline">Supporting the community's growth</p><p class="plan-note" data-billing-state hidden></p></header>
           <ul>
             <li><strong data-i18n="mem.fund.connect">Connect:</strong> <span data-i18n="mem.fund.connectText">curated introductions and meetups</span></li>
             <li><strong data-i18n="mem.fund.find">Find opportunities:</strong> <span data-i18n="mem.fund.findText">search curated listings</span></li>
@@ -245,144 +245,117 @@
         <div class="graph-panel">
           <svg id="graph" viewBox="0 0 900 520" aria-label="Interactive network of actors" data-i18n-aria-label="graph.aria"></svg>
           <div class="graph-card" id="graphCard" hidden></div>
-            <p class="graph-hint" data-i18n="graph.hint">Click a node to meet that part of the community.</p>
+          <p class="graph-hint" data-i18n="graph.hint">Select a role to explore its work and connections.</p>
         </div>
 
         <div class="gc-pool" hidden aria-hidden="true">
           <span class="gc-ui">
-            <span data-i18n="graph.tabContacts">Contacts</span>
-            <span data-i18n="graph.tabConnects">Connects with</span>
-            <span data-i18n="graph.tabAsks">Typical asks</span>
+            <span data-i18n="graph.tabContacts">Areas of work</span>
+            <span data-i18n="graph.tabConnects">Related roles</span>
           </span>
           <article data-node="project">
             <h3 data-i18n="graph.n.project.t">Your city question</h3>
-            <p class="gc-count" data-i18n="graph.n.project.c">The starting point — every path begins with listening</p>
             <ul>
               <li data-i18n="graph.n.project.k1">Share what you want to learn, build or improve</li>
               <li data-i18n="graph.n.project.k2">Start from real needs and lived experience</li>
               <li data-i18n="graph.n.project.k3">Find people who can think and act with you</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.project.ask">“We want to improve our street and need the right people in the room early.”</p>
           </article>
           <article data-node="citygov">
             <h3 data-i18n="graph.n.citygov.t">City Government</h3>
-            <p class="gc-count" data-i18n="graph.n.citygov.c">9 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.citygov.k1">Mobility departments · 4</li>
-              <li data-i18n="graph.n.citygov.k2">Public-space teams · 3</li>
-              <li data-i18n="graph.n.citygov.k3">Procurement offices · 2</li>
+              <li data-i18n="graph.n.citygov.k1">Mobility departments</li>
+              <li data-i18n="graph.n.citygov.k2">Public-space teams</li>
+              <li data-i18n="graph.n.citygov.k3">Procurement offices</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.citygov.ask">“We need evidence to take a corridor redesign to council.”</p>
           </article>
           <article data-node="investor">
             <h3 data-i18n="graph.n.investor.t">Investor</h3>
-            <p class="gc-count" data-i18n="graph.n.investor.c">6 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.investor.k1">Impact funds · 3</li>
-              <li data-i18n="graph.n.investor.k2">Development banks · 2</li>
-              <li data-i18n="graph.n.investor.k3">Corporate foundations · 1</li>
+              <li data-i18n="graph.n.investor.k1">Impact funds</li>
+              <li data-i18n="graph.n.investor.k2">Development banks</li>
+              <li data-i18n="graph.n.investor.k3">Corporate foundations</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.investor.ask">“Show us a project with a community that actually wants it.”</p>
           </article>
           <article data-node="ngo">
             <h3 data-i18n="graph.n.ngo.t">NGO / Foundation</h3>
-            <p class="gc-count" data-i18n="graph.n.ngo.c">11 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.ngo.k1">Housing &amp; habitat orgs · 5</li>
-              <li data-i18n="graph.n.ngo.k2">Climate &amp; resilience funds · 4</li>
-              <li data-i18n="graph.n.ngo.k3">Open-data collectives · 2</li>
+              <li data-i18n="graph.n.ngo.k1">Housing &amp; habitat orgs</li>
+              <li data-i18n="graph.n.ngo.k2">Climate &amp; resilience funds</li>
+              <li data-i18n="graph.n.ngo.k3">Open-data collectives</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.ngo.ask">“We fund pilots — we're missing teams who can run them.”</p>
           </article>
           <article data-node="architect">
             <h3 data-i18n="graph.n.architect.t">Architect</h3>
-            <p class="gc-count" data-i18n="graph.n.architect.c">23 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.architect.k1">Public-space studios · 9</li>
-              <li data-i18n="graph.n.architect.k2">Housing specialists · 8</li>
-              <li data-i18n="graph.n.architect.k3">Heritage &amp; retrofit teams · 6</li>
+              <li data-i18n="graph.n.architect.k1">Public-space studios</li>
+              <li data-i18n="graph.n.architect.k2">Housing specialists</li>
+              <li data-i18n="graph.n.architect.k3">Heritage &amp; retrofit teams</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.architect.ask">“We design better when the community is in the room early.”</p>
           </article>
           <article data-node="researcher">
             <h3 data-i18n="graph.n.researcher.t">Researcher</h3>
-            <p class="gc-count" data-i18n="graph.n.researcher.c">14 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.researcher.k1">Transit-data analysts · 5</li>
-              <li data-i18n="graph.n.researcher.k2">Field-survey teams · 5</li>
-              <li data-i18n="graph.n.researcher.k3">Policy-evaluation labs · 4</li>
+              <li data-i18n="graph.n.researcher.k1">Transit-data analysts</li>
+              <li data-i18n="graph.n.researcher.k2">Field-survey teams</li>
+              <li data-i18n="graph.n.researcher.k3">Policy-evaluation labs</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.researcher.ask">“Our findings die in PDFs — we want a city that uses them.”</p>
           </article>
           <article data-node="mobility">
             <h3 data-i18n="graph.n.mobility.t">Mobility Engineer</h3>
-            <p class="gc-count" data-i18n="graph.n.mobility.c">8 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.mobility.k1">BRT &amp; transit planners · 3</li>
-              <li data-i18n="graph.n.mobility.k2">Cycling-network designers · 3</li>
-              <li data-i18n="graph.n.mobility.k3">Road-safety auditors · 2</li>
+              <li data-i18n="graph.n.mobility.k1">BRT &amp; transit planners</li>
+              <li data-i18n="graph.n.mobility.k2">Cycling-network designers</li>
+              <li data-i18n="graph.n.mobility.k3">Road-safety auditors</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.mobility.ask">“Give us one neighbourhood that wants to pilot, and data to match.”</p>
           </article>
           <article data-node="economist">
             <h3 data-i18n="graph.n.economist.t">Urban Economist</h3>
-            <p class="gc-count" data-i18n="graph.n.economist.c">5 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.economist.k1">Land-value researchers · 2</li>
-              <li data-i18n="graph.n.economist.k2">Municipal-finance advisors · 2</li>
-              <li data-i18n="graph.n.economist.k3">Informal-economy specialists · 1</li>
+              <li data-i18n="graph.n.economist.k1">Land-value researchers</li>
+              <li data-i18n="graph.n.economist.k2">Municipal-finance advisors</li>
+              <li data-i18n="graph.n.economist.k3">Informal-economy specialists</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.economist.ask">“The numbers exist — they're just never in the same spreadsheet.”</p>
           </article>
           <article data-node="community">
             <h3 data-i18n="graph.n.community.t">Community Leader</h3>
-            <p class="gc-count" data-i18n="graph.n.community.c">31 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.community.k1">Neighbourhood assemblies · 14</li>
-              <li data-i18n="graph.n.community.k2">Civic collectives · 11</li>
-              <li data-i18n="graph.n.community.k3">Local chambers &amp; markets · 6</li>
+              <li data-i18n="graph.n.community.k1">Neighbourhood assemblies</li>
+              <li data-i18n="graph.n.community.k2">Civic collectives</li>
+              <li data-i18n="graph.n.community.k3">Local chambers &amp; markets</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.community.ask">“Stop consulting us at the end. Start with us.”</p>
           </article>
           <article data-node="civil">
             <h3 data-i18n="graph.n.civil.t">Civil Engineer</h3>
-            <p class="gc-count" data-i18n="graph.n.civil.c">12 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.civil.k1">Public works &amp; drainage · 5</li>
-              <li data-i18n="graph.n.civil.k2">Construction supervision · 4</li>
-              <li data-i18n="graph.n.civil.k3">Structural assessment · 3</li>
+              <li data-i18n="graph.n.civil.k1">Public works &amp; drainage</li>
+              <li data-i18n="graph.n.civil.k2">Construction supervision</li>
+              <li data-i18n="graph.n.civil.k3">Structural assessment</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.civil.ask">“We can build it — tell us early what the street actually needs.”</p>
           </article>
           <article data-node="academia">
             <h3 data-i18n="graph.n.academia.t">Academia / University</h3>
-            <p class="gc-count" data-i18n="graph.n.academia.c">17 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.academia.k1">Urban-planning faculties · 6</li>
-              <li data-i18n="graph.n.academia.k2">Research labs · 7</li>
-              <li data-i18n="graph.n.academia.k3">Student collectives · 4</li>
+              <li data-i18n="graph.n.academia.k1">Urban-planning faculties</li>
+              <li data-i18n="graph.n.academia.k2">Research labs</li>
+              <li data-i18n="graph.n.academia.k3">Student collectives</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.academia.ask">“Our students need real corridors to study, not hypothetical ones.”</p>
           </article>
           <article data-node="media">
             <h3 data-i18n="graph.n.media.t">Media / Journalist</h3>
-            <p class="gc-count" data-i18n="graph.n.media.c">10 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.media.k1">City desks · 4</li>
-              <li data-i18n="graph.n.media.k2">Civic &amp; data journalists · 4</li>
-              <li data-i18n="graph.n.media.k3">Community radios · 2</li>
+              <li data-i18n="graph.n.media.k1">City desks</li>
+              <li data-i18n="graph.n.media.k2">Civic &amp; data journalists</li>
+              <li data-i18n="graph.n.media.k3">Community radios</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.media.ask">“Give us the data and the people — the story writes itself.”</p>
           </article>
           <article data-node="business">
             <h3 data-i18n="graph.n.business.t">Local Business</h3>
-            <p class="gc-count" data-i18n="graph.n.business.c">26 active nodes</p>
             <ul>
-              <li data-i18n="graph.n.business.k1">Street markets &amp; merchants · 12</li>
-              <li data-i18n="graph.n.business.k2">Neighbourhood SMEs · 10</li>
-              <li data-i18n="graph.n.business.k3">Chambers of commerce · 4</li>
+              <li data-i18n="graph.n.business.k1">Street markets &amp; merchants</li>
+              <li data-i18n="graph.n.business.k2">Neighbourhood SMEs</li>
+              <li data-i18n="graph.n.business.k3">Chambers of commerce</li>
             </ul>
-            <p class="gc-ask" data-i18n="graph.n.business.ask">“A better street is better business — count us in early.”</p>
           </article>
         </div>
       </div>
@@ -421,26 +394,21 @@
         <a class="btn btn-primary" href="login.html?next=/dashboard.html#signupForm" data-i18n="profile.cta">Create your community profile</a>
       </div>
 
-      <div class="match-stack" id="matchStack">
+      <div class="match-stack" id="matchStack" hidden>
         <article class="match-card">
           <div class="match-avatar"><span class="leader-initial">N</span></div>
           <div class="match-body">
-            <h3><span class="match-name">Sign in to connect</span>
-              <span class="lock" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-                  <rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>
-                </svg>
-              </span>
-            </h3>
-            <p class="match-role" data-i18n="match.role">Community suggestions load from your profile</p>
-            <div class="tags"><span data-i18n="match.tag1">Community</span><span data-i18n="match.tag2">Learning</span><span data-i18n="match.tag3">Action</span></div>
-            <p class="match-why"><span data-i18n="match.why">Create an account to meet members with shared interests.</span><em data-i18n="match.proj"></em></p>
+            <h3><span class="match-name"></span></h3>
+            <p class="match-role"></p>
+            <div class="tags"></div>
+            <p class="match-why"></p>
           </div>
           <div class="match-actions">
             <button type="button" class="m-skip" aria-label="Skip">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
             </button>
             <button type="button" class="m-like" aria-label="Connect">
+              <span class="match-state-label"></span>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
             </button>
           </div>
@@ -510,15 +478,15 @@
       <div class="res-grid">
         <article class="res-card">
           <h3><a class="link-arrow" href="courses.html" data-i18n="res.r1t">Courses</a></h3>
-          <p data-i18n="res.r1p">Explore courses and masterclasses in urban practice. Open an activity to check its dates and how to enrol.</p>
+          <p data-i18n="res.r1p">Courses and masterclasses on urban practice.</p>
         </article>
         <article class="res-card">
           <h3><a class="link-arrow" href="opportunities.html?kind=resource,case_study" data-i18n="res.r2t">Library</a></h3>
-          <p data-i18n="res.r2p">Find tools and case studies from urban projects. Search by topic or place to find material relevant to your work.</p>
+          <p data-i18n="res.r2p">Tools and case studies from urban projects.</p>
         </article>
         <article class="res-card">
           <h3><a class="link-arrow" href="opportunities.html?kind=opportunity" data-i18n="res.r3t">Opportunities</a></h3>
-          <p data-i18n="res.r3p">Look for jobs, funding and calls for projects. Check where each opportunity applies and when applications close.</p>
+          <p data-i18n="res.r3p">Jobs, funding and calls for urban projects.</p>
         </article>
       </div>
     </div>
@@ -533,7 +501,7 @@
 
     <div class="footer-bottom">
       <div class="wrap">
-        <h2 data-i18n="foot.touch">Let's talk</h2>
+        <h2 id="nodos" data-i18n="foot.touch">Let's talk</h2>
         <a class="footer-old" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.freeCta">Join free</a>
         <p class="footer-rights" data-i18n="foot.rights">2026 All Rights Reserved</p>
 <a class="footer-email" href="mailto:fmuro@sistemaurbano.org">

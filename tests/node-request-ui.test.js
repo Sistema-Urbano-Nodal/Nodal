@@ -156,6 +156,9 @@ test('the landing page has a third card that links to #nodos and a dialog with e
   const open = element(CARD, 'nodeRequestOpen');
   assert.equal(open.tag, 'a');
   assert.equal(open.href, '#nodos', 'a plain link to #nodos without JavaScript');
+  const footer = HTML.slice(HTML.indexOf('<footer'));
+  assert.equal(element(footer, 'nodos')['data-i18n'], 'foot.touch', 'the static link reaches the contact heading');
+  assert.match(footer, /href="mailto:[^"]+"/);
   assert.equal((HTML.match(/<dialog\b/g) || []).length, 1);
   const dialog = element(DIALOG, 'nodeRequest');
   assert.equal(dialog.tag, 'dialog');

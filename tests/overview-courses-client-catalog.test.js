@@ -138,7 +138,7 @@ test('leaving a typed search to open a result or load more does not run the sear
   await flush();
   assert.equal(h.ids.get('catalogDetail').hidden, false, 'the listing just opened stays open');
   assert.equal(h.ids.get('detailTitle').textContent, 'en: Title a');
-  assert.notEqual(h.ids.get('catalogDetailStatus').textContent, 'catalog.selectDetail');
+  assert.equal(h.ids.get('catalogDetailStatus').textContent, '');
   assert.equal(h.listReads().length, 2, 'the same search is not read again');
 
   // Typing more and then pressing Load more brings the next page instead of being refused while a search waits.
@@ -219,8 +219,9 @@ test('a language switch that cannot read the open listing again takes it off scr
   h.i18n.lang = 'es';
   await h.i18n.change('es');
   await flush();
-  assert.equal(h.ids.get('catalogDetailStatus').textContent, 'catalog.detailUnavailable');
-  assert.equal(detail.hidden, true, 'the English listing does not stay under "This listing is unavailable"');
+  assert.equal(h.ids.get('catalogDetailStatus').textContent, 'catalog.detailError');
+  assert.equal(h.ids.get('catalogDetailRetry').hidden, false);
+  assert.equal(detail.hidden, true, 'a failed translation read hides the old listing');
 
   // Opened again once the network is back, the same listing still holds what was written.
   await h.titleButton('Title a').dispatch('click');

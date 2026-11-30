@@ -92,6 +92,14 @@ test('activity instructions and files belong to Activity while objectives and re
  await h.ctx.document.getElementById('module-tab-assignment').listeners.click();assert.equal(activity.hidden,false);assert.equal(materials.hidden,true);
  h.lang('pt');assert.match(content(activity),/Observe e fotografe a estação/);
 });
+test('a session without material opens the discussion when linked directly to Materials',async()=>{
+ const module={id:'m1',title:'Session',resources:[]};
+ const h=harness(path=>path.endsWith('/events')?{ok:true}:path.includes('/posts')?{posts:[]}:path.endsWith('/modules/m1')?{module}:{course,modules:[module],enrollment:{},intake:{fullName:'Member'},isAdmin:false},{page:'course',search:'?id=c1&view=materials'});
+ h.run('courses');await flush();
+ assert.equal(h.ctx.document.getElementById('module-tab-materials'),undefined);
+ assert.equal(h.ctx.document.getElementById('module-tab-discussion')['aria-selected'],'true');
+ assert.ok(h.ctx.document.getElementById('module-tab-assignment'));
+});
 test('recording player loads only on demand, logs an opening, and stops on tab change and page exit',async()=>{
  const h=materialHarness();await flush();const nodes=()=>descendants(h.body),trigger=()=>nodes().find(n=>n.dataset.pilotText==='watchHere');
  assert.equal(nodes().filter(n=>n.tagName==='iframe').length,0);assert.equal(nodes().filter(n=>n.dataset.pilotText==='watchHere').length,1);
@@ -139,7 +147,7 @@ test('directory marks closed courses in plain text and keeps their open link',as
 });
 test('intake saves all private fields with PUT and server response gates content',async()=>{
  let saved=false;const intake={fullName:'A',profession:'B',city:'C',motivation:'D',experience:'E',expectations:'F',caseStudy:'G',digitalFamiliarity:'H'};
- const h=harness((path,opts)=>{if(path==='/api/auth/me')return{user:{permission:'member'}};if(path.endsWith('/intake')){saved=true;return{intake};}return{course,modules:[],enrollment:{},intake:saved?intake:null,isAdmin:false};},{page:'course',search:'?id=c1'});h.run('courses');await flush();const form=descendants(h.body).find(n=>n.tagName==='form');for(const n of descendants(form))if(n.name in intake)n.value=intake[n.name];await form.listeners.submit({preventDefault(){}});await flush();const put=h.requests.find(r=>r.path.endsWith('/intake'));assert.equal(put.method,'PUT');assert.deepEqual(put.body,intake);assert.match(content(h.body),/not published modules yet/);
+ const h=harness((path,opts)=>{if(path==='/api/auth/me')return{user:{permission:'member'}};if(path.endsWith('/intake')){saved=true;return{intake};}return{course,modules:[],enrollment:{},intake:saved?intake:null,isAdmin:false};},{page:'course',search:'?id=c1'});h.run('courses');await flush();const form=descendants(h.body).find(n=>n.tagName==='form');for(const n of descendants(form))if(n.name in intake)n.value=intake[n.name];await form.listeners.submit({preventDefault(){}});await flush();const put=h.requests.find(r=>r.path.endsWith('/intake'));assert.equal(put.method,'PUT');assert.deepEqual(put.body,intake);assert.match(content(h.body),/No sessions have been published/);
 });
 test('feedback submits real action/context/rating and does not claim success on failure',async()=>{
  let fail=true;const h=harness(()=>fail?{status:500,data:{error:'Retry required'}}:{feedback:{id:'saved'}});const box=h.ctx.window.nodalPilot.feedback('assignment',{courseId:'c1',moduleId:'m1'});h.body.append(box);const form=descendants(box).find(n=>n.tagName==='form');descendants(form).find(n=>n.type==='radio'&&n.value==='4').checked=true;await form.listeners.submit({preventDefault(){},stopPropagation(){}});assert.match(content(box),/Could not complete this request/);assert.doesNotMatch(content(box),/Feedback saved/);fail=false;await form.listeners.submit({preventDefault(){},stopPropagation(){}});assert.match(content(box),/Feedback saved/);assert.equal(h.requests[1].body.action,'assignment');assert.equal(h.requests[1].body.moduleId,'m1');assert.equal(h.requests[1].body.rating,4);
@@ -213,7 +221,7 @@ test('deleted contributions are absent from the conversation and offer no reply 
 });
 test('initial discussion failure stays visible and offers a working retry',async()=>{
  let failed=true;const h=harness(path=>path==='/api/auth/me'?{user:{permission:'member'}}:path.endsWith('/events')?{ok:true}:path.split('?')[0].endsWith('/posts')?(failed?{status:503,data:{error:'Discussion unavailable'}}:{posts:[],nextCursor:null}):path.endsWith('/modules/m1')?{module:{id:'m1',title:'Session',resources:[]}}:{course,modules:[{id:'m1',title:'Session'}],enrollment:{},intake:{fullName:'Member'},isAdmin:false},{page:'course',search:'?id=c1'});h.run('courses');await flush();
- assert.match(content(h.ids.pilotStatus),/Could not complete this request/);const retry=descendants(h.body).find(n=>n.dataset.pilotText==='retry');assert.ok(retry);failed=false;await retry.listeners.click();await flush();assert.match(content(h.body),/Start the conversation/);
+ assert.match(content(h.ids.pilotStatus),/Could not complete this request/);const retry=descendants(h.body).find(n=>n.dataset.pilotText==='retry');assert.ok(retry);failed=false;await retry.listeners.click();await flush();assert.match(content(h.body),/No posts yet/);
 });
 function recHarness(fail=false){
  const h=harness((path)=>path==='/api/auth/state'?{authenticated:true}:path==='/api/recommendations/me'?{recommendations:[{id:'u1',name:'Ana',role:'Planner',city:'Lima',interests:[],reasons:{},matchPct:60}]}:fail?{status:503,data:{error:'Unavailable'}}:{ok:true});
@@ -293,7 +301,7 @@ const learningFixture=(path,opts)=>{
  if(path.endsWith('/events'))return{ok:true};
  if(path.includes('/posts'))return opts?.method==='POST'?{post:{id:'saved'}}:{posts:[],nextCursor:null,revision:'r1'};
  if(path.endsWith('/modules/general'))return{module:{id:'general',kind:'discussion',title:'General discussion',resources:[]}};
- if(path.endsWith('/modules/m1'))return{module:{id:'m1',kind:'session',title:'Session',resources:[]}};
+ if(path.endsWith('/modules/m1'))return{module:{id:'m1',kind:'session',title:'Session',objectives:'Compare the two plans.',resources:[]}};
  return{course,modules:[{id:'general',kind:'discussion',title:'General discussion'},{id:'m1',kind:'session',title:'Session'}],enrollment:{},intake:{fullName:'Member'},isAdmin:false};
 };
 const findKey=(node,key)=>descendants(node).find(n=>n.dataset.pilotText===key);
@@ -873,12 +881,12 @@ test('empty and mixed-year catalogs describe only the activities and benefits ac
     h.run('training');h.run('courses');await flush();return h;
   };
   const empty=await inspect([]);
-  assert.match(content(empty.body),/No activities have been published/);
+  assert.match(content(empty.body),/No activities scheduled/);
   assert.equal(empty.ctx.document.getElementById('agenda-title').textContent,'Schedule');
   const mixed=await inspect([course,{...course,id:'new',startsOn:'2027-03-04',endsOn:'2027-03-04'}]);
   assert.equal(mixed.ctx.document.getElementById('agenda-title').textContent,'Schedule');
   assert.deepEqual(mixed.body.querySelectorAll('.training-year').map(n=>n.textContent),['2026','2027']);
-  assert.match(content(mixed.body),/No published activities currently offer the 2027 Founder benefit/);
+  assert.match(content(mixed.body),/None of these activities include a 2027 Founder place/);
   assert.equal(mixed.body.querySelector('.training-included'),null);
 });
 

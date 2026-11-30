@@ -270,13 +270,8 @@ test('the bar is the same on every staff page but for aria-current, and is the e
     assert.equal((bars[0].match(/aria-current/g) || []).length, 1, name);
     const at = html.indexOf(bars[0]);
     assert.match(html.slice(at + bars[0].length), /^\s*<main\b/, `${name}: <main> follows the bar`);
-    const before = name === 'teaching.html'
-      ? /<div class="pilot-notice" data-pilot-banner hidden>[\s\S]*?<\/div>\s*$/
-      : /<\/header>\s*$/;
-    assert.match(html.slice(0, at), before, `${name}: what the bar follows`);
+    assert.match(html.slice(0, at), /<\/header>\s*$/, `${name}: the staff bar follows the page header`);
   }
-  // The pilot banner keeps its place (tests/page-loading.test.js:107) and the public header its first link (tests/fiiu-ui.test.js:939-946).
-  assert.match(page('teaching.html'), /<\/header>\s*<div class="pilot-notice" data-pilot-banner/);
 });
 
 test('each staff page loads admin-nav.js deferred before the dictionaries and admin-nav.css last', () => {

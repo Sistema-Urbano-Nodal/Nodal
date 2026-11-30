@@ -11,8 +11,10 @@ const I18N = read('web', 'scripts', 'i18n.js');
 
 // The real dictionaries, loaded as the landing page loads them (data-page="home").
 function loadI18n(lang) {
+  const membershipLabel = read('web', 'pages', 'index.html').match(/data-i18n="res\.link">([^<]+)<\/a>/)[1];
+  const textNode = { dataset: { i18n: 'res.link' }, textContent: membershipLabel };
   const context = {
-    document: { body: { dataset: { page: 'home' } }, documentElement: {}, querySelectorAll: () => [] },
+    document: { body: { dataset: { page: 'home' } }, documentElement: {}, querySelectorAll: (selector) => selector === '[data-i18n]' ? [textNode] : [] },
     window: { location: { search: '' } },
     localStorage: { getItem() { return null; }, setItem() {} },
     URLSearchParams,
@@ -25,10 +27,10 @@ function loadI18n(lang) {
 
 // app.js returns before the graph when the page has no #graph, so the membership card is all it touches here. Every
 // element it asks for is handed out and kept, so a test sees everything it writes, wherever it writes it.
-async function landing({ lang = 'en', fetchImpl }) {
+async function landing({ lang = 'en', fetchImpl, withI18n = true }) {
   const nodes = new Map();
   const node = (selector) => {
-    if (!nodes.has(selector)) nodes.set(selector, { selector, textContent: '', hidden: true, removed: false, remove() { this.removed = true; } });
+    if (!nodes.has(selector)) nodes.set(selector, { selector, dataset: {}, textContent: '', hidden: true, removed: false, remove() { this.removed = true; } });
     return nodes.get(selector);
   };
   const document = {
@@ -36,7 +38,7 @@ async function landing({ lang = 'en', fetchImpl }) {
     querySelectorAll: () => [],
     getElementById: () => null,
   };
-  const i18n = loadI18n(lang);
+  const i18n = withI18n ? loadI18n(lang) : undefined;
   const context = { document, window: { nodalI18n: i18n }, fetch: fetchImpl, console };
   vm.runInNewContext(APP, context, { filename: 'app.js' });
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
@@ -53,7 +55,7 @@ const CLOSED = (state) => ({ checkout: false, provider: null, state, offer: OFFE
 const json = (payload) => async () => ({ ok: true, status: 200, async json() { return payload; } });
 const ENDED = { en: 'Offer closed', es: 'Oferta cerrada', pt: 'Oferta encerrada' };
 // Eve audit #17: while sign-ups are not open yet, or the settings cannot be read, the card says so instead of leaving a card with no button.
-const SOON = { en: 'Coming soon', es: 'Próximamente', pt: 'Em breve' };
+const SOON = { en: 'Online sign-up is unavailable.', es: 'La inscripción en línea no está disponible.', pt: 'A inscrição online está indisponível.' };
 // Every answer the card may get: open with both options, with one of them, the shape before the Founder Membership, closed, ended, refused, offline.
 const ANSWERS = {
   open: json(FUNDADORES),
@@ -68,7 +70,7 @@ const ANSWERS = {
 };
 
 // 20 Oct 2026, the team: the amount on the landing card "es muy alto y asusta". The card names the Founder Membership and what
-// it supports, and the prices stay on the payments page, next to their conditions.
+// it supports, and the membership and payments pages show prices beside their conditions.
 test('the Founder Membership card shows no amount in any state, whatever the offer says', async () => {
   for (const [name, fetchImpl] of Object.entries(ANSWERS)) {
     for (const lang of ['en', 'es', 'pt']) {
@@ -82,18 +84,43 @@ test('the Founder Membership card shows no amount in any state, whatever the off
 
 /* 21 Oct 2026, the team's landing text: the card leads to the join page (/fundadores.html), which explains the benefits and the
    payment options and has the only button to the payments page. So the card has one way in, in every state, and app.js
-   touches only its note. */
+   updates the label to match the offer. */
 test('the paid button is visible only while checkout is open', async () => {
   for (const name of Object.keys(ANSWERS)) {
     const page = await landing({ fetchImpl: ANSWERS[name] });
     const button = page.nodes.find((written) => written.selector === '[data-billing-cta]');
-    // The note is all it writes (.gc-pool is the graph's copy, which it reads for its labels); the button is only ever removed.
+    // The Founder page has no public sign-up action until both offered payment methods are available.
     if (name === 'ended') assert.equal(button?.removed, true, 'an ended offer invites nobody to join');
     else assert.equal(button.hidden, !['open', 'installmentsOnly', 'onceOnly', 'legacy'].includes(name), name);
-    for (const written of page.nodes) if (written.selector !== '[data-billing-state]') assert.equal(written.textContent, '', `${name}: ${written.selector} is never written`);
+    for (const written of page.nodes) if (!['[data-billing-cta]', '[data-billing-state]'].includes(written.selector)) assert.equal(written.textContent, '', `${name}: ${written.selector} is never written`);
   }
   const code = APP.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, '');
-  assert.doesNotMatch(code, /fundadores\.html|mem\.fund\.join|payments\.html/, 'app.js never changes where the button goes');
+  assert.doesNotMatch(code, /fundadores\.html|payments\.html/, 'app.js never changes where the button goes');
+});
+
+test('the public card links to membership details without inviting sign-up when only one payment method is available', async () => {
+  const labels = { en: 'Explore membership', es: 'Explora la membresía', pt: 'Conheça a membresia' };
+  for (const name of ['onceOnly', 'installmentsOnly', 'legacy']) {
+    const page = await landing({ fetchImpl: ANSWERS[name] });
+    const button = page.nodes.find(node => node.selector === '[data-billing-cta]');
+    for (const lang of Object.keys(labels)) {
+      page.i18n.apply(lang);
+      assert.equal(button.hidden, false, name);
+      assert.equal(button.dataset.i18n, 'res.link', name);
+      assert.equal(button.textContent, labels[lang], `${name} ${lang}`);
+    }
+  }
+  const open = await landing({ fetchImpl: ANSWERS.open });
+  assert.equal(open.nodes.find(node => node.selector === '[data-billing-cta]').textContent, '', 'the fully open offer keeps the original Join button');
+});
+
+test('the availability message and details link stay readable if the translation script fails', async () => {
+  for (const [name, text] of [['ended', ENDED.en], ['offline', SOON.en]]) {
+    const page = await landing({ fetchImpl: ANSWERS[name], withI18n: false });
+    assert.equal(page.note.textContent, text);
+  }
+  const partial = await landing({ fetchImpl: ANSWERS.onceOnly, withI18n: false });
+  assert.equal(partial.nodes.find(node => node.selector === '[data-billing-cta]').textContent, 'Explore membership');
 });
 
 test('once the offer has ended the card says so in the reader’s language, and while sign-ups are open it has no note', async () => {
@@ -112,7 +139,7 @@ test('once the offer has ended the card says so in the reader’s language, and 
   }
 });
 
-test('before sign-ups open, or when the settings cannot be read, the card says sign-ups open soon, never a price', async () => {
+test('the card reports unavailable sign-up without forecasting an opening date', async () => {
   for (const name of ['soon', 'refused', 'offline']) {
     for (const lang of ['en', 'es', 'pt']) {
       const page = await landing({ lang, fetchImpl: ANSWERS[name] });
@@ -130,8 +157,8 @@ test('before sign-ups open, or when the settings cannot be read, the card says s
   let answer;
   const waiting = await landing({ fetchImpl: () => new Promise((resolve) => { answer = resolve; }) });
   waiting.i18n.apply('es');
-  assert.equal(waiting.note.hidden, false);
-  assert.equal(waiting.note.textContent, SOON.es);
+  assert.equal(waiting.note.hidden, true);
+  assert.equal(waiting.note.textContent, '');
   answer({ ok: true, status: 200, async json() { return CLOSED('ended'); } });
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
   assert.equal(waiting.note.textContent, ENDED.es);
@@ -141,9 +168,9 @@ test('the landing card is the Founder Membership: its name, what it supports, it
   const html = read('web', 'pages', 'index.html');
   const card = html.slice(html.indexOf('<article class="plan plan-pro">'), html.indexOf('</article>', html.indexOf('<article class="plan plan-pro">')));
   // Where the price used to be, the line on what the membership supports.
-  assert.match(card, /<header><h3 data-i18n="mem\.fund\.name">Founder Membership<\/h3><p class="price" data-i18n="mem\.fund\.tagline">Supporting the community's growth<\/p><p class="plan-note" data-billing-state data-i18n="mem\.fund\.soon">Coming soon<\/p><\/header>/);
+  assert.match(card, /<header><h3 data-i18n="mem\.fund\.name">Founder Membership<\/h3><p class="price" data-i18n="mem\.fund\.tagline">Supporting the community's growth<\/p><p class="plan-note" data-billing-state hidden><\/p><\/header>/);
   const keys = [...card.matchAll(/data-i18n="(mem\.fund\.[^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(keys, ['mem.fund.flag', 'mem.fund.name', 'mem.fund.tagline', 'mem.fund.soon', 'mem.fund.connect', 'mem.fund.connectText', 'mem.fund.find', 'mem.fund.findText', 'mem.fund.learn', 'mem.fund.learnText', 'mem.fund.visible', 'mem.fund.visibleText', 'mem.fund.early', 'mem.fund.discount', 'mem.fund.join']);
+  assert.deepEqual(keys, ['mem.fund.flag', 'mem.fund.name', 'mem.fund.tagline', 'mem.fund.connect', 'mem.fund.connectText', 'mem.fund.find', 'mem.fund.findText', 'mem.fund.learn', 'mem.fund.learnText', 'mem.fund.visible', 'mem.fund.visibleText', 'mem.fund.early', 'mem.fund.discount', 'mem.fund.join']);
   assert.doesNotMatch(card, /Supporter|Supporting membership|mem\.p\d|mem\.proName|mem\.proCta|data-billing-price|data-billing-split/);
   const es = loadI18n('es'), pt = loadI18n('pt');
   for (const [key, en, esText, ptText] of [
@@ -181,7 +208,7 @@ test('the landing markup carries no price', () => {
     assert.doesNotMatch(read('web', 'pages', page), /US\$\s?\d|S\/\s?\d/, `${page} must not hardcode a price`);
   }
   for (const file of ['i18n.js', 'i18n-dashboard.js', 'app.js', 'payments.js']) assert.doesNotMatch(read('web', 'scripts', file), /US\$\s?\d|S\/\s?\d/, `${file} must not hardcode a price`);
-  assert.doesNotMatch(APP, /annual|amount|options|mem\.fund\.split|mem\.priceSoon/, 'app.js reads no price from the offer');
+  assert.doesNotMatch(APP, /annual|amount|mem\.fund\.split|mem\.priceSoon/, 'app.js reads no price from the offer');
 });
 
 /* 3 Nov 2026, the team (docs/superpowers/specs/2026-11-03-organisation-node-requests-design.md): a third way in, for

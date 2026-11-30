@@ -101,9 +101,9 @@ function profileHarness(options={}){
  return harness({nodes,respond:path=>path==='/api/users?limit=5'?{users:[{id:'other',name:'Other member',role:'Architect'}]}:{user},...options});
 }
 test('profile dynamic labels and signals follow language changes without reloading data or replacing user content',async()=>{
- const h=profileHarness();h.run('profile');await flush();const about=h.document.getElementById('pfAbout'),tags=h.document.getElementById('pfTags');assert.match(about.textContent,/No bio yet/);assert.equal(tags.textContent,'Mobility');
- h.api.apply('pt');assert.match(about.textContent,/Ainda sem bio/);assert.equal(tags.textContent,'Mobilidade');assert.match(h.document.getElementById('pfBtns').textContent,/Copiar/);assert.match(h.body.textContent,/Disponibilidade/);assert.equal(h.document.getElementById('pfName').textContent,'Ana Silva');assert.deepEqual(h.requests,['/api/auth/me','/api/users?limit=5']);
- h.api.apply('es');assert.match(about.textContent,/Aún sin bio/);assert.equal(tags.textContent,'Movilidad');assert.match(h.body.textContent,/Disponibilidad/);assert.deepEqual(h.requests,['/api/auth/me','/api/users?limit=5']);
+ const h=profileHarness();h.run('profile');await flush();const about=h.document.getElementById('pfAbout'),tags=h.document.getElementById('pfTags');assert.match(about.textContent,/Add a bio/);assert.equal(tags.textContent,'Mobility');
+ h.api.apply('pt');assert.match(about.textContent,/Adicione uma biografia/);assert.equal(tags.textContent,'Mobilidade');assert.match(h.document.getElementById('pfBtns').textContent,/Copiar/);assert.match(h.body.textContent,/Disponibilidade/);assert.equal(h.document.getElementById('pfName').textContent,'Ana Silva');assert.deepEqual(h.requests,['/api/auth/me','/api/users?limit=5']);
+ h.api.apply('es');assert.match(about.textContent,/Añade una biografía/);assert.equal(tags.textContent,'Movilidad');assert.match(h.body.textContent,/Disponibilidad/);assert.deepEqual(h.requests,['/api/auth/me','/api/users?limit=5']);
 });
 test('profile asks for its few connections alongside the profile instead of after it',async()=>{
  let release;const h=profileHarness();const respond=h.context.fetch;h.context.fetch=async path=>{if(path==='/api/auth/me')await new Promise(r=>{release=r;});return respond(path);};

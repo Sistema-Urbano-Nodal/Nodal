@@ -82,7 +82,7 @@ function deferredResponse(signal, { honorAbort = true } = {}) {
 function catalogHarness(fetchImpl, { intl = Intl, assumeAuthenticated = true } = {}) {
   const ids = new Map();
   for (const id of [
-    'catalogDetail', 'catalogDetailStatus', 'catalogDetailKind', 'detailTitle',
+    'catalogDetail', 'catalogDetailPane', 'catalogDetailRetry', 'catalogDetailClose', 'catalogDetailStatus', 'catalogDetailKind', 'detailTitle',
     'catalogDetailSummary', 'catalogDetailBody', 'catalogDetailMeta',
     'catalogDetailActions', 'catalogInterestForm', 'catalogInterestDisclosure', 'catalogInterestSignIn',
     'catalogInterestCompose', 'catalogWithdrawInterest', 'catalogInterestSubmit', 'catalogInterestMessage', 'catalogInterestStatus',
@@ -407,7 +407,7 @@ test('catalog head and shared graph accessibility labels follow EN, ES, and PT',
   assert.match(landing, /id="graph"[^>]+aria-label="Interactive network of actors"/);
   const source = appScript();
   assert.match(source, /g\.setAttribute\('data-i18n-aria-label',\s*`graph\.n\.\$\{n\.id\}\.t`\)/);
-  assert.match(source, /close\.setAttribute\('aria-label',\s*t\('graph\.close'\)\)/);
+  assert.match(source, /close\.setAttribute\('aria-label',\s*t\('graph\.close',\s*'Close'\)\)/);
   assert.doesNotMatch(source, /close\.setAttribute\('aria-label',\s*'Close'\)/);
 
   const graphHarness = i18nHarness({
@@ -441,10 +441,11 @@ test('landing restores the live recommendation deck as an honest translated stat
   const html = index();
   assert.match(html, /id="matchStack"/);
   assert.match(html, /class="match-card/);
-  assert.match(html, /data-i18n="match\.role"/);
+  assert.match(html, /id="matchStack" hidden/);
   assert.match(html, /<script[^>]+src="recs\.js/);
   const deck = html.match(/<div[^>]+id="matchStack"[\s\S]*?<\/article>\s*<\/div>/)?.[0] || '';
-  assert.match(deck, /class="match-name"[^>]*>Sign in to connect</);
+  assert.match(deck, /class="match-name"><\/span>/);
+  assert.doesNotMatch(deck, /data-i18n="match\./);
   assert.doesNotMatch(deck, /data-user|member-id|@[\w.-]+|Urban (?:planner|leader)|member since/i, 'static sign-in UI must not pose as a member record');
 });
 
@@ -805,6 +806,7 @@ test('close and filter state survive abort-ignoring stale detail success and fai
         });
 
         const loading = harness.api.selectDetail('item-1');
+        assert.equal(harness.ids.get('catalogDetailPane').hidden, false);
         if (action === 'close') harness.api.closeDetail();
         else harness.api.runFilters();
         if (outcome === 'success') request.resolve(response({ item: catalogItem() }));
@@ -812,7 +814,8 @@ test('close and filter state survive abort-ignoring stale detail success and fai
         await loading;
 
         assert.equal(harness.ids.get('catalogDetail').hidden, true);
-        assert.equal(harness.ids.get('catalogDetailStatus').textContent, 'catalog.selectDetail');
+        assert.equal(harness.ids.get('catalogDetailStatus').textContent, '');
+        assert.equal(harness.ids.get('catalogDetailPane').hidden, true);
       });
     }
   }
@@ -1476,14 +1479,9 @@ test('dashboard catalog scopes use the public API while People remains consent-g
 
 test('recommendation asynchronous states are translated and never synthesize records', () => {
   const source = read('web', 'scripts', 'recs.js');
-  for (const key of [
-    'recs.loading.title', 'recs.loading.role', 'recs.loading.why',
-    'recs.empty.title', 'recs.empty.role', 'recs.empty.why',
-    'recs.auth.title', 'recs.auth.role', 'recs.auth.why',
-    'recs.unavailable.title', 'recs.unavailable.role', 'recs.unavailable.why',
-    'recs.retry',
-  ]) assert.match(source, new RegExp(`t\\('${key.replaceAll('.', '\\.')}'`), `${key} must be translated at render time`);
-  assert.doesNotMatch(source, /title:\s*'(?:No matches yet|Sign in to match)'/);
+  assert.match(source,/t\(`recs\.\$\{mode\}\.title`\)/);
+  for (const action of ['signIn','retry']) assert.ok(source.includes("t('recs."+action+"')"));
+  assert.doesNotMatch(source,/recs\.tag\.|recs\.(?:loading|empty|auth|unavailable)\.(?:why|role)/);
   assert.doesNotMatch(source, /demo|fallbackRecommendation|sampleRecommendation|mockRecommendation/i);
 });
 
@@ -1495,10 +1493,7 @@ test('dashboard catalog and recommendation states resolve in EN, ES, and PT', ()
   const required = [
     'd.search.catalogSearching', 'd.search.catalogUnavailable', 'd.search.catalogEmpty',
     'catalog.startsAt', 'catalog.endDate', 'catalog.subtype.grant',
-    'recs.loading.title', 'recs.loading.role', 'recs.loading.why',
-    'recs.empty.title', 'recs.empty.role', 'recs.empty.why',
-    'recs.auth.title', 'recs.auth.role', 'recs.auth.why',
-    'recs.unavailable.title', 'recs.unavailable.role', 'recs.unavailable.why',
+    'recs.loading.title', 'recs.empty.title', 'recs.auth.title', 'recs.unavailable.title',
     'recs.retry', 'recs.match', 'recs.mutual.one', 'recs.mutual.many',
     'recs.sameCity', 'recs.complementaryRole',
   ];
@@ -1559,7 +1554,7 @@ test('failed catalog searches can be retried with the same filters', async () =>
   assert.equal(h.ids.get('catalogRetry').hidden, true);
 });
 
-test('an empty catalog reached from a hub link points somewhere useful; an empty search still says to adjust filters', async () => {
+test('an empty hub catalog shows a single status and a filtered search suggests changing the filters', async () => {
   const h = catalogHarness(url => Promise.resolve(response(url === '/api/auth/state'
     ? { authenticated: true } : { items: [], nextCursor: null })));
   mountCatalogList(h);
@@ -1567,12 +1562,7 @@ test('an empty catalog reached from a hub link points somewhere useful; an empty
   await h.api.loadResults();
   const results = h.ids.get('catalogResults');
   assert.equal(h.ids.get('catalogStatus').textContent, 'catalog.emptyNothingPublished');
-  assert.equal(results.children.length, 1);
-  const links = results.children[0].children;
-  assert.deepEqual(links.map(link => [link.textContent, link.href, link.className]), [
-    ['catalog.nextFiiu', 'fiiu.html#programme', 'btn btn-ghost'],
-    ['catalog.nextCourses', 'courses.html', 'btn btn-ghost'],
-  ]);
+  assert.equal(results.children.length, 0);
 
   for (const id of ['catalogQuery', 'catalogTopic', 'catalogLocation']) {
     h.ids.get(id).value = 'metro';
@@ -1586,7 +1576,7 @@ test('an empty catalog reached from a hub link points somewhere useful; an empty
   await h.api.loadResults();
   assert.equal(h.ids.get('catalogStatus').textContent, 'catalog.empty');
   assert.equal(results.children.length, 0);
-  for (const [lang, text] of [['es', /^Aún no hay trabajo abierto publicado aquí\./], ['pt', /^Ainda não há trabalho aberto publicado aqui\./]]) {
+  for (const [lang, text] of [['es', /^No hay publicaciones disponibles aquí\.$/], ['pt', /^Nenhuma publicação disponível aqui\.$/]]) {
     assert.match(deskI18n(lang).t('catalog.emptyNothingPublished'), text);
   }
 });
@@ -1611,6 +1601,9 @@ test('the landing match deck makes one request and a signed-out 401 shows the si
   assert.deepEqual(requests, ['/api/recommendations/me'], 'no separate /api/auth/state round trip');
   assert.equal(parts['.match-name'].textContent, 'recs.auth.title');
   assert.equal(parts['.m-like'].disabled, false, 'the sign-in action stays available');
+  assert.equal(parts['.match-role'].textContent, '');
+  assert.deepEqual(parts['.tags'].children, []);
+  assert.equal(parts['.match-why'].textContent, '');
 });
 
 test('applying filters cancels the queued typing search', async () => {
@@ -1637,6 +1630,40 @@ test('details focus their heading and close returns to the connected listing tri
   h.api.closeDetail({ restoreFocus: true });
   assert.equal(trigger.focused, true);
   assert.equal(h.ids.get('catalogDetail').hidden, true);
+});
+
+test('a selected listing keeps its column for errors, retries the same ID and dismisses a missing listing', async () => {
+  const reads = [];
+  const h = catalogHarness(url => {
+    if (url === '/api/auth/state') return Promise.resolve(response({ authenticated: true }));
+    reads.push(url);
+    if (reads.length === 1) return Promise.reject(new Error('offline'));
+    if (reads.length === 2) return Promise.resolve(response({ item: catalogItem('one') }));
+    return Promise.resolve(response({}, { ok: false, status: 404 }));
+  });
+  const pane = h.ids.get('catalogDetailPane');
+  const retry = h.ids.get('catalogDetailRetry');
+  const trigger = new FakeNode('listing-button');
+  trigger.isConnected = true;
+  assert.match(catalogPage(), /<aside[^>]*id="catalogDetailPane"[^>]* hidden>/);
+  assert.match(catalogStyles(), /\.catalog-workspace:has\(#catalogDetailPane\[hidden\]\)\s*\{\s*grid-template-columns:\s*minmax\(0, 1fr\)/);
+  await h.api.selectDetail('one', trigger);
+  assert.equal(pane.hidden, false);
+  assert.equal(retry.hidden, false);
+  assert.equal(h.ids.get('catalogDetailStatus').textContent, 'catalog.detailError');
+  await retry.onclick();
+  assert.equal(reads[0], reads[1]);
+  assert.equal(h.ids.get('catalogDetail').hidden, false);
+  assert.equal(retry.hidden, true);
+  h.api.closeDetail({restoreFocus: true});
+  assert.equal(pane.hidden, true);
+  assert.equal(trigger.focused, true);
+  await h.api.selectDetail('gone', trigger);
+  assert.equal(pane.hidden, false);
+  assert.equal(h.ids.get('catalogDetailStatus').textContent, 'catalog.detailUnavailable');
+  assert.equal(retry.hidden, true);
+  h.api.closeDetail();
+  assert.equal(pane.hidden, true);
 });
 
 test('interest updates lock repeated writes, preserve failed drafts and avoid a follow-up detail read', async () => {

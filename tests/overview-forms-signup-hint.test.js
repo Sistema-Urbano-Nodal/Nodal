@@ -18,9 +18,9 @@ test('the sign-up hint gives the 8–72 character rule the form enforces, as the
  const hint=read('web/pages/login.html').match(/<p class="auth-hint" id="signupHint" data-i18n="a\.hint">([^<]*)<\/p>/)?.[1];
  const texts=[hint,shared('es').t('a.hint'),shared('pt').t('a.hint')];
  assert.deepEqual(texts,[
-  'Use 8–72 characters (fewer with accents or emoji). Your password is protected before storage.',
-  'Usa entre 8 y 72 caracteres (menos con tildes o emojis). Tu contraseña se protege antes de guardarse.',
-  'Use entre 8 e 72 caracteres (menos com acentos ou emojis). Sua senha é protegida antes de ser armazenada.',
+  'Use 8–72 characters (fewer with accents or emoji).',
+  'Usa entre 8 y 72 caracteres (menos con tildes o emojis).',
+  'Use entre 8 e 72 caracteres (menos com acentos ou emojis).',
  ]);
  // The first sentence is the invitation page's password note, word for word, in each language.
  const note=invitation().passwordNote;

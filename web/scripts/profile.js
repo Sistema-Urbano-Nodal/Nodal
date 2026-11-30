@@ -325,9 +325,8 @@
       signalsHost = fresh;
     }
 
-    set('pfActConn', '0');
-    set('pfActCourses', '0');
-    set('pfActSince', new Date(user.createdAt || Date.now()).getFullYear());
+    const joined = new Date(user.createdAt || '').getFullYear();
+    set('pfActSince', Number.isFinite(joined) ? joined : '—');
   }
   function renderConnections(user) {
     const list = $('pfConnList');
@@ -339,9 +338,7 @@
       list.replaceChildren(empty);
       const people = networkPeople.filter((u) => u.id !== user.id).slice(0, 4);
       if (people.length) {
-        const head = el('li');
-        head.append(el('span', '', t('p.onNetwork')));
-        list.replaceChildren(head, ...people.map((u) => {
+        list.replaceChildren(...people.map((u) => {
           const row = el('li');
           row.append(el('span', '', `${u.name} · ${roleLabel(u.role)}`));
           return row;

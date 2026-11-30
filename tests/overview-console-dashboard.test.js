@@ -396,7 +396,6 @@ test('before a member is loaded there is no dialog to open, so the account tools
 /* ---------------- M50: Part A is the profile the prompt asks for ---------------- */
 
 const stop = (c, i) => { const button = c.byId('spineStops').children[i].querySelector('button'); return { button, label: button.querySelector('b').textContent, meta: button.querySelector('em').textContent }; };
-const timelineFirst = (c) => c.byId('tline').children[0].children.map((node) => node.textContent);
 
 test('a profile without topics is not shown as Part A done or 30% complete, and completing it in the dialog ticks Part A', async () => {
   const c = consoleFor(registrant);
@@ -407,7 +406,6 @@ test('a profile without topics is not shown as Part A done or 30% complete, and 
   assert.deepEqual([first.label, first.meta], ['Complete your profile', 'Part A · city and topics']);
   assert.equal(c.text('ringText'), '0%');
   assert.equal(c.byId('partAStatus').classList.contains('done'), false, 'Part A · Core is not ticked');
-  assert.deepEqual(timelineFirst(c), ['Today', 'Complete your profile', 'Part A · city and topics']);
 
   c.byId('ucCity').value = 'Lima';
   c.byId('ucRole').value = 'Urbanista';
@@ -419,7 +417,6 @@ test('a profile without topics is not shown as Part A done or 30% complete, and 
   assert.deepEqual([first.label, first.meta], ['Profile created', 'Part A · done']);
   assert.equal(c.text('ringText'), '30%');
   assert.equal(c.byId('partAStatus').classList.contains('done'), true);
-  assert.deepEqual(timelineFirst(c), ['Today', 'Profile created · Part A complete', 'Counts toward Profile Pioneer']);
   assert.deepEqual(c.patches().map((p) => [p.city, p.interests]), [['Lima', ['mobility']]]);
 });
 

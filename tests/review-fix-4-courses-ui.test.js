@@ -41,7 +41,7 @@ const course={id:'c1',title:'Course',description:'',startsOn:'2026-09-09',endsOn
 const fixture=(posted=()=>({post:{id:'saved'}}))=>(path,opts)=>{
  if(path.endsWith('/events'))return{ok:true};
  if(path.includes('/posts'))return opts?.method==='POST'?posted(JSON.parse(opts.body)):{posts:[],nextCursor:null,revision:'r1'};
- if(path.endsWith('/modules/m1'))return{module:{id:'m1',kind:'session',title:'Session',resources:[]}};
+ if(path.endsWith('/modules/m1'))return{module:{id:'m1',kind:'session',title:'Session',objectives:'Compare two maps.',resources:[]}};
  return{course,modules:[{id:'m1',kind:'session',title:'Session'}],enrollment:{},intake:{fullName:'Member'},isAdmin:false};
 };
 

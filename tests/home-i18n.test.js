@@ -7,7 +7,7 @@ import vm from 'node:vm';
 const SCRIPT=readFileSync(new URL('../web/scripts/i18n.js',import.meta.url),'utf8');
 // The console's own strings, which the console pages load just before i18n.js.
 const CONSOLE=readFileSync(new URL('../web/scripts/i18n-dashboard.js',import.meta.url),'utf8');
-// These 228 keys and the home hashes are captured from the runtime dictionaries
+// These keys and the home hashes were first captured from the runtime dictionaries
 // at 6ab93f9, including text created lazily by the original homepage graph.
 // One line moved on purpose since: the free plan stopped offering courses on
 // 18 Oct 2026 (mem.f1 here, y.f1 in the nonhome hashes), so all four were redone.
@@ -44,6 +44,9 @@ const CONSOLE=readFileSync(new URL('../web/scripts/i18n-dashboard.js',import.met
 // On 19 Nov 2026 the account-update section got its own heading and scoped read action.
 // Only d.notif.account, d.notif.clear and d.notif.clearDone changed in the ES/PT nonhome snapshots.
 // On 28 Nov 2026 the homepage copy was shortened. Shared nonhome dictionaries keep their original snapshots.
+// On 30 Nov 2026 the role diagram retired its illustrative counts and quotations,
+// and the public catalog and console received shorter labels and empty states.
+// November 30 removes unused interface copy from the homepage, catalog and member console.
 const HOME_KEYS=[
   "about.eyebrow",
   "about.lead1",
@@ -59,85 +62,58 @@ const HOME_KEYS=[
   "foot.touch",
   "graph.axis",
   "graph.hint",
-  "graph.n.academia.ask",
-  "graph.n.academia.c",
   "graph.n.academia.k1",
   "graph.n.academia.k2",
   "graph.n.academia.k3",
   "graph.n.academia.t",
-  "graph.n.architect.ask",
-  "graph.n.architect.c",
   "graph.n.architect.k1",
   "graph.n.architect.k2",
   "graph.n.architect.k3",
   "graph.n.architect.t",
-  "graph.n.business.ask",
-  "graph.n.business.c",
   "graph.n.business.k1",
   "graph.n.business.k2",
   "graph.n.business.k3",
   "graph.n.business.t",
-  "graph.n.citygov.ask",
-  "graph.n.citygov.c",
   "graph.n.citygov.k1",
   "graph.n.citygov.k2",
   "graph.n.citygov.k3",
   "graph.n.citygov.t",
-  "graph.n.civil.ask",
-  "graph.n.civil.c",
   "graph.n.civil.k1",
   "graph.n.civil.k2",
   "graph.n.civil.k3",
   "graph.n.civil.t",
-  "graph.n.community.ask",
-  "graph.n.community.c",
   "graph.n.community.k1",
   "graph.n.community.k2",
   "graph.n.community.k3",
   "graph.n.community.t",
-  "graph.n.economist.ask",
-  "graph.n.economist.c",
   "graph.n.economist.k1",
   "graph.n.economist.k2",
   "graph.n.economist.k3",
   "graph.n.economist.t",
-  "graph.n.investor.ask",
-  "graph.n.investor.c",
   "graph.n.investor.k1",
   "graph.n.investor.k2",
   "graph.n.investor.k3",
   "graph.n.investor.t",
-  "graph.n.media.ask",
-  "graph.n.media.c",
   "graph.n.media.k1",
   "graph.n.media.k2",
   "graph.n.media.k3",
   "graph.n.media.t",
-  "graph.n.mobility.ask",
-  "graph.n.mobility.c",
   "graph.n.mobility.k1",
   "graph.n.mobility.k2",
   "graph.n.mobility.k3",
   "graph.n.mobility.t",
-  "graph.n.ngo.ask",
-  "graph.n.ngo.c",
   "graph.n.ngo.k1",
   "graph.n.ngo.k2",
   "graph.n.ngo.k3",
   "graph.n.ngo.t",
-  "graph.n.project.ask",
-  "graph.n.project.c",
   "graph.n.project.k1",
   "graph.n.project.k2",
   "graph.n.project.k3",
   "graph.n.project.t",
-  "graph.n.researcher.ask",
-  "graph.n.researcher.c",
   "graph.n.researcher.k1",
   "graph.n.researcher.k2",
   "graph.n.researcher.k3",
   "graph.n.researcher.t",
-  "graph.tabAsks",
   "graph.tabConnects",
   "graph.tabContacts",
   "hero.building",
@@ -178,12 +154,6 @@ const HOME_KEYS=[
   "lead.r4",
   "lead.r5",
   "lead.title",
-  "match.proj",
-  "match.role",
-  "match.tag1",
-  "match.tag2",
-  "match.tag3",
-  "match.why",
   "mem.eyebrow",
   "mem.f1",
   "mem.f2",
@@ -276,12 +246,12 @@ const HOME_KEYS=[
 ];
 const SNAPSHOTS={
   "home": {
-    "es": "585e84afdf36677f6f3d5d5e0423f17df99e06c2dcf2a394b4e433eb41e70b18",
-    "pt": "19f39b2f79e41e7cf20749fbec087be1e6f637fc085fc88c6e9c77bd5fd66d46"
+    "es": "2ed7e268b1b55d39bb0c7d3cb073eb957c0aaaba54618b51405650de6f1b8cad",
+    "pt": "c69551bb9dc58cfabcf7c255ec065803bc7978aab1bbeab3f3f5548ae5a7284d"
   },
   "nonhome": {
-    "es": "810c24a455bf737c5d5f75c8151bf695ff476d3ec542fca87e9560b390384492",
-    "pt": "8399ef83dc34131448d60d434e24355a429853c4ee8ac05fdcc715696b1824f2"
+    "es": "3cdcf9a83f95e187909c7e45b70562dc9bad75e4b6697280312f17491f69b2d7",
+    "pt": "5a9bc3303e088c81e6133d8d73974cda30995b8caf05381f1301f86d5fbc55a4"
   }
 };
 
@@ -304,7 +274,7 @@ for(const lang of ['es','pt']){
     const {api}=load('home');api.apply(lang);
     assert.equal(hash(HOME_KEYS.map(key=>[key,api.t(key)])),SNAPSHOTS.home[lang]);
     assert.equal(api.t('nav.opportunities'),'Programas');
-    assert.equal(api.t('graph.n.architect.k2'),lang==='es'?'Especialistas en vivienda · 8':'Especialistas em moradia · 8');
+    assert.equal(api.t('graph.n.architect.k2'),lang==='es'?'Especialistas en vivienda':'Especialistas em moradia');
     assert.match(api.t('quote.p1'),lang==='es'?/Los proyectos no fracasan/:/Projetos não fracassam/);
   });
   test('nonhome catalog and console dictionaries remain unchanged in '+lang,()=>{
@@ -320,7 +290,7 @@ for(const lang of ['es','pt']){
       // console's two-character name refusal (d.uc.errNameShort) just below and by dashboard-console-ui, and the Founder Membership 2027
       // (y.fund.* on the payments page, mem.fund.* on the landing card) by payments-links-ui, landing-membership and the plan copy
       // test at the end of this file. The Supporter courses lines (mem.p7, y.p6) and the Mercado Pago links page (y.mp.*) they replaced are gone.
-      const later=key=>profilePhotoKeys.has(key)||['nav.privacy','catalog.retry','catalog.moreError','nav.program','nav.community','nav.learn','nav.fiiu','d.nav.publish','d.nav.team','d.nav.messages','p.groupVisibility','d.nav.messagesUnread','d.search.message','d.search.messageTo','d.uc.deleteSubscription','d.greet.hello','d.greet.loading','d.load.failed','catalog.emptyNothingPublished','catalog.nextFiiu','catalog.nextCourses','d.uc.errNameShort','d.save.reviewDirectory','page.community.title','page.knowledge.title','page.resources.title'].includes(key)||/^(?:ops|news|d\.aria|d\.news|d\.badge\.fiiu|d\.buc|y\.fund|mem\.fund)\./.test(key);
+      const later=key=>profilePhotoKeys.has(key)||['nav.privacy','catalog.retry','catalog.moreError','nav.program','nav.community','nav.learn','nav.fiiu','d.nav.publish','d.nav.team','d.nav.messages','p.groupVisibility','d.nav.messagesUnread','d.search.message','d.search.messageTo','d.uc.deleteSubscription','d.greet.hello','d.greet.loading','d.load.failed','catalog.emptyNothingPublished','d.uc.errNameShort','d.save.reviewDirectory','page.community.title','page.knowledge.title','page.resources.title'].includes(key)||/^(?:ops|news|d\.aria|d\.news|d\.badge\.fiiu|d\.buc|y\.fund|mem\.fund)\./.test(key);
       const actual=Object.entries(dictionaries[lang]).filter(([key])=>!later(key)).sort(([a],[b])=>a.localeCompare(b,'en'));
       assert.equal(hash(actual),SNAPSHOTS.nonhome[lang],String(page));
       const accountLabels = ['d.notif.account','d.notif.clear','d.notif.clearDone'].map(key=>api.t(key));
@@ -339,7 +309,7 @@ for(const lang of ['es','pt']){
 test('home overrides preserve current operational recommendation states',()=>{
   const home=load('home'),other=load('dashboard');
   const keys=Object.keys(other.dictionaries.es).filter(key=>key.startsWith('recs.'));
-  assert.ok(keys.length>20);
+  assert.ok(keys.includes('recs.loading.title') && keys.includes('recs.connect'));
   for(const lang of ['en','es','pt']){home.api.apply(lang);other.api.apply(lang);for(const key of keys)assert.equal(home.api.t(key),other.api.t(key),lang+': '+key);}
 });
 test('original markup and lazy graph labels switch ES/PT and restore captured English',()=>{
@@ -352,6 +322,10 @@ test('original markup and lazy graph labels switch ES/PT and restore captured En
 test('the linked resource headings and the interactive graph labels are available in three languages',()=>{
   const html=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8');
   const {api}=load('home');
+  const graphPool = html.match(/<div class="gc-pool"[\s\S]*?<\/article>\s*<\/div>/)?.[0];
+  assert.ok(graphPool);
+  assert.equal((graphPool.match(/<article data-node=/g) || []).length, 13);
+  assert.doesNotMatch(graphPool, /gc-(?:ask|count)| · \d+<|Typical asks/);
   for(const [key,route,en,es,pt] of [
     ['res.r1t','courses.html','Courses','Cursos','Cursos'],
     ['res.r2t','opportunities.html?kind=resource,case_study','Library','Biblioteca','Biblioteca'],

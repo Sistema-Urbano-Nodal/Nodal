@@ -434,13 +434,6 @@ async function hubHarness(page,respond,context={}){
   assert.equal(images.length,1,'the page delivers one illustration');
   intro.className='f-hub-intro';
   intro.append(staticHeading);
-  if (page === 'community') {
-   const copy = new Node('p');
-   const [,key,text] = html.match(/<p data-fiiu-text="(communityIntro)">([^<]+)<\/p>/);
-   copy.dataset.fiiuText = key;
-   copy.textContent = text;
-   intro.append(copy);
-  }
   artwork=new Node('img');artwork.className='hub-art';intro.append(artwork);hub.append(intro);
  }
  const document={body,documentElement:{lang:'en'},getElementById:id=>({fiiuHub:hub,fiiuStatus:message})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
@@ -450,7 +443,7 @@ async function hubHarness(page,respond,context={}){
 }
 
 test('Community localizes the illustrated page heading once in each language', async () => {
- for (const [lang, title] of [['en','A community that meets'],['es','Una comunidad que se encuentra'],['pt','Uma comunidade que se encontra']]) {
+ for (const [lang, title] of [['en','Community'],['es','Comunidad'],['pt','Comunidade']]) {
   const {hub, staticHeading, artwork} = await hubHarness('community', path => widgetFeed(path), {window:{nodalI18n:{lang,onChange(){}}}});
   assert.deepEqual(hub.querySelectorAll('h1'), [staticHeading]);
   assert.equal(staticHeading.textContent, title);
@@ -465,7 +458,11 @@ test('the dashboard widget and the community card follow the registration settin
  assert.ok(key((await widgetHarness(path=>widgetFeed(path,closed)||self(saved))).widget,'viewRegistration'),'a registration keeps its way back');
  const community=await hubHarness('community',path=>widgetFeed(path,closed));assert.equal(key(community.hub,'register'),undefined);assert.equal(key(community.hub,'viewProgramme').href,'fiiu.html#programme');
  const open=await hubHarness('community',path=>widgetFeed(path));assert.equal(key(open.hub,'register').href,'fiiu.html#registration');assert.deepEqual(open.requests,['/api/fiiu?kind=news']);
- const offline=await hubHarness('community',()=>({status:503,data:{error:'unavailable'}}));assert.equal(key(offline.hub,'register').href,'fiiu.html#registration','without the settings the card keeps its registration link');
+ for(const unavailable of [{status:503,data:{error:'unavailable'}},{...publicData,config:{}},{...publicData,config:null}]){
+  const page=await hubHarness('community',()=>unavailable);
+  assert.equal(key(page.hub,'register'),undefined);
+  assert.equal(key(page.hub,'viewProgramme').href,'fiiu.html#programme');
+ }
 });
 
 test('the public hubs name each destination in all three languages and link to its own catalog or archive',async()=>{
@@ -473,7 +470,7 @@ test('the public hubs name each destination in all three languages and link to i
  const resources=['opportunities.html?kind=resource,case_study','Resources and case studies','Recursos y casos de estudio','Recursos e estudos de caso'];
  const recordings=['fiiu.html#materials','FIIU recordings and materials','Grabaciones y materiales del FIIU','Gravações e materiais do FIIU'];
  const opportunities=['opportunities.html?kind=opportunity','Opportunities','Oportunidades','Oportunidades'];
- const titles={knowledge:['Knowledge we build together','Conocimiento que construimos juntos','Conhecimento que construímos juntos'],resources:['Ideas and opportunities to put into practice','Ideas y oportunidades para llevar a la práctica','Ideias e oportunidades para colocar em prática']};
+ const titles={knowledge:['Knowledge','Conocimiento','Conhecimento'],resources:['Resources','Recursos','Recursos']};
  for(const [page,expected] of [['knowledge',[training,resources,recordings]],['resources',[opportunities,resources]]]){
   for(const [index,lang] of ['en','es','pt'].entries()){
    const {hub,staticHeading,artwork}=await hubHarness(page,path=>widgetFeed(path),{window:{nodalI18n:{lang,onChange(){}}}});
@@ -483,9 +480,9 @@ test('the public hubs name each destination in all three languages and link to i
    assert.equal(nav.tagName,'nav');assert.equal(nav.getAttribute('aria-labelledby'),heading.id);
    assert.deepEqual(links.map(anchor=>anchor.href),expected.map(entry=>entry[0]));
    for(const [i,anchor] of links.entries()){
-    const title=anchor.querySelector('.hub-link-title'),hint=anchor.querySelector('.hub-link-hint');
-    assert.equal(title.textContent,expected[i][index+1]);assert.ok(hint.textContent);assert.notEqual(hint.textContent,hint.dataset.fiiuText);
-    assert.equal(anchor.getAttribute('aria-labelledby'),title.id);assert.equal(anchor.getAttribute('aria-describedby'),hint.id);
+    const title=anchor.querySelector('.hub-link-title');
+    assert.equal(title.textContent,expected[i][index+1]);
+    assert.deepEqual(anchor.children,[title]);
    }
   }
  }
@@ -498,7 +495,10 @@ test('a failed festival news feed can be retried without hiding resource links',
  assert.ok(key(collection,'news'));assert.ok(key(collection,'loadError'));assert.equal(nav.querySelectorAll('a').length,2);
  fail=false;await key(collection,'retry').listeners.click();
  assert.deepEqual(requests,['/api/fiiu?kind=news','/api/fiiu?kind=news']);
- assert.ok(key(collection,'noNews'));assert.equal(key(collection,'allNews').href,'fiiu.html#news');assert.equal(key(collection,'retry'),undefined);
+ assert.equal(collection.hidden,true);assert.equal(key(collection,'noNews'),undefined);assert.equal(key(collection,'allNews'),undefined);assert.equal(key(collection,'retry'),undefined);
+ const loaded=await hubHarness('resources',path=>widgetFeed(path));
+ const news=loaded.hub.querySelector('.hub-collection');
+ assert.equal(news.hidden,false);assert.equal(key(news,'allNews').href,'fiiu.html#news');assert.match(content(news),/Festival announcement/);
 });
 
 test('the English festival strings spell organiser the British way, as the page names the organiser dashboard',()=>{
@@ -703,10 +703,12 @@ test('a guest who opens an #add- link (the party email’s button) keeps that bl
  const plain=await harness({read:()=>({status:401,data:{error:'sign in required'}}),context:at('#registration')});assert.equal(signin(plain).href,'login.html?next='+encodeURIComponent('/fiiu.html#registration'));
 });
 
-test('the community events card has its own copy and leads to the festival programme',async()=>{
- const {hub}=await hubHarness('community',path=>widgetFeed(path),DURING),events=hub.querySelectorAll('.f-hub-card').find(node=>key(node,'events'));
- assert.ok(key(events,'eventsHint'));assert.equal(key(events,'communityIntro'),undefined,'the intro is not repeated');assert.equal(key(events,'viewProgramme').href,'fiiu.html#programme');assert.equal(key(events,'circles'),undefined);
- assert.equal(hub.querySelectorAll('[data-fiiu-text]').filter(node=>node.dataset.fiiuText==='communityIntro').length,1);
+test('the community page keeps the programme, groups and member directory directly accessible',async()=>{
+ const {hub}=await hubHarness('community',path=>widgetFeed(path),DURING);
+ assert.equal(hub.querySelectorAll('a').filter(a=>a.href==='fiiu.html#programme').length,1);
+ assert.equal(key(hub,'circles').href,'opportunities.html?kind=learning_circle');
+ assert.equal(key(hub,'organize').href,'index.html#contact');
+ assert.equal(key(hub,'people').href,'dashboard.html#network');
 });
 
 test('the dashboard widget names the venue of the next block',async()=>{
@@ -1265,10 +1267,10 @@ test('the festival is over from the Lima day after it ends, and the new copy rea
  const after=fiiu('2026-10-26T00:00:00-05:00');assert.equal(after.festivalOver(FIIU_EVENT),true,'midnight in Lima, though 05:00 UTC');
  assert.equal(after.festivalOver(FIIU_EVENT,new Date('2026-10-24T12:00:00-05:00')),false,'a given moment wins over the clock');assert.equal(after.festivalOver({}),false,'an event without dates is never over');
  const {rows}=after;
- for(const name of ['missedAttendance','introPast','closedOver','eventsHintPast','officialProgram'])assert.equal(rows[name]?.length,3,name);
+ for(const name of ['missedAttendance','introPast','closedOver','officialProgram'])assert.equal(rows[name]?.length,3,name);
  assert.ok(rows.missedAttendance.every(text=>text.includes('{contact}')),'the address is the event’s own, filled in where it is shown');
  assert.ok(rows.closedOver.every(text=>/\b25\b/.test(text)));
- for(const name of ['missedAttendance','introPast','closedOver','eventsHintPast'])assert.ok(rows[name].every(text=>!/desk|mesa|balcão|credenciamento/i.test(text)),name);
+ for(const name of ['missedAttendance','introPast','closedOver'])assert.ok(rows[name].every(text=>!/desk|mesa|balcão|credenciamento/i.test(text)),name);
  assert.ok(rows.officialProgram.every(text=>!/live|vivo/i.test(text)),'the programme link no longer says it is live');
 });
 
@@ -1327,11 +1329,11 @@ test('after the festival the console block tells a member without a check-in how
  assert.ok(key(during.widget,'badgesHintShort'));assert.equal(contactLine(during.widget),null);
 });
 
-test('after the festival the community page’s festival and events cards speak of it in the past',async()=>{
- const cards=hub=>hub.querySelectorAll('.f-hub-card'),festival=hub=>cards(hub).find(node=>key(node,'dates')),events=hub=>cards(hub).find(node=>key(node,'events'));
+test('after the festival the community page links to the archive',async()=>{
  const {hub}=await hubHarness('community',path=>widgetFeed(path,closedFeed.config),{Date:movableClock(AFTER).Date});
- assert.ok(key(festival(hub),'introPast'));assert.equal(key(festival(hub),'intro'),undefined);assert.equal(key(festival(hub),'viewProgramme').href,'fiiu.html#programme');
- assert.ok(key(events(hub),'eventsHintPast'));assert.equal(key(events(hub),'eventsHint'),undefined);
+ assert.ok(key(hub,'introPast'));assert.equal(key(hub,'intro'),undefined);
+ assert.equal(hub.querySelectorAll('a').filter(a=>a.href==='fiiu.html#programme').length,1);
+ assert.equal(key(hub,'register'),undefined);
  const during=await hubHarness('community',path=>widgetFeed(path,closedFeed.config),{Date:movableClock(ROUTES_DAY).Date});
- assert.ok(key(festival(during.hub),'intro'));assert.ok(key(events(during.hub),'eventsHint'));assert.equal(key(during.hub,'introPast'),undefined);
+ assert.ok(key(during.hub,'intro'));assert.equal(key(during.hub,'introPast'),undefined);
 });

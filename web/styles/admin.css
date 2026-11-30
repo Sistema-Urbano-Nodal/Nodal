@@ -59,7 +59,6 @@ h1, h2, h3, h4, p { margin: 0; }
 .admin-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: var(--f-sp-2) 32px; padding: var(--f-sp-4) 0 var(--f-sp-3); }
 .admin-head-title { min-width: 0; }
 .admin-head h1 { font-size: clamp(1.6rem, 2.6vw, 2.25rem); font-weight: 750; line-height: 1.1; letter-spacing: -.025em; }
-.admin-head-lead { max-width: 80ch; margin-top: var(--f-sp-1); color: var(--text-2); font-size: .9375rem; font-weight: 500; }
 .admin-head-side { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 0 var(--f-sp-5); }
 .admin-head-side a { font-size: .9375rem; font-weight: 600; }
 .admin-textbutton { min-height: 32px; padding: 4px 0; border: 0; background: none; color: var(--forest); font-size: .9375rem; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; cursor: pointer; }

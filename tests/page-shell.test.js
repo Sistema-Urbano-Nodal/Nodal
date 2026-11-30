@@ -17,16 +17,14 @@ async function boot(t, pilotMode) {
   return { base: `http://127.0.0.1:${server.address().port}`, cookie };
 }
 
-for (const mode of [true, false]) test(`initial HTML includes the actual pilot mode (${mode}) and stable banner visibility`, async t => {
+for (const mode of [true, false]) test(`initial HTML includes the actual pilot mode (${mode}) without a prototype notice`, async t => {
   const { base, cookie } = await boot(t, mode);
   for (const page of ['dashboard', 'courses', 'course', 'profile', 'opportunities']) {
     const response = await fetch(`${base}/${page}.html`, { headers: { Cookie: cookie } });
     assert.equal(response.status, 200, page);
     const html = await response.text();
     assert.match(html, new RegExp(`<html[^>]* data-pilot="${mode}"`), page);
-    const banners = [...html.matchAll(/<div\b[^>]*data-pilot-banner[^>]*>/g)];
-    assert.equal(banners.length, 1, page);
-    assert.equal(/\shidden\b/.test(banners[0][0]), !mode, page);
+    assert.doesNotMatch(html, /data-pilot-banner/);
     assert.equal(response.headers.get('cache-control'), ['dashboard', 'profile'].includes(page) ? 'private, no-cache' : 'no-store');
     assert.match(response.headers.get('content-security-policy'), /font-src 'self'/);
   }
@@ -44,7 +42,7 @@ test('pilot shell preparation is idempotent and reversible for static builds', (
   assert.equal(preparePageHtml(enabled, { pilotMode: true }), enabled);
   const disabled = preparePageHtml(enabled, { pilotMode: false });
   assert.match(disabled, /data-pilot="false"/);
-  assert.match(disabled, /data-pilot-banner hidden>/);
+  assert.doesNotMatch(disabled, /data-pilot-banner/);
   assert.equal(preparePageHtml(disabled, { pilotMode: true }), enabled);
 });
 

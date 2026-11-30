@@ -29,7 +29,7 @@ window.nodalMessagesText = {
   invitedBy: ['Invited by {name}', 'Te invita {name}', 'Convite de {name}'],
   accept: ['Join group', 'Unirme al grupo', 'Entrar no grupo'],
   decline: ['Decline', 'Rechazar', 'Recusar'],
-  noThreads: ['Your conversations will appear here.', 'Tus conversaciones aparecerán aquí.', 'Suas conversas aparecerão aqui.'],
+  noThreads: ['No conversations yet.', 'Aún no hay conversaciones.', 'Ainda não há conversas.'],
   unread: ['Unread', 'Sin leer', 'Não lida'],
   direct: ['Direct message', 'Mensaje directo', 'Mensagem direta'],
   group: ['Group', 'Grupo', 'Grupo'],

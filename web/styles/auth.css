@@ -32,12 +32,6 @@
   height: auto;
   max-width: 450px;
 }
-.auth-introduction {
-  margin: -10px 0 24px;
-  color: #445a49;
-  font-size: .94rem;
-  line-height: 1.6;
-}
 .auth-page .auth-return {
   margin: 0 0 16px;
   font-size: 15px;

@@ -453,7 +453,7 @@ test('the phone nav rail is one sideways row, so the festival block and greeting
 
 test('every console control is at least 44px on a touch screen, without changing type sizes', () => {
   const touch = blocks(css(), '@media (pointer: coarse)');
-  for (const selector of ['.chip', '.seg button', '.side-link', '.side-out', '.lang-btn', '.btn-ghost', '.btn-dark', '.btn-green', '.pill-btn', '.pc-cancel', '.globe-chip', '.globe-play', '.notif-clear', '.location-check .btn-ghost', '.location-check-preference', '.uc-topics label', '.partc input[type="text"]', '.partc select']) {
+  for (const selector of ['.chip', '.seg button', '.side-link', '.side-out', '.lang-btn', '.btn-ghost', '.btn-dark', '.btn-green', '.pc-cancel', '.globe-chip', '.globe-play', '.notif-clear', '.location-check .btn-ghost', '.location-check-preference', '.uc-topics label', '.partc input[type="text"]', '.partc select']) {
     assert.ok(touch.includes(selector), `${selector} must reach 44px on touch`);
   }
   assert.match(touch, /min-height:\s*44px/);

@@ -74,7 +74,8 @@ test('a node card opened from the phone list returns focus to that list, and fro
   assert.equal(card.hidden, false);
   assert.equal(page.scrolled[0], card, 'the card opens below the list, so it is brought into view');
   assert.equal(page.scrolled[1].block, 'nearest');
-  assert.equal(card.children[0].children[0].children[0].textContent, LABELS.mobility);
+  const title = card.children[0].children.find((node) => node.tagName === 'h3');
+  assert.equal(title.textContent, LABELS.mobility);
   // moving to a peer inside the card keeps the phone list as the way back
   const peers = card.children.find((child) => child.className === 'gc-pane' && child.children[0]?.className === 'gc-chips').children[0].children;
   const peer = peers.find((button) => button.textContent === LABELS.economist);

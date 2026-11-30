@@ -10,7 +10,6 @@
   /* ================= i18n ================= */
   const I18N = window.nodalI18n;
   const t = (key, vars) => (I18N ? I18N.t(key, vars) : key);
-  const localeTag = () => ({ en: 'en-GB', es: 'es-ES', pt: 'pt-BR' }[I18N?.lang] ?? 'en-GB');
 
   /* ================= persisted state ================= */
   const DEFAULT_PART_C = { bio: '', linkedin: '', portfolio: '', references: '', availability: '', consent: false, listName: true };
@@ -504,90 +503,12 @@
     list.replaceChildren(...items);
   }
 
-  /* ================= activity =================
-     The API has no contribution feed yet, so the plot shows what is true:
-     six empty slots waiting for a first action. */
-  const CONTRIBUTIONS = [0, 0, 0, 0, 0, 0];
   const SVGNS = 'http://www.w3.org/2000/svg';
-  // palette lives in the stylesheet; the plot reads it rather than repeating it
-  const brand = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim() || '#3d5c38';
   const svgEl = (tag, attrs) => {
     const node = document.createElementNS(SVGNS, tag);
     Object.entries(attrs).forEach(([k, v]) => node.setAttribute(k, v));
     return node;
   };
-
-  function renderActivity() {
-    const stats = byId('activityStats');
-    if (stats) {
-      const rows = [
-        { n: '0', label: t('d.activity.actions') },
-        { n: '0', label: t('d.activity.resources') },
-        { n: '0', label: t('d.activity.streak') },
-      ];
-      stats.replaceChildren(...rows.map((row) => {
-        const wrap = el('div', `stat${row.n === '0' ? ' is-zero' : ''}`);
-        wrap.append(el('span', 'stat-n', row.n), el('span', 'stat-l', row.label));
-        return wrap;
-      }));
-    }
-
-    const plot = byId('activityPlot');
-    if (plot) {
-      const W = 280;
-      const H = 74;
-      const base = H - 2;
-      const peak = Math.max(1, ...CONTRIBUTIONS);
-      const slot = W / CONTRIBUTIONS.length;
-      const ink = brand('--forest');
-      const accent = brand('--green');
-      const nodes = [svgEl('line', {
-        x1: 0, y1: base, x2: W, y2: base, stroke: ink, 'stroke-width': 1.5, opacity: '.45',
-      })];
-      CONTRIBUTIONS.forEach((value, i) => {
-        const height = value === 0 ? 3 : Math.round((value / peak) * (H - 14));
-        nodes.push(svgEl('rect', {
-          x: (i * slot + slot * 0.28).toFixed(1),
-          y: (base - height).toFixed(1),
-          width: (slot * 0.44).toFixed(1),
-          height: String(height),
-          fill: value === 0 ? ink : accent,
-          opacity: value === 0 ? '.22' : '1',
-        }));
-      });
-      plot.replaceChildren(...nodes);
-      plot.setAttribute('aria-label', t('d.activity.aria'));
-    }
-
-    const axis = byId('plotAxis');
-    if (axis) {
-      const fmt = new Intl.DateTimeFormat(localeTag(), { month: 'short' });
-      const now = new Date();
-      const months = [];
-      for (let i = CONTRIBUTIONS.length - 1; i >= 0; i -= 1) {
-        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-        months.push(el('span', null, fmt.format(d).replace('.', '')));
-      }
-      axis.replaceChildren(...months);
-    }
-
-    const note = byId('plotNote');
-    if (note) {
-      const link = el('a', null, t('d.activity.emptyCta'));
-      link.href = '#badges';
-      note.replaceChildren(`${t('d.activity.empty')} `, link);
-    }
-  }
-
-  /* ================= mentoring ================= */
-  function renderMentorCard() {
-    setText('mentorHours', '00:00');
-    setText('mentorMentees', '0');
-    const qualifies = U.assessed && maxLevel() >= 3 && U.indicators.transmission !== 'No';
-    setText('mentorNote', t(qualifies ? 'd.mentor.ready' : 'd.mentor.notYet'));
-    const cta = byId('mentorCta');
-    if (cta) cta.textContent = t(U.assessed ? 'd.mentor.ctaReview' : 'd.mentor.ctaStart');
-  }
 
   /* ================= community paths ================= */
   function branchDefs() {
@@ -1056,7 +977,7 @@
           renderCompleteness();
           renderRoles();
           renderIdentity();
-          renderMentorCard();
+
           renderBadges();
           renderPaths();
           renderSpine();
@@ -1090,7 +1011,7 @@
         markAssessed();
         evaluateTrack();
         renderRoles();
-        renderMentorCard();
+
         renderBadges();
         renderPaths();
         renderCompleteness();
@@ -1298,7 +1219,6 @@
     });
 
     const ucTitle = byId('ucTitle');
-    const ucSub = byId('ucSub');
     const ucSubmit = byId('ucSubmit');
     let editing = false, initialIdentity;
     const identityFormValues = () => ({
@@ -1309,7 +1229,6 @@
     });
     relabelUserDialog = () => {
       if (ucTitle) ucTitle.textContent = t(editing ? 'd.uc.titleEdit' : 'd.uc.titleNew');
-      if (ucSub) ucSub.textContent = t(editing ? 'd.uc.subEdit' : 'd.uc.subNew');
       if (ucSubmit && !ucSubmit.disabled) ucSubmit.textContent = t(editing ? 'd.uc.submitSave' : 'd.uc.submitCreate');
     };
     openUserDialog = () => {
@@ -1409,68 +1328,6 @@
       location.assign('/login.html');
     }
   });
-
-  /* ================= this week + timeline ================= */
-  function timelineData() {
-    const first = U.topics[0] ? topicLabel(U.topics[0].name) : t('d.tl.yourTopic');
-    const core = partADone();
-    return [
-      { time: t('d.tl.today'), name: t(core ? 'd.tl.createdName' : 'd.uc.titleNew'), sub: t(core ? 'd.tl.createdSub' : 'd.spine.profileTodo'), cls: 'tl-strong' },
-      { time: t('d.tl.next'), name: t(U.assessed ? 'd.tl.assessedName' : 'd.tl.assessName'), sub: t('d.tl.assessSub') },
-      { time: t('d.tl.suggested'), name: t('d.tl.feedName', { topic: first }), sub: t('d.tl.feedSub') },
-      { time: t('d.tl.suggested'), name: t('d.tl.circleName', { city: cityLabel() }), sub: t('d.tl.circleSub'), cls: 'tl-soft' },
-      { time: t('d.tl.later'), name: t('d.tl.mentorName'), sub: t('d.tl.mentorSub'), cls: 'tl-soft', extra: true },
-      { time: t('d.tl.locked'), name: t('d.tl.introName'), sub: t('d.tl.introSub'), cls: 'tl-soft', extra: true },
-    ];
-  }
-
-  function renderTimeline() {
-    const tline = byId('tline');
-    const more = byId('tlMore');
-    if (!tline) return;
-    const expanded = more?.getAttribute('aria-expanded') === 'true';
-    tline.replaceChildren(...timelineData().map((item) => {
-      const li = el('li', item.cls);
-      if (item.extra) { li.classList.add('tl-extra'); li.hidden = !expanded; }
-      li.append(
-        el('span', 'tl-time', item.time),
-        el('p', 'tl-name', item.name),
-        el('p', 'tl-sub', item.sub),
-      );
-      return li;
-    }));
-    if (more) more.textContent = t(expanded ? 'd.tl.less' : 'd.tl.more');
-  }
-
-  const tlMore = byId('tlMore');
-  tlMore?.addEventListener('click', () => {
-    const expand = tlMore.getAttribute('aria-expanded') !== 'true';
-    document.querySelectorAll('.tl-extra').forEach((li) => { li.hidden = !expand; });
-    tlMore.setAttribute('aria-expanded', String(expand));
-    tlMore.textContent = t(expand ? 'd.tl.less' : 'd.tl.more');
-  });
-
-  function renderWeek() {
-    const strip = byId('weekStrip');
-    if (!strip) return;
-    const fmt = new Intl.DateTimeFormat(localeTag(), { weekday: 'short' });
-    const today = new Date();
-    const monday = new Date(today);
-    monday.setDate(today.getDate() - ((today.getDay() + 6) % 7));
-    const days = [];
-    for (let i = 0; i < 7; i += 1) {
-      const d = new Date(monday);
-      d.setDate(monday.getDate() + i);
-      const li = document.createElement('li');
-      if (d.toDateString() === today.toDateString()) li.classList.add('is-today');
-      li.append(
-        el('span', 'w-day', fmt.format(d).replace('.', '').slice(0, 3)),
-        el('span', 'w-num', String(d.getDate())),
-      );
-      days.push(li);
-    }
-    strip.replaceChildren(...days);
-  }
 
   /* ================= search =================
      People keep using the consent-gated member directory. Every other scope
@@ -1670,7 +1527,6 @@
         title: t(U.assessed ? 'd.notif.path.tDone' : 'd.notif.path.tTodo'),
         sub: t(U.assessed ? 'd.notif.path.sDone' : 'd.notif.path.sTodo'),
       },
-      { title: t('d.notif.cohort.t'), sub: t('d.notif.cohort.s') },
     ];
   }
   const notifDot = byId('notifDot');
@@ -1734,8 +1590,6 @@
     renderSpine();
     renderRoles();
     renderTrust();
-    renderActivity();
-    renderMentorCard();
     renderAssessment();
     evaluateTrack();
     renderFastBtn();
@@ -1743,8 +1597,6 @@
     renderBadges();
     renderPaths();
     renderReadings();
-    renderWeek();
-    renderTimeline();
     renderNotifs();
     renderWorkspaceCount();
   }

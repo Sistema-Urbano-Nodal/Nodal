@@ -20,6 +20,7 @@
   };
   if (Object.values(els).some((el) => !el)) return;
 
+  const actionLabel = card.querySelector('.match-state-label');
   let deck = [];
   let idx = 0;
   let live = false;
@@ -47,6 +48,7 @@
 
   function show(p) {
     messageMode = '';
+    card.setAttribute('data-state', 'member');
     els.initial.textContent = p.name.charAt(0).toUpperCase();
     els.name.textContent = p.name;
     /* 'Member' is the server's placeholder for a member without a title, and this page has no translation for it, so it is
@@ -73,47 +75,22 @@
     els.like.setAttribute('aria-label', t('recs.connect'));
   }
 
-  function showMessage({ title, role, tags = [], why, auth = false, retry = false }) {
-    live = false;
-    needsAuth = auth;
-    needsRetry = retry;
-    els.initial.textContent = title.charAt(0).toUpperCase();
-    els.name.textContent = title;
-    els.role.textContent = role;
-    els.tags.replaceChildren(...tags.map((t) => {
-      const span = document.createElement('span');
-      span.textContent = t;
-      return span;
-    }));
-    els.why.textContent = why;
-    els.skip.disabled = true;
-    els.like.disabled = !(auth || retry);
-    els.skip.setAttribute('aria-label', t('recs.skip'));
-    els.like.setAttribute('aria-label', auth ? t('recs.signIn') : retry ? t('recs.retry') : t('recs.connect'));
-  }
-
   function showState(mode) {
     messageMode = mode;
-    const states = {
-      loading: {
-        title: t('recs.loading.title'), role: t('recs.loading.role'), why: t('recs.loading.why'),
-        tags: [t('recs.tag.profile'), t('recs.tag.network'), t('recs.tag.live')],
-      },
-      empty: {
-        title: t('recs.empty.title'), role: t('recs.empty.role'), why: t('recs.empty.why'),
-        tags: [t('recs.tag.profile'), t('recs.tag.network'), t('recs.tag.soon')],
-      },
-      auth: {
-        title: t('recs.auth.title'), role: t('recs.auth.role'), why: t('recs.auth.why'), auth: true,
-        tags: [t('recs.tag.account'), t('recs.tag.profile'), t('recs.tag.matches')],
-      },
-      unavailable: {
-        title: t('recs.unavailable.title'), role: t('recs.unavailable.role'), why: t('recs.unavailable.why'), retry: true,
-        tags: [t('recs.tag.live'), t('recs.tag.retry')],
-      },
-    };
-    showMessage(states[mode]);
-    messageMode = mode;
+    live = false;
+    needsAuth = mode === 'auth';
+    needsRetry = mode === 'unavailable';
+    card.setAttribute('data-state', mode);
+    els.name.textContent = t(`recs.${mode}.title`);
+    els.initial.textContent = '';
+    els.role.textContent = '';
+    els.tags.replaceChildren();
+    els.why.textContent = '';
+    els.skip.disabled = true;
+    els.like.disabled = !(needsAuth || needsRetry);
+    const label = needsAuth ? t('recs.signIn') : needsRetry ? t('recs.retry') : '';
+    els.like.setAttribute('aria-label', label);
+    if (actionLabel) actionLabel.textContent = label;
   }
 
   async function api(path, body) {
@@ -200,5 +177,6 @@
     else if (messageMode) showState(messageMode);
   });
 
+  stack.hidden = false;
   startLoad();
 })();

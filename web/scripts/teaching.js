@@ -656,7 +656,7 @@ async function start(){status(msg,t('loading'));
   setPageTitle('teaching');
   try{
     ({courses}=await api(endpoint()));document.getElementById('teachingLink').hidden=false;root.replaceChildren();
-    const hero=el('header','pilot-hero pilot-teaching-hero');hero.append(tr('h1','teaching'),tr('p','teachingIntro'));
+    const hero=el('header','pilot-hero pilot-teaching-hero');hero.append(tr('h1','teaching'));
     const layout=el('div','pilot-staff-layout'),nav=el('aside','pilot-staff-nav'),list=el('div','pilot-staff-list');list.id='staffCourses';workspace=el('div','pilot-staff-work');
     const create=button('newCourse',()=>{
       if(!leave())return;selectionVersion++;selectedId=null;workspace.replaceChildren();status(msg,'');const section=el('section','pilot-setup');

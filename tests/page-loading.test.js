@@ -96,16 +96,8 @@ test('Montserrat is available locally before first use, with no external font st
   assert.match(readFileSync(path.join(ROOT,'web/assets/fonts/OFL.txt'),'utf8'),/SIL OPEN FONT LICENSE/);
 });
 
-test('pilot pages reserve a single banner in the initial HTML without adding one to the public home or the paid checkout',()=>{
-  for(const [name,html] of pages()){
-    // The Membresía Fundador checkout sells a real membership: it carries no course-pilot "prototype" banner (22 Oct 2026).
-    const hasPilot=/<script\b[^>]*src="pilot\.js[?"]/.test(html)&&name!=='payments.html';
-    assert.equal((html.match(/data-pilot-banner/g)||[]).length,hasPilot?1:0,name);
-    if(!hasPilot)continue;
-    assert.match(html,/<div class="pilot-notice" data-pilot-banner hidden>/,`${name}: server decides initial banner visibility`);
-    if(name==='dashboard.html')assert.match(html,/<main class="work"[^>]*>\s*<div class="pilot-notice" data-pilot-banner/);
-    else assert.match(html,/<\/header>\s*<div class="pilot-notice" data-pilot-banner/,name);
-  }
+test('the course prototype notice is absent from every page',()=>{
+  for(const [name,html] of pages()) assert.doesNotMatch(html,/data-pilot-banner|class="pilot-notice"/,name);
 });
 
 /* The programme's first read is the public, CDN-cached news page. Asked for in the head, it downloads alongside the

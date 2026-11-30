@@ -21,8 +21,7 @@ function courseTopics(c){
   const titles=[c?.title,...Object.values(c?.translations||{}).map(fields=>fields?.title)].filter(value=>typeof value==='string').join(' \n ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   return COURSE_TOPICS.filter(([,words])=>words.test(titles)).map(([name])=>name).slice(0,3);
 }
-/* The Founder Membership note on a closed course says the membership opens soon until sign-ups open (GET /api/billing/config,
-   read once and only for this note); then it links to the payments page instead, and once the offer has ended it says so. */
+/* Only an open Founder offer links to checkout. Read the billing configuration once for this note. */
 let membershipRead=null;
 const membershipState=()=>membershipRead??=fetch('/api/billing/config',{headers:{Accept:'application/json'}}).then(res=>res.ok?res.json():null).then(data=>data?.checkout===true?'open':data?.state==='ended'?'ended':'soon').catch(()=>'soon');
 function supportersNote(){
@@ -51,7 +50,7 @@ async function directory() {
   if(window.nodalTraining&&courses.some(c=>c.trainingConfigured)){
     setPageTitle(()=>window.nodalTraining.text('directoryTitle'));
     hero.append(window.nodalTraining.label('h1','directoryTitle'));
-  }else hero.append(tr('p','courses','pilot-context'),tr('h1','intro'),tr('p','directory'));
+  }else hero.append(tr('h1','courses'));
   const list=el('div','pilot-directory');
   if(!courses.length)list.append(tr('p','emptyCourses','pilot-empty'));
   for(const c of courses){
@@ -139,7 +138,7 @@ async function course(fresh){
     actions.append(edit,remove);
   }
   hero.append(actions);
-  const workspace=el('div','pilot-workspace'),nav=el('nav','pilot-route'),content=el('div','pilot-content'),progress=el('aside','pilot-progress');
+  const workspace=el('div','pilot-workspace'),nav=el('nav','pilot-route'),content=el('div','pilot-content');
   nav.dataset.pilotAria='route';nav.setAttribute('aria-label',t('route'));content.id='moduleContent';
   const general=snapshot.modules.filter(m=>m.kind==='discussion'),sessions=snapshot.modules.filter(m=>m.kind!=='discussion');
   if(general.length){
@@ -147,16 +146,15 @@ async function course(fresh){
     for(const m of general){const b=button('generalDiscussion',()=>openModule(m.id),true);b.dataset.module=m.id;community.append(b);}
     nav.append(community);
   }
-  nav.append(tr('h2','sessions'));const list=el('ol');nav.append(list);
+  const list=el('ol');
+  if(sessions.length)nav.append(tr('h2','sessions'),list);
   for(const [index,m] of sessions.entries()){
     const li=el('li'),b=el('button');b.type='button';b.dataset.module=m.id;
     b.append(el('span','pilot-session-number',String(index+1).padStart(2,'0')),source('span',m,'title','pilot-session-title'),dynamic('small',()=>date(m.sessionDate)));
     b.addEventListener('click',()=>openModule(m.id));li.append(b);list.append(li);
   }
-  if(!sessions.length)nav.append(tr('p','noModules','pilot-data-note'));
-  progress.append(tr('strong',snapshot.intake?'intakeComplete':'staff'),tr('p','accessNote'));nav.append(progress);
+  if(!snapshot.modules.length){root.append(tr('p','noModules','pilot-empty'));return;}
   workspace.append(nav,content);root.append(workspace);
-  if(!snapshot.modules.length){content.append(tr('p','noModules','pilot-empty'));return;}
   const requested=new URLSearchParams(location.search).get('module');
   const target=snapshot.modules.some(m=>m.id===activeId)?activeId:snapshot.modules.some(m=>m.id===requested)?requested:(sessions[0]||general[0]).id;
   // A course just read carries each full module (only full records have resources), so the first one opens without another read.
@@ -198,10 +196,10 @@ function otherAccount(){
   note.append(tr('span','surveyUnavailable'),' ',tr('span','surveyOtherAccount'));return [note,out];
 }
 function renderRoutePreview(){
+  if(!snapshot.modules.length)return;
   const box=el('section','pilot-intake');box.append(tr('h2','route'));
   const sessions=snapshot.modules.filter(m=>m.kind!=='discussion');
   sessions.forEach((m,i)=>box.append(dynamic('p',()=>(i+1)+'. '+localized(m,'title')+(m.sessionDate?' — '+date(m.sessionDate):''))));
-  if(!sessions.length)box.append(tr('p','noModules'));
   if(snapshot.modules.some(m=>m.kind==='discussion'))box.append(tr('p','generalDiscussion'));
   root.append(box);
 }
@@ -448,10 +446,9 @@ async function openModule(id,known){
     head.append(source('h2',m,'title'),source('p',m,'description'));content.append(head);
     const materials=el('section','pilot-module-materials');
     if(hasLocalized(m,'objectives'))materials.append(textSection('objectives',m));
-    materials.append(tr('h3','resources'));
     const activityFiles=(m.resources||[]).filter(r=>r.kind==='activity'&&m.kind!=='discussion');
-    const materialFiles=(m.resources||[]).filter(r=>!activityFiles.includes(r));
-    if(!materialFiles.length)materials.append(tr('p','noResources'));
+    const materialFiles=(m.resources||[]).filter(r=>!activityFiles.includes(r)&&(r.attachmentId||safeUrl(r.url)));
+    if(materialFiles.length)materials.append(tr('h3','resources'));
     function appendResource(container,r){
       const href=r.attachmentId?'/api/course-attachments/'+encodeURIComponent(r.attachmentId):safeUrl(r.url);if(!href)return;
       const row=el('div','pilot-resource'),link=source('a',r,'title');link.href=href;
@@ -471,6 +468,7 @@ async function openModule(id,known){
     }else if(hasLocalized(m,'instructions'))discussion.element.prepend(textSection('instructions',m));
     conversations=[discussion,...(assignments?[assignments]:[])];
     const panes=m.kind==='discussion'?{discussion:discussion.element,materials}:{materials,discussion:discussion.element,assignment:assignments.element};
+    if(!materials.children.length)delete panes.materials;
     const labels={materials:'materialsView',discussion:'discussionView',assignment:'assignmentsView'};
     const tabs=el('div','pilot-tabs pilot-module-tabs');tabs.setAttribute('role','tablist');tabs.setAttribute('aria-label',t('moduleViews'));tabs.dataset.pilotAria='moduleViews';
     const buttons={};
@@ -500,7 +498,7 @@ function createConversation(moduleId,sequence,kind){
   const composer=makeComposer(moduleId,()=>loadPosts(true,'postPublished'),{kind});
   // On the perk course the September posts stay with the September group (server/course-perks.js), and everyone reading is told so.
   const shared=snapshot.perkCourse?[tr('p','sharedSince','pilot-data-note')]:[];
-  heading.append(refresh);section.append(heading,tr('p',kind==='assignment'?'assignmentHelp':'discussionHelp','pilot-data-note'),...shared,composer,updates,posts,more);
+  heading.append(refresh);section.append(heading,...shared,composer,updates,posts,more);
   // retry: the one Try again an empty conversation shows after a failed load, however many refreshes fail.
   let cursor=null,loading=false,refreshPending=false,pendingNotice='',loaded=false,active=false,disposed=false,baseline=null,timer=null,pollController=null,pollErrors=0,hasUpdates=false,retry=null;
   const known=new Set();

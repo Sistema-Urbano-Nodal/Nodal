@@ -321,9 +321,9 @@ test('Supabase Data API smoke exercises reads, constrained inserts, updates, and
 test('changed one-hour-cached clients use new URLs on every consuming page', () => {
   const pages = Object.fromEntries(['index.html', 'privacy.html', 'terminos-fundadores.html', 'fundadores.html', 'opportunities.html', 'dashboard.html', 'messages.html', 'login.html', 'reset-password.html', 'payments.html', 'profile.html', 'admin.html', 'admin-home.html', 'course.html', 'courses.html', 'teaching.html', 'accept-invitation.html', 'fiiu.html', 'fiiu-admin.html', 'fiiu-qr.html', 'fiiu-checkin.html', 'fiiu-talk.html', 'fiiu-session.html', 'organisers-only.html', 'community.html', 'knowledge.html', 'resources.html']
     .map((name) => [name, readFileSync(path.join(ROOT, 'web', 'pages', name), 'utf8')]));
-  const pilot = { 'pilot-i18n.js': '20261123b', 'pilot.js': '20261123b', 'courses.css': '20261116a' };
+  const pilot = { 'pilot-i18n.js': '20261130a', 'pilot.js': '20261130a', 'courses.css': '20261130a' };
   const visit = { 'visit.js': '20261114b' };
-  const festival = { 'fiiu.css': '20261116a', 'fiiu-ui.js': '20261116a' };
+  const festival = { 'fiiu.css': '20261130a', 'fiiu-ui.js': '20261130a' };
   const memberPages = ['dashboard', 'messages', 'profile', 'payments', 'courses', 'course', 'teaching', 'admin', 'admin-home', 'fiiu-admin', 'fiiu-qr'];
   for (const name of memberPages) {
     const html = pages[name + '.html'];
@@ -333,31 +333,31 @@ test('changed one-hour-cached clients use new URLs on every consuming page', () 
   const required = {
     'privacy.html': { 'public-pages.css': '20261128public' },
     'terminos-fundadores.html': { 'public-pages.css': '20261128public' },
-    'index.html': { 'styles.css': '20261128home', 'i18n.js': '20261128home', 'app.js': '20261128p', 'recs.js': '6', 'script.js': '18', 'hero-network.js': '2', 'node-request.js': '20261116a', 'node-request.css': '20261128c' , ...visit },
-    'fundadores.html': { 'public-pages.css': '20261128public', 'styles.css': '37', 'i18n.js': '20261128home', 'nav.js': '20261116a', 'locale.js': '20261009a', 'fundadores.js': '20261128p', 'fundadores.css': '20261029a' , ...visit },
-    'opportunities.html': { 'catalog.css': '20261129a', 'i18n.js': '20261116a', 'catalog.js': '8', ...pilot , ...visit },
-    'messages.html': { 'member-workspace.css': '20261129a', 'messages.js': '20261128leave', 'messages-i18n.js': '20261128leave', 'messages.css': '20261128dm' },
-    'dashboard.html': { 'member-workspace.css': '20261129a', 'buc.js': '20261116a', 'i18n-dashboard.js': '20261128q', 'i18n.js': '20261116a', ...festival, 'fiiu-live.js': '20261123h', 'fiiu-hubs.js': '20261116a', 'news-feed.js': '20261123d', 'dashboard.js': '20261128consent', 'dashboard.css': '20261123g', 'location-check.js': '20261116a', ...pilot , ...visit },
-    'login.html': { 'i18n.js': '20261116a', 'auth.js': '20261128lang', 'auth.css': '20261129a', 'recovery-i18n.js': '20261129a', ...visit },
-    'reset-password.html': { 'i18n.js': '20261116a', 'recovery.css': '20261129a', 'recovery-i18n.js': '20261129a', 'password-recovery.js': '20261129a' },
-    'payments.html': { 'public-pages.css': '20261128public', 'i18n-dashboard.js': '20261128q', 'i18n.js': '20261116a', 'payments.js': '20261128a', 'styles.css': '20261128c', ...pilot , ...visit },
-    'profile.html': { 'member-workspace.css': '20261129a', 'i18n-dashboard.js': '20261128q', 'i18n.js': '20261116a', 'profile.js': '20261123h', 'styles.css': '20261118e', ...pilot , ...visit },
-    'admin.html': { 'staff-workspace.css': '20261129a', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'i18n-dashboard.js': '20261128q', 'styles.css': '37', 'admin.css': '20261123f', 'admin.js': '20261123f', 'training-admin.js': '20261128a', 'i18n.js': '20261116a', 'locale.css': '20261123h', 'locale.js': '20261009a', 'nav.js': '20261116a', 'script.js': '18' , ...visit },
-    'admin-home.html': { 'staff-workspace.css': '20261129a', 'admin-home.css': '20261117c', 'admin-home.js': '20261117c', 'styles.css': '37', 'admin.css': '20261123f', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'i18n.js': '20261116a', 'locale.css': '20261123h', 'locale.js': '20261009a', 'nav.js': '20261116a', 'script.js': '18', ...visit },
-    'course.html': { 'public-pages.css': '20261128public', 'training-detail.css': '20261128u', 'buc.js': '20261116a', 'i18n.js': '20261116a', ...pilot, 'courses.js': '20261128u', 'training.js': '20261128u', 'courses.css': '20261128u', ...visit },
-    'courses.html': { 'public-pages.css': '20261128public', 'buc.js': '20261116a', 'i18n.js': '20261116a', ...pilot, 'courses.js': '20261128u', 'training.js': '20261128u', 'courses.css': '20261128u', ...visit },
-    'teaching.html': { 'staff-workspace.css': '20261129a', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'i18n.js': '20261116a', 'teaching.js': '20261129a', 'training-admin.js': '20261128a', ...pilot , ...visit },
+    'index.html': { 'styles.css': '20261130a', 'i18n.js': '20261130a', 'app.js': '20261130a', 'recs.js': '20261130a', 'script.js': '18', 'hero-network.js': '2', 'node-request.js': '20261116a', 'node-request.css': '20261128c' , ...visit },
+    'fundadores.html': { 'public-pages.css': '20261128public', 'styles.css': '20261130a', 'i18n.js': '20261130a', 'nav.js': '20261116a', 'locale.js': '20261009a', 'fundadores.js': '20261130a', 'fundadores.css': '20261029a' , ...visit },
+    'opportunities.html': { 'catalog.css': '20261130a', 'i18n.js': '20261130a', 'catalog.js': '20261130a', ...pilot , ...visit },
+    'messages.html': { 'member-workspace.css': '20261129a', 'messages.js': '20261128leave', 'messages-i18n.js': '20261130a', 'messages.css': '20261128dm' },
+    'dashboard.html': { 'member-workspace.css': '20261129a', 'buc.js': '20261116a', 'i18n-dashboard.js': '20261130a', 'i18n.js': '20261130a', ...festival, 'fiiu-live.js': '20261123h', 'fiiu-hubs.js': '20261130a', 'news-feed.js': '20261130a', 'dashboard.js': '20261130a', 'dashboard.css': '20261130a', 'location-check.js': '20261116a', ...pilot , ...visit },
+    'login.html': { 'i18n.js': '20261130a', 'auth.js': '20261128lang', 'auth.css': '20261130a', 'recovery-i18n.js': '20261130a', ...visit },
+    'reset-password.html': { 'i18n.js': '20261130a', 'recovery.css': '20261129a', 'recovery-i18n.js': '20261130a', 'password-recovery.js': '20261129a' },
+    'payments.html': { 'public-pages.css': '20261128public', 'i18n-dashboard.js': '20261130a', 'i18n.js': '20261130a', 'payments.js': '20261128a', 'styles.css': '20261130a', ...pilot , ...visit },
+    'profile.html': { 'member-workspace.css': '20261129a', 'i18n-dashboard.js': '20261130a', 'i18n.js': '20261130a', 'profile.js': '20261130a', 'styles.css': '20261130a', ...pilot , ...visit },
+    'admin.html': { 'staff-workspace.css': '20261129a', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'i18n-dashboard.js': '20261130a', 'styles.css': '20261130a', 'admin.css': '20261130a', 'admin.js': '20261123f', 'training-admin.js': '20261128a', 'i18n.js': '20261130a', 'locale.css': '20261123h', 'locale.js': '20261009a', 'nav.js': '20261116a', 'script.js': '18' , ...visit },
+    'admin-home.html': { 'staff-workspace.css': '20261129a', 'admin-home.css': '20261117c', 'admin-home.js': '20261117c', 'styles.css': '20261130a', 'admin.css': '20261130a', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'i18n.js': '20261130a', 'locale.css': '20261123h', 'locale.js': '20261009a', 'nav.js': '20261116a', 'script.js': '18', ...visit },
+    'course.html': { 'public-pages.css': '20261128public', 'training-detail.css': '20261128u', 'buc.js': '20261116a', 'i18n.js': '20261130a', ...pilot, 'courses.js': '20261130a', 'training.js': '20261130a', 'courses.css': '20261130a', ...visit },
+    'courses.html': { 'public-pages.css': '20261128public', 'buc.js': '20261116a', 'i18n.js': '20261130a', ...pilot, 'courses.js': '20261130a', 'training.js': '20261130a', 'courses.css': '20261130a', ...visit },
+    'teaching.html': { 'staff-workspace.css': '20261129a', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'i18n.js': '20261130a', 'teaching.js': '20261130a', 'training-admin.js': '20261128a', ...pilot , ...visit },
     'accept-invitation.html': { 'accept-invitation.js': '20261116a', 'recovery.css': '20261129a', 'invitation-i18n.js': '20261129a' },
-    'fiiu.html': { 'public-pages.css': '20261128public', 'styles.css': '37', 'i18n.js': '20261116a', ...festival, 'fiiu-live.js': '20261123h', 'fiiu.js': '20261116a' , ...visit },
-    'fiiu-admin.html': { 'staff-workspace.css': '20261129a', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'styles.css': '37', 'i18n.js': '20261116a', ...festival, 'fiiu-admin.js': '20261117a' , ...visit },
-    'fiiu-qr.html': { 'staff-workspace.css': '20261129a', 'i18n.js': '20261116a', ...festival, 'fiiu-qr.js': '20261116a' , ...visit },
-    'fiiu-checkin.html': { 'staff-workspace.css': '20261129a', 'i18n.js': '20261116a', ...festival, 'fiiu-checkin.js': '20261116a' },
-    'fiiu-talk.html': { 'public-pages.css': '20261128public', 'buc.js': '20261116a', 'i18n.js': '20261116a', ...festival, 'fiiu-talk.js': '20261029a', 'fiiu-talk.css': '20261020a' , ...visit },
-    'fiiu-session.html': { 'public-pages.css': '20261128public', 'buc.js': '20261116a', 'i18n.js': '20261116a', ...festival, 'fiiu-talk.js': '20261029a', 'fiiu-talk.css': '20261020a' , ...visit },
-    'organisers-only.html': { 'staff-workspace.css': '20261129a', 'i18n.js': '20261116a', ...festival },
-    'community.html': { 'public-pages.css': '20261128public', 'styles.css': '37', 'script.js': '18', 'i18n.js': '20261116a', ...festival, 'fiiu.css': '20261128hubart', 'fiiu-hubs.js': '20261128community', 'news-feed.js': '20261123d' , ...visit },
-    'knowledge.html': { 'buc.js': '20261116a', 'styles.css': '37', 'script.js': '18', 'i18n.js': '20261116a', 'fiiu.css': '20261128hubart', 'fiiu-ui.js': '20261128hubart', 'fiiu-hubs.js': '20261128hubart' , ...visit },
-    'resources.html': { 'styles.css': '37', 'script.js': '18', 'i18n.js': '20261116a', 'fiiu.css': '20261128hubart', 'fiiu-ui.js': '20261128hubart', 'fiiu-hubs.js': '20261128hubart' , ...visit },
+    'fiiu.html': { 'public-pages.css': '20261128public', 'styles.css': '20261130a', 'i18n.js': '20261130a', ...festival, 'fiiu-live.js': '20261123h', 'fiiu.js': '20261116a' , ...visit },
+    'fiiu-admin.html': { 'staff-workspace.css': '20261129a', 'admin-nav.js': '20261116a', 'admin-nav.css': '20261114a', 'styles.css': '20261130a', 'i18n.js': '20261130a', ...festival, 'fiiu-admin.js': '20261117a' , ...visit },
+    'fiiu-qr.html': { 'staff-workspace.css': '20261129a', 'i18n.js': '20261130a', ...festival, 'fiiu-qr.js': '20261116a' , ...visit },
+    'fiiu-checkin.html': { 'staff-workspace.css': '20261129a', 'i18n.js': '20261130a', ...festival, 'fiiu-checkin.js': '20261116a' },
+    'fiiu-talk.html': { 'public-pages.css': '20261128public', 'buc.js': '20261116a', 'i18n.js': '20261130a', ...festival, 'fiiu-talk.js': '20261029a', 'fiiu-talk.css': '20261020a' , ...visit },
+    'fiiu-session.html': { 'public-pages.css': '20261128public', 'buc.js': '20261116a', 'i18n.js': '20261130a', ...festival, 'fiiu-talk.js': '20261029a', 'fiiu-talk.css': '20261020a' , ...visit },
+    'organisers-only.html': { 'staff-workspace.css': '20261129a', 'i18n.js': '20261130a', ...festival },
+    'community.html': { 'public-pages.css': '20261128public', 'styles.css': '20261130a', 'script.js': '18', 'i18n.js': '20261130a', ...festival, 'fiiu.css': '20261130a', 'fiiu-hubs.js': '20261130a', 'news-feed.js': '20261130a' , ...visit },
+    'knowledge.html': { 'buc.js': '20261116a', 'styles.css': '20261130a', 'script.js': '18', 'i18n.js': '20261130a', 'fiiu.css': '20261130a', 'fiiu-ui.js': '20261130a', 'fiiu-hubs.js': '20261130a' , ...visit },
+    'resources.html': { 'styles.css': '20261130a', 'script.js': '18', 'i18n.js': '20261130a', 'fiiu.css': '20261130a', 'fiiu-ui.js': '20261130a', 'fiiu-hubs.js': '20261130a' , ...visit },
   };
   for (const [page, assets] of Object.entries(required)) {
     for (const [asset, version] of Object.entries(assets)) {

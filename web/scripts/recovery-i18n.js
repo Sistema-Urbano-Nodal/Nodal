@@ -5,7 +5,6 @@
     forgot:['Forgot your password?','¿Olvidaste tu contraseña?','Esqueceu sua senha?'],
     newHere:['New to NODAL? Create an account','¿Primera vez en NODAL? Crea tu cuenta','Primeira vez na NODAL? Crie sua conta'],
     alreadyMember:['Already have an account? Sign in','¿Ya tienes una cuenta? Inicia sesión','Já tem uma conta? Entre'],
-    freeSignup:['Registration is free. You don’t need a payment card.','El registro es gratuito. No necesitas tarjeta.','O cadastro é gratuito. Você não precisa de cartão.'],
     paymentNext:['After signing in, you’ll return to the Founder Membership page.','Al iniciar sesión, volverás a la página de la Membresía Fundador.','Ao entrar, você voltará à página da membresia de fundador.'],
     requestTitle:['Reset your password','Restablece tu contraseña','Redefina sua senha'],
     requestIntro:["Enter the email you used for NODAL. We'll send you a link to choose a new password.",'Escribe el correo que usaste en NODAL. Te enviaremos un enlace para elegir una nueva contraseña.','Digite o e-mail usado na NODAL. Vamos enviar um link para você escolher uma nova senha.'],

@@ -172,9 +172,9 @@ test('your own card says which signals members see, the three another member’s
  const other=page({me,other:'ana-id'});await flush();
  other.setLang('en');assert.deepEqual(signals(other),['City','Availability','LinkedIn'],'what another member sees');
  const own=page({me});await flush();
- assert.deepEqual(note(own),['Estas señales ayudan a que la comunidad conecte con cuidado. Mientras estés en el directorio, los miembros ven tu ciudad, tu disponibilidad y tu LinkedIn; tus referencias y tu portafolio no se les muestran.']);
- own.setLang('pt');assert.deepEqual(note(own),['Estes sinais ajudam a comunidade a conectar com cuidado. Enquanto você estiver no diretório, os membros veem sua cidade, sua disponibilidade e seu LinkedIn; suas referências e seu portfólio não são mostrados a eles.']);
- own.setLang('en');assert.deepEqual(note(own),['These signals help the community connect with care. While you are in the directory, members see your city, availability and LinkedIn; your references and portfolio are not shown to them.']);
+ assert.deepEqual(note(own),['Si publicas tu perfil en el directorio, los miembros pueden ver tu ciudad, disponibilidad y LinkedIn. Tus referencias y tu portafolio siguen siendo privados.']);
+ own.setLang('pt');assert.deepEqual(note(own),['Se incluir seu perfil no diretório, os membros poderão ver sua cidade, disponibilidade e LinkedIn. Suas referências e seu portfólio continuarão privados.']);
+ own.setLang('en');assert.deepEqual(note(own),['When you list your profile, members can see your city, availability and LinkedIn. Your references and portfolio stay private.']);
 });
 
 

@@ -10,29 +10,28 @@
   'use strict';
   const NS = 'http://www.w3.org/2000/svg';
 
-  /* The Founder Membership card (Membresía Fundador 2027,
-     docs/superpowers/specs/2026-10-21-nodal-fundadores-design.md) shows no
-     price in any state: the team found the figure off-putting on the landing
-     page, so its name, the line on what it supports, its benefits and its one
-     button are all markup. The button leads, in every state, to the join page
-     (/fundadores.html), which explains the benefits and the ways to pay and
-     links to the payments page while sign-ups are open. GET
-     /api/billing/config decides only the note: once the offer has ended, that
-     it has; while sign-ups are not open (the server sets `checkout` while they
-     are), or the settings cannot be read, that they open soon (eve audit #17).
-     Nothing is said while the request is in flight. */
+  // The public billing configuration controls the membership link and its availability message.
   const I18N = window.nodalI18n;
-  const t = (key, vars) => (I18N ? I18N.t(key, vars) : key);
+  const t = (key, fallback) => I18N?.t(key) ?? fallback;
 
   let billing = null, billingRead = false;
   function renderMembershipNote() {
     const note = document.querySelector('[data-billing-state]');
-    if (!note) return;
-    const open = billingRead && billing?.state !== 'ended' && billing?.paused !== true && billing?.checkout === true;
-    const key = billing?.state === 'ended' ? 'mem.fund.ended' : open ? '' : 'mem.fund.soon';
+    if (!note || !billingRead) return;
+    const available = billing?.state !== 'ended' && billing?.paused !== true && billing?.checkout === true;
+    const key = billing?.state === 'ended' ? 'mem.fund.ended' : available ? '' : 'mem.fund.soon';
     const link = document.querySelector('[data-billing-cta]');
-    if (link) link.hidden = !open;
-    note.textContent = key ? t(key) : '';
+    if (link) {
+      link.hidden = !available;
+      // The public Founder page opens sign-up only when both payment options are offered.
+      const options = Array.isArray(billing?.options) ? billing.options : [];
+      const canJoin = billing?.state === 'open' && ['once', 'installments'].every((id) => options.some((option) => option?.id === id));
+      if (available && !canJoin) {
+        link.dataset.i18n = 'res.link';
+        link.textContent = t('res.link', 'Explore membership');
+      }
+    }
+    note.textContent = key ? t(key, billing?.state === 'ended' ? 'Offer closed' : 'Online sign-up is unavailable.') : '';
     note.hidden = !key;
   }
 
@@ -42,7 +41,7 @@
       const res = await fetch('/api/billing/config', { headers: { Accept: 'application/json' } });
       if (res.ok) billing = await res.json();
     } catch {
-      // static previews have no API: the card keeps its markup and says sign-ups open soon
+      // No configuration is available on static previews.
     }
     billingRead = true;
     // Once the offer has ended the card says so, and no longer invites anyone to join.
@@ -348,19 +347,13 @@
     card.replaceChildren();
 
     const head = el('div', 'gc-head');
-    // title + chip share a wrapping row so a long chip drops under the title
-    // instead of pushing the card open; the close button stays pinned right.
-    const headline = el('div', 'gc-headline');
     const title = el('h3', 'gc-title', labelOf(n.id));
-    headline.append(title);
-    const countText = src.querySelector('.gc-count')?.textContent?.trim() ?? '';
-    if (countText) headline.append(el('span', 'gc-chip', countText));
     const close = el('button', 'gc-close', '✕');
     close.type = 'button';
     close.setAttribute('data-i18n-aria-label', 'graph.close');
-    close.setAttribute('aria-label', t('graph.close'));
+    close.setAttribute('aria-label', t('graph.close', 'Close'));
     close.addEventListener('click', deselect);
-    head.append(headline, close);
+    head.append(title, close);
 
     // breadcrumb from the hub; on the hub itself the path is just itself, which
     // would only restate the title — so it is dropped in that case
@@ -374,11 +367,10 @@
     }
 
     const labels = [
-      uiText('graph.tabContacts', 'Contacts'),
-      uiText('graph.tabConnects', 'Connects with'),
-      uiText('graph.tabAsks', 'Typical asks'),
+      uiText('graph.tabContacts', 'Areas of work'),
+      uiText('graph.tabConnects', 'Related roles'),
     ];
-    const panes = [el('div', 'gc-pane'), el('div', 'gc-pane'), el('div', 'gc-pane')];
+    const panes = labels.map(() => el('div', 'gc-pane'));
 
     const list = el('ul', 'gc-list');
     src.querySelectorAll('ul li').forEach((li) => list.append(el('li', '', li.textContent)));
@@ -392,8 +384,6 @@
       chips.append(b);
     });
     panes[1].append(chips);
-
-    panes[2].append(el('p', 'gc-ask', src.querySelector('.gc-ask')?.textContent ?? ''));
 
     const tabsRow = el('div', 'gc-tabs');
     const btns = labels.map((lab, k) => {

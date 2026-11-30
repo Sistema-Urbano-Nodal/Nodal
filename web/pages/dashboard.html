@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" translate="no" data-overview-pending inert>
+<html lang="en" translate="no" data-overview-pending inert data-pilot>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -12,20 +12,20 @@
   <script src="locale.js?v=20261009a"></script>
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=20260911b" />
-  <link rel="stylesheet" href="dashboard.css?v=20261123g" />
-  <link rel="stylesheet" href="courses.css?v=20261116a" />
+  <link rel="stylesheet" href="dashboard.css?v=20261130a" />
+  <link rel="stylesheet" href="courses.css?v=20261130a" />
 
   <link rel="stylesheet" href="workspace-notifications.css?v=20261119d">
   <script defer src="overview-return.js?v=20261123h"></script>
-  <script defer src="i18n-dashboard.js?v=20261128q"></script>
-  <script defer src="i18n.js?v=20261116a"></script>
+  <script defer src="i18n-dashboard.js?v=20261130a"></script>
+  <script defer src="i18n.js?v=20261130a"></script>
   <script defer src="location-i18n.js?v=20261116a"></script>
   <script defer src="location-check.js?v=20261116a"></script>
-  <script defer src="pilot-i18n.js?v=20261123b"></script>
-  <script defer src="pilot.js?v=20261123b"></script>
+  <script defer src="pilot-i18n.js?v=20261130a"></script>
+  <script defer src="pilot.js?v=20261130a"></script>
   <script defer src="buc.js?v=20261116a"></script>
-  <script defer src="dashboard.js?v=20261128consent"></script>
-<link rel="stylesheet" href="fiiu.css?v=20261116a"><script defer src="fiiu-ui.js?v=20261116a"></script><script defer src="fiiu-live.js?v=20261123h"></script><script defer src="fiiu-hubs.js?v=20261116a"></script><script defer src="news-feed.js?v=20261123d"></script>
+  <script defer src="dashboard.js?v=20261130a"></script>
+<link rel="stylesheet" href="fiiu.css?v=20261130a"><script defer src="fiiu-ui.js?v=20261130a"></script><script defer src="fiiu-live.js?v=20261123h"></script><script defer src="fiiu-hubs.js?v=20261130a"></script><script defer src="news-feed.js?v=20261130a"></script>
   <script defer src="workspace-notifications.js?v=20261124a"></script>
   <script defer src="visit.js?v=20261114b"></script>
   <link rel="stylesheet" href="member-workspace.css?v=20261129a">
@@ -98,7 +98,6 @@
 
   <!-- ===================== work surface ===================== -->
   <main class="work" id="work">
-    <div class="pilot-notice" data-pilot-banner hidden><strong data-pilot-text="prototype">Course pilot · Prototype</strong><span data-pilot-text="notice">We are testing this learning space together. Share feedback as you go.</span></div>
 
     <header class="topbar">
       <div class="search" role="search">
@@ -201,7 +200,7 @@
           </div>
         </div>
         <aside class="globe-side" aria-live="polite">
-          <p class="globe-hint" id="globeEmpty" data-i18n="d.globe.empty" hidden>No member has a city on their profile yet. The first one to add theirs opens the map.</p>
+          <p class="globe-hint" id="globeEmpty" data-i18n="d.globe.empty" hidden>No cities are on the map yet.</p>
           <div id="globeCard" hidden>
             <p class="globe-kicker" data-i18n="d.globe.kicker">Network node</p>
             <h3 id="globeCity">—</h3>
@@ -225,19 +224,16 @@
       <div class="band-head">
         <span class="eyebrow" id="standingEyebrow">Standing</span>
         <h2 class="band-title" data-i18n="d.standing.title">Where you stand today</h2>
-        <p class="band-sub" data-i18n="d.standing.sub">Roles, topic levels and activity, exactly as the community sees them.</p>
       </div>
 
       <div class="fields">
         <article class="field">
           <h2 data-i18n="d.field.roles">Roles</h2>
-          <p class="field-hint" data-i18n="d.field.rolesHint">One person can learn, mentor, connect and contribute at the same time.</p>
           <ul class="rolelist" id="roleList"></ul>
         </article>
 
         <article class="field">
           <h2 data-i18n="d.field.trust">Topics &amp; trust</h2>
-          <p class="field-hint" data-i18n="d.field.trustHint">Levels describe topics and skills, never the whole person.</p>
           <ul class="trustlist" id="trustList"></ul>
           <p class="trust-key">
             <i class="d"></i><span data-i18n="d.key.self">self-declared</span>
@@ -246,25 +242,6 @@
           </p>
         </article>
 
-        <article class="field">
-          <h2 data-i18n="d.field.activity">Activity</h2>
-          <div class="stat-row" id="activityStats"></div>
-          <div class="plot">
-            <svg id="activityPlot" viewBox="0 0 280 74" preserveAspectRatio="none" role="img"></svg>
-            <p class="plot-axis" id="plotAxis"></p>
-          </div>
-          <p class="plot-note" id="plotNote"></p>
-        </article>
-
-        <article class="field">
-          <h2 data-i18n="d.field.mentoring">Mentoring</h2>
-          <div class="stat-row">
-            <div class="stat is-zero"><span class="stat-n" id="mentorHours">00:00</span><span class="stat-l" data-i18n="d.mentor.hours">Hours this month</span></div>
-            <div class="stat is-zero"><span class="stat-n" id="mentorMentees">0</span><span class="stat-l" data-i18n="d.mentor.mentees">Active mentees</span></div>
-          </div>
-          <p class="field-note" id="mentorNote"></p>
-          <a class="pill-btn" href="#assessment" id="mentorCta">Start the self-assessment</a>
-        </article>
       </div>
     </section>
 
@@ -273,7 +250,6 @@
       <div class="band-head">
         <span class="eyebrow" id="pathsEyebrow">Paths</span>
         <h2 class="band-title" data-i18n="d.paths.title">Community paths</h2>
-        <p class="band-sub" data-i18n="d.paths.sub">Four ways to grow: share knowledge, join practice, hold ground locally, or contribute steadily.</p>
       </div>
 
       <div class="paths">
@@ -330,7 +306,6 @@
       <div class="band-head">
         <span class="eyebrow" id="badgesEyebrow">Recognition</span>
         <h2 class="band-title" data-i18n="d.badges.title">Recognition</h2>
-        <p class="band-sub" data-i18n="d.badges.sub">Recognition points to contribution, learning and trust — never decoration.</p>
       </div>
       <div class="badge-grid" id="badgeGrid"></div>
     </section>
@@ -340,7 +315,6 @@
       <div class="band-head">
         <span class="eyebrow" id="assessEyebrow">Self-assessment</span>
         <h2 class="band-title" data-i18n="d.assess.title">Where are you today?</h2>
-        <p class="band-sub" data-i18n="d.assess.sub">Re-rate yourself anytime. Your suggested path updates with you.</p>
       </div>
 
       <div class="assess">
@@ -406,12 +380,6 @@
         <button type="button" class="btn-dark btn-wide" id="partCBtn">Complete Part C</button>
       </section>
 
-      <section class="ctx-block">
-        <h2 data-i18n="d.ctx.week">This week</h2>
-        <ol class="week" id="weekStrip" aria-label="This week" data-i18n-aria-label="d.aria.week"></ol>
-        <ol class="tline" id="tline"></ol>
-        <button type="button" class="btn-ghost btn-wide" id="tlMore" aria-expanded="false">View all activity</button>
-      </section>
     </div>
   </aside>
 </div>
@@ -428,7 +396,6 @@
   <form id="userForm" method="dialog" novalidate>
     <p class="pd-kicker" data-i18n="d.uc.kicker">NODAL · Member profile</p>
     <h3 id="ucTitle">Edit your profile</h3>
-    <p class="partc-sub" id="ucSub">Keep your identity current — it drives your connections and paths.</p>
     <a class="uc-photo-link" id="ucPhotoLink" href="profile.html#pfChoosePhoto" data-i18n="p.photoAdd">Add photo</a>
     <label><span data-i18n="d.uc.name">Your name</span>
       <input type="text" id="ucName" maxlength="40" placeholder="Ana Pereira" />
@@ -461,7 +428,6 @@
   <form id="partCForm" method="dialog" novalidate>
     <p class="pd-kicker" data-i18n="d.pc.kicker">Onboarding · Part C · Depth</p>
     <h3 data-i18n="d.pc.title">Complete your profile</h3>
-    <p class="partc-sub" data-i18n="d.pc.sub">Five short fields. They support mentor validation, community trust and more useful connections.</p>
     <label><span data-i18n="d.pc.bio">Short bio</span>
       <textarea id="pcBio" rows="3" maxlength="400"></textarea>
     </label>

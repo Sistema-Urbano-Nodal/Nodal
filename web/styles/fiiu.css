@@ -320,6 +320,8 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
   gap: clamp(25px, 4vw, 58px);
   padding-block: clamp(18px, 2.6vw, 36px);
 }
+.public-hub[data-hub="community"] .f-hub-grid { grid-template-columns: minmax(0, 1fr); }
+.hub-layout:has(.hub-collection[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .hub-destinations { display: grid; min-width: 0; }
 .public-hub .hub-destination {
   position: relative;
@@ -353,8 +355,6 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .hub-destination-featured::after { inset-inline-end: 24px; color: #b1e794; }
 .hub-link-title { font-size: clamp(1.06rem, 1.65vw, 1.4rem); font-weight: 650; line-height: 1.22; }
 .hub-destination-featured .hub-link-title { font-size: clamp(1.32rem, 2.2vw, 1.9rem); }
-.hub-link-hint { max-width: 52ch; color: var(--hub-muted); font-size: .93rem; line-height: 1.5; }
-.hub-destination-featured .hub-link-hint { color: #dfede5; }
 .hub-destination:is(:hover, :focus-visible) .hub-link-title { text-decoration: underline; text-underline-offset: .15em; }
 .public-hub .hub-collection { min-width: 0; margin: 0; padding: 0; border: 0; }
 .public-hub .hub-collection h2 { margin: 0 0 8px; color: var(--hub-ink); font-size: clamp(1.35rem, 2.1vw, 1.75rem); }

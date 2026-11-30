@@ -387,7 +387,7 @@ test('sets requests apart by whitespace, not a rule between every two', () => {
   assert.doesNotMatch(band, /border-left|border-top|border-bottom|\bborder:/, 'requests are separated by whitespace, not rules');
   assert.doesNotMatch(band, /text-transform|box-shadow/);
   assert.match(band, /\.admin-node-list\s*\{\s*display:\s*grid;\s*gap:\s*var\(--f-sp-4\);\s*\}/);
-  assert.match(adminPage(), /href="admin\.css\?v=20261123f"/);
+  assert.match(adminPage(), /href="admin\.css\?v=20261130a"/);
 });
 
 test('re-renders the band when the language changes', async () => {
@@ -451,7 +451,7 @@ test('marks the Organizations tab while its band is on screen', async () => {
   assert.match(html, /<div class="admin-node-list" id="adminNodeList" aria-busy="true"><\/div>/);
   assert.deepEqual(['en', 'es', 'pt'].map((lang) => deskI18n(lang).t('ops.index.nodes')), ['Organizations', 'Organizaciones', 'Organizações']);
   assert.deepEqual(['en', 'es', 'pt'].map((lang) => deskI18n(lang).t('ops.nodes.title')), ['Organization requests', 'Solicitudes de organizaciones', 'Solicitações de organizações']);
-  for (const [lang, words] of [['en', 'or about sponsoring memberships'], ['es', 'o por patrocinar membresías'], ['pt', 'ou por patrocinar membresias']]) assert.ok(deskI18n(lang).t('ops.nodes.lead').includes(words), lang);
+  for (const [lang, words] of [['en', 'membership sponsorship'], ['es', 'patrocinar membresías'], ['pt', 'patrocinar membresias']]) assert.ok(deskI18n(lang).t('ops.nodes.lead').includes(words), lang);
 
   const d = desk({ observer: true });
   await flush();

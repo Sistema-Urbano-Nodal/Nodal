@@ -53,7 +53,7 @@ test('the payments page Spanish is the team document’s section 1 and section 3
   'y.fund.b5t':'Aprende:','y.fund.b5':'un curso y una masterclass incluidos durante 2027, acceso a la biblioteca y recursos de Nodal.',
   'y.fund.b6t':'Haz visible tu trabajo:','y.fund.b6':'un perfil ampliado y oportunidades de difusión vinculadas a tu participación y contribuciones.',
   'y.fund.b7t':'Formación adicional:','y.fund.b7':'20% de descuento en cursos y masterclasses adicionales durante 2027, no acumulable con otras promociones ni tarifas especiales. Se aplicará la tarifa más favorable.',
-  'y.fund.courseNote':'El curso y la masterclass incluidos se habilitan desde la aprobación del primer pago, también si eliges pagar en dos partes. Las actividades se ofrecerán durante 2027, según la programación y disponibilidad de cupos. No necesitas completar el segundo pago para habilitar estos beneficios; debes mantener tu membresía al día conforme a sus condiciones.',
+  'y.fund.courseNote':'En ambas modalidades, el beneficio del curso y la masterclass se activa al aprobarse tu primer pago. Ambas actividades se realizan en 2027, según la programación y los cupos disponibles. Para participar debes mantener tu membresía al día.',
   'y.fund.termTitle':'Vigencia y pagos',
   'y.fund.term1':'La oferta Nodal Fundadores 2027 está disponible para quienes se inscriban y tengan su primer pago aprobado hasta el 31 de diciembre de 2026.',
   'y.fund.term2':'Una vez completado el pago único o los dos pagos de la modalidad elegida, no se realizarán cobros adicionales por ese ciclo de membresía. Tu acceso continuará hasta el 31 de diciembre de 2027.',
@@ -61,7 +61,6 @@ test('the payments page Spanish is the team document’s section 1 and section 3
   'y.fund.renew1':'Tu membresía se renovará el 1 de enero de 2028, salvo que solicites su no renovación antes de esa fecha.',
   'y.fund.renew2':'El precio de renovación será la tarifa regular vigente correspondiente a tu modalidad de pago, con un 5% de descuento mientras conserves activa tu condición de Fundador. El precio de renovación puede ser diferente del precio promocional de 2027.',
   'y.fund.renew3':'Antes de la renovación te comunicaremos el precio aplicable, las fechas de cobro y cómo solicitar la no renovación. Los cobros estarán sujetos a tu autorización válida y a las funcionalidades habilitadas por el proveedor de pagos.',
-  'y.fund.renew4':'Antes de confirmar tu compra podrás revisar el precio total, el calendario de pagos, los beneficios y las condiciones de renovación automática.',
   'y.fund.contactEmail':'Correo de atención','y.fund.complaints':'Libro de Reclamaciones','y.fund.sellerBy':'Servicio ofrecido por',
   'y.fund.acceptHead':'Aceptación de condiciones','y.fund.authHead':'Autorización correspondiente a la modalidad seleccionada',
   'y.fund.payWithEmail':'Paga en Mercado Pago con el correo de tu cuenta de NODAL:',
@@ -91,13 +90,18 @@ test('the landing card and the course note name the Founder Membership, in all t
  assert.deepEqual([...rows.becomeSupporter],['Join the Founder Membership','Únete a la Membresía Fundador','Junte-se à Membresia Fundador']);
  // The course is a 2026 one: members join it during their early access, and it is not the course included in 2027 (sections 4, 8 and 15).
  assert.deepEqual([...rows.supportersOnly],['For members of the Founder Membership','Para miembros de la Membresía Fundador','Para membros da Membresia Fundador']);
- assert.deepEqual([...rows.supportersNoteOpen],['Members of the Founder Membership can join this course during their 2026 early access; it is not the course included in 2027. People already enrolled keep full access.',
-  'Los miembros de la Membresía Fundador pueden sumarse a este curso durante su acceso anticipado de 2026; no reemplaza el curso incluido en 2027. Quienes ya están inscritos conservan el acceso completo.',
-  'Os membros da Membresia Fundador podem entrar neste curso durante o acesso antecipado de 2026; ele não substitui o curso incluído em 2027. Quem já está inscrito mantém o acesso completo.']);
- assert.deepEqual([...rows.supportersNote],['Members of the Founder Membership can join this course during their 2026 early access, which opens soon; it is not the course included in 2027. People already enrolled keep full access.',
-  'Los miembros de la Membresía Fundador pueden sumarse a este curso durante su acceso anticipado de 2026, que abre pronto; no reemplaza el curso incluido en 2027. Quienes ya están inscritos conservan el acceso completo.',
-  'Os membros da Membresia Fundador podem entrar neste curso durante o acesso antecipado de 2026, que abre em breve; ele não substitui o curso incluído em 2027. Quem já está inscrito mantém o acesso completo.']);
- for(const text of rows.supportersNoteEnded)assert.match(text,/2026/);
+ assert.deepEqual([...rows.supportersNote],[
+  "This course is part of the Founder Membership’s 2026 early access. The 2027 course place is separate. Enrolled participants keep access.",
+  "Este curso forma parte del acceso anticipado de la Membresía Fundador en 2026. El cupo de 2027 es independiente. Quienes ya se inscribieron conservan el acceso.",
+  "Este curso faz parte do acesso antecipado da Membresia Fundador em 2026. A vaga de 2027 é separada. Quem já se inscreveu mantém o acesso."]);
+ assert.deepEqual([...rows.supportersNoteOpen],[
+  "Members of the Founder Membership can take this course during 2026 early access and keep their 2027 course place. Enrolled participants keep access.",
+  "Los miembros de la Membresía Fundador pueden tomar este curso durante el acceso anticipado de 2026 y conservar su cupo de 2027. Quienes ya se inscribieron conservan el acceso.",
+  "Os membros da Membresia Fundador podem fazer este curso durante o acesso antecipado de 2026 e manter a vaga no curso de 2027. Quem já se inscreveu mantém o acesso."]);
+ assert.deepEqual([...rows.supportersNoteEnded],[
+  "Early access to this course through the Founder Membership ended on 31 December 2026. The 2027 course place is separate. Enrolled participants keep access.",
+  "El acceso anticipado a este curso con la Membresía Fundador terminó el 31 de diciembre de 2026. El cupo de 2027 es independiente. Quienes ya se inscribieron conservan el acceso.",
+  "O acesso antecipado da Membresia Fundador a este curso terminou em 31 de dezembro de 2026. A vaga de 2027 é separada. Quem já se inscreveu mantém o acesso."]);
  // The teaching team adds each member whose payment was approved, not "each Supporter who paid".
  assert.deepEqual([...rows.participantsSupporters],['Enrollment is closed to the public. Add here each member of the Founder Membership whose payment was approved on Mercado Pago, with the email of their NODAL account.',
   'Las inscripciones están cerradas al público. Agrega aquí a cada miembro de la Membresía Fundador cuyo pago fue aprobado en Mercado Pago, con el correo de su cuenta de NODAL.',

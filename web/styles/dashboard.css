@@ -42,10 +42,6 @@ html[data-overview-pending] dialog, html[data-overview-pending] dialog::backdrop
   --r-rail:  24px;
   --r-pill:  999px;
   --lift:   3px 3px 0 rgba(37, 52, 31, .07);
-
-  --plot-grid:
-    repeating-linear-gradient(0deg,  transparent 0 15px, rgba(61, 92, 56, .07) 15px 16px),
-    repeating-linear-gradient(90deg, transparent 0 15px, rgba(61, 92, 56, .07) 15px 16px);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -69,9 +65,9 @@ select:focus-visible, textarea:focus-visible {
 .side a:focus-visible, .side button:focus-visible { outline-color: var(--green); }
 
 /* the signage voice: small, tracked, uppercase — never a second typeface */
-.eyebrow, .sheet, .stop em, .stat-n, .stat-l, .path-state, .t-level,
-.w-day, .w-num, .tl-time, .assess-head span,
-.plot-axis, .side-label, .search-in, .parts li, .role-scope, .lede-meta {
+.eyebrow, .sheet, .stop em, .path-state, .t-level,
+.assess-head span,
+.side-label, .search-in, .parts li, .role-scope, .lede-meta {
   font-family: var(--font-data);
   font-variant-numeric: tabular-nums;
 }
@@ -329,7 +325,6 @@ select:focus-visible, textarea:focus-visible {
   margin-bottom: 9px;
 }
 .band-title { font-size: clamp(19px, 1.7vw, 23px); font-weight: 800; }
-.band-sub { margin-top: 5px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
 
 /* ---------- title block + route spine ---------- */
 .lede { display: flex; align-items: flex-start; justify-content: space-between; gap: 28px; flex-wrap: wrap; }
@@ -423,7 +418,6 @@ select:focus-visible, textarea:focus-visible {
   display: flex; align-items: center; gap: 8px;
 }
 .field h2::before { content: ""; width: 6px; height: 6px; background: var(--green); flex-shrink: 0; }
-.field-hint { font-size: 12px; line-height: 1.5; color: var(--muted); margin: -6px 0 14px; }
 
 /* standing */
 .rolelist { list-style: none; display: grid; gap: 0; }
@@ -462,26 +456,6 @@ select:focus-visible, textarea:focus-visible {
 .tag-endorsed  { color: #4a7d45; }
 .trust-key { margin-top: 14px; font-size: 10.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-family: var(--font-data); }
 .trust-key i { width: 9px; height: 9px; }
-
-/* activity */
-.stat-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 18px 22px; }
-.stat-n { display: block; font-size: 30px; font-weight: 800; line-height: 1; letter-spacing: -.025em; color: var(--ink); }
-.stat-l { display: block; margin-top: 6px; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; line-height: 1.5; color: var(--muted); }
-.stat.is-zero .stat-n { color: var(--muted); }
-.plot {
-  margin-top: 16px; background: var(--plot-grid), var(--well);
-  border: 1px solid var(--rule); padding: 10px 12px 0;
-}
-.plot svg { display: block; width: 100%; height: 74px; }
-.plot-axis {
-  display: flex; justify-content: space-between; padding: 6px 0 8px;
-  font-size: 9.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted);
-}
-.plot-note { margin-top: 10px; font-size: 12px; line-height: 1.5; color: var(--muted); }
-.plot-note a { color: var(--forest); border-bottom: 1px solid var(--green); }
-
-/* mentoring */
-.field-note { margin-top: 16px; font-size: 12.5px; line-height: 1.55; color: var(--text-2); }
 
 /* ============================ global network ============================ */
 .globe-controls { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 18px; }
@@ -641,7 +615,7 @@ select:focus-visible, textarea:focus-visible {
 .buc-readings .buc-meta { font-size: 11.5px; color: var(--muted); }
 
 /* ============================ buttons ============================ */
-.btn-dark, .btn-green, .pill-btn {
+.btn-dark, .btn-green {
   display: inline-block; border: 0; border-radius: var(--r);
   font-family: var(--font-ui); font-size: 13px; font-weight: 700;
   padding: 11px 20px; color: #fff;
@@ -649,12 +623,11 @@ select:focus-visible, textarea:focus-visible {
 }
 .btn-dark { background: var(--ink); }
 .btn-dark:hover { background: var(--forest); }
-.btn-green, .pill-btn { background: var(--green); }
-.btn-green:hover, .pill-btn:hover { background: #3f8f43; }
+.btn-green { background: var(--green); }
+.btn-green:hover { background: #3f8f43; }
 .btn-dark:disabled, .btn-green:disabled { background: var(--sunken); color: var(--muted); pointer-events: none; }
 .btn-green.is-sent, .btn-dark.is-sent { background: var(--forest); color: #fff; }
 .btn-wide { width: 100%; }
-.pill-btn { margin-top: 16px; }
 .btn-ghost {
   display: inline-block; border: 1px solid var(--rule-2); background: transparent;
   border-radius: var(--r); padding: 10px 18px;
@@ -810,33 +783,6 @@ select:focus-visible, textarea:focus-visible {
 }
 .ctx-note { margin: 16px 0; font-size: 12.5px; line-height: 1.5; color: var(--text-2); }
 
-.week { list-style: none; display: flex; gap: 1px; margin-bottom: 20px; background: var(--rule-2); border: 1px solid var(--rule-2); border-radius: var(--r-card); overflow: hidden; }
-.week li { flex: 1; text-align: center; padding: 8px 0; background: var(--well); }
-.week .w-day { display: block; font-size: 9px; font-weight: 600; letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
-.week .w-num { display: block; margin-top: 3px; font-size: 14.5px; font-weight: 700; color: var(--text); }
-.week li.is-today { background: var(--ink); }
-.week li.is-today .w-day { color: var(--pastel); }
-.week li.is-today .w-num { color: #fff; }
-
-.tline { list-style: none; margin-bottom: 18px; }
-.tline li { position: relative; padding: 0 0 18px 20px; }
-.tline li[hidden] { display: none; }
-.tline li::before {
-  content: ""; position: absolute; left: 0; top: 4px;
-  width: 9px; height: 9px; background: var(--green);
-}
-.tline li::after {
-  content: ""; position: absolute; left: 4px; top: 16px; bottom: 2px;
-  border-left: 1px dashed var(--rule-2);
-}
-/* the collapsed list ends on a visible item followed by hidden ones */
-.tline li:not(:has(~ li:not([hidden])))::after { display: none; }
-.tline li.tl-soft::before { background: transparent; border: 1.5px solid var(--rule-2); }
-.tl-time { font-size: 10px; font-weight: 600; letter-spacing: .12em; color: var(--muted); text-transform: uppercase; }
-.tl-name { font-size: 13px; font-weight: 700; margin-top: 3px; }
-.tl-sub { font-size: 11.5px; color: var(--muted); margin-top: 2px; line-height: 1.4; }
-.tl-strong .tl-name { color: var(--forest); }
-
 /* ---------- save failure: silence here would look like success ---------- */
 .save-alert {
   position: fixed; right: 18px; bottom: 18px; z-index: 60;
@@ -865,7 +811,6 @@ select:focus-visible, textarea:focus-visible {
 .partc::backdrop { background: rgba(37, 52, 31, .5); }
 .partc form { padding: 26px; display: grid; gap: 14px; font-family: var(--font-ui); color: var(--text); }
 .partc h3 { font-size: 20px; font-weight: 800; }
-.partc-sub { font-size: 12.5px; line-height: 1.5; color: var(--muted); margin-top: -8px; }
 .partc label { display: grid; gap: 6px; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-family: var(--font-data); }
 .partc textarea, .partc input[type="url"], .partc input[type="text"], .partc select {
   font-family: var(--font-ui); font-size: 13.5px; color: var(--text);
@@ -1078,14 +1023,14 @@ select:focus-visible, textarea:focus-visible {
 /* Touch screens: every control reaches 44px, type sizes unchanged. Last in the file, so it outranks the
    desktop sizes above (and fiiu.css's 40px widget buttons, through the block ids). */
 @media (pointer: coarse) {
-  .chip, .seg button, .side-link, .side-out, .lang-btn, .btn-ghost, .btn-dark, .btn-green, .pill-btn,
+  .chip, .seg button, .side-link, .side-out, .lang-btn, .btn-ghost, .btn-dark, .btn-green,
   .pc-cancel, .globe-chip, .globe-play, .notif-clear, .news-more,
   .location-check .btn-ghost, .location-check .btn-dark, .location-check-preference, .uc-topics label,
   .partc input[type="text"], .partc input[type="url"], .partc select {
     min-height: 44px;
   }
   /* inline-block buttons centre their label once they are taller than it */
-  .btn-ghost, .btn-dark, .btn-green, .pill-btn { display: inline-flex; align-items: center; justify-content: center; }
+  .btn-ghost, .btn-dark, .btn-green { display: inline-flex; align-items: center; justify-content: center; }
   .lang-btn { min-width: 44px; }
   .top-avatar { width: 44px; height: 44px; }
   .side-privacy { min-height: 44px; display: inline-flex; align-items: center; }

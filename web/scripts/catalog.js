@@ -153,6 +153,7 @@
   const page = {
     form: byId('catalogForm'), results: byId('catalogResults'), status: byId('catalogStatus'),
     detail: byId('catalogDetail'), detailStatus: byId('catalogDetailStatus'),
+    detailPane: byId('catalogDetailPane'), detailRetry: byId('catalogDetailRetry'),
     detailVersion: 0, detailTrigger: null, pendingInterests: new Set(),
     more: byId('catalogMore'), selectedId: null, detailItem: null, nextCursor: null,
     listController: null, listRequest: 0, detailController: null, interestsController: null, debounce: null,
@@ -195,17 +196,6 @@
     page.selectedId = params.get('id');
   }
 
-  // Somewhere useful to go while the catalog has nothing published yet.
-  function nextSteps() {
-    const row = create('div', 'catalog-interest-buttons');
-    for (const [label, href] of [[t('catalog.nextFiiu'), 'fiiu.html#programme'], [t('catalog.nextCourses'), 'courses.html']]) {
-      const link = create('a', 'btn btn-ghost', label);
-      link.href = href;
-      row.append(link);
-    }
-    return row;
-  }
-
   async function loadResults({ append = false } = {}) {
     if (!page.form || !page.results || !page.status) return;
     if (append && (page.listController || !page.nextCursor || page.debounce)) return;
@@ -234,7 +224,6 @@
       // A kind or state arriving from a hub link is not the visitor's own filter; one they changed here is.
       const searched = page.userFiltered || ['q', 'topic', 'location'].some((name) => params.has(name));
       page.status.textContent = count ? t('catalog.resultsReady', { n: count }) : searched ? t('catalog.empty') : t('catalog.emptyNothingPublished');
-      if (!count && !searched) page.results.append(nextSteps());
     } catch (error) {
       if (error.name !== 'AbortError' && isCurrent()) {
         if (!append) clear(page.results);
@@ -325,7 +314,7 @@
   async function selectDetail(id, trigger = null, { quiet = false } = {}) {
     if (!page.detail || !page.detailStatus) return;
     page.detailVersion++;
-    page.detailTrigger = trigger;
+    if (trigger || page.selectedId !== id) page.detailTrigger = trigger;
     page.selectedId = id;
     page.detailItem = null;
     updateBrowserQuery();
@@ -333,10 +322,20 @@
     const controller = new AbortController();
     page.detailController = controller;
     if (!quiet) page.detail.hidden = true;
+    if (page.detailPane) page.detailPane.hidden = false;
+    if (page.detailRetry) {
+      if (document.activeElement === page.detailRetry) byId('catalogDetailClose')?.focus();
+      page.detailRetry.hidden = true;
+      page.detailRetry.onclick = null;
+    }
+    let unavailable = false;
     page.detailStatus.textContent = t('catalog.detailLoading');
     try {
       const response = await jsonRequest(`/api/catalog/${encodeURIComponent(id)}?lang=${encodeURIComponent(I18N?.lang || 'en')}`, { signal: controller.signal });
-      if (!response.ok) throw new Error('detail unavailable');
+      if (!response.ok) {
+        unavailable = [400, 401, 403, 404, 410].includes(response.status);
+        throw new Error('detail unavailable');
+      }
       const item = (await response.json()).item;
       if (controller.signal.aborted || page.detailController !== controller || page.selectedId !== id) return;
       renderDetail(item);
@@ -349,7 +348,14 @@
       // A quiet read that fails takes the listing off screen too: the old language's text stays out of view.
       if (error.name !== 'AbortError' && isCurrent) {
         page.detail.hidden = true;
-        page.detailStatus.textContent = t('catalog.detailUnavailable');
+        page.detailStatus.textContent = t(unavailable ? 'catalog.detailUnavailable' : 'catalog.detailError');
+        if (page.detailRetry && !unavailable) {
+          page.detailRetry.hidden = false;
+          page.detailRetry.onclick = () => selectDetail(id);
+        }
+        if (trigger && document.activeElement === trigger) {
+          (unavailable ? byId('catalogDetailClose') : page.detailRetry)?.focus();
+        }
       }
     } finally {
       if (page.detailController === controller) page.detailController = null;
@@ -363,7 +369,12 @@
     page.selectedId = null;
     page.detailItem = null;
     page.detail.hidden = true;
-    page.detailStatus.textContent = t('catalog.selectDetail');
+    page.detailStatus.textContent = '';
+    if (page.detailPane) page.detailPane.hidden = true;
+    if (page.detailRetry) {
+      page.detailRetry.hidden = true;
+      page.detailRetry.onclick = null;
+    }
     updateBrowserQuery();
     if (restoreFocus) {
       const target = page.detailTrigger?.isConnected ? page.detailTrigger : byId('resultsTitle');
@@ -527,7 +538,7 @@
     });
     page.more.addEventListener('click', () => loadResults({ append: true }));
     byId('catalogDetailClose').addEventListener('click', () => closeDetail({ restoreFocus: true }));
-    page.detail.addEventListener('keydown', (event) => {
+    (page.detailPane || page.detail).addEventListener('keydown', (event) => {
       if (event.key === 'Escape' && !event.isComposing) {
         event.preventDefault();
         closeDetail({ restoreFocus: true });

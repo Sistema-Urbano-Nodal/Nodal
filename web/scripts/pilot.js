@@ -213,21 +213,9 @@ function feedback(action,context={}) {
 }
 window.nodalPilot={t,el,tr,api,status,button,field,select,safeUrl,recordingEmbed,recordingPreview,date,limaDate,feedback,localized,hasLocalized,bind,dynamic,source,setPageTitle,founderBadge};
 window.nodalI18n?.onChange(translate);
-function showPilot(pilot){
-  document.documentElement.dataset.pilot=String(pilot);
-  let notice=document.querySelector('[data-pilot-banner]');
-  // A page that sells something real (the Membresía Fundador checkout) opts out with <body data-no-pilot-banner>.
-  if(!notice&&pilot&&document.body?.dataset?.noPilotBanner===undefined){
-    notice=el('div','pilot-notice');notice.dataset.pilotBanner='';
-    notice.append(tr('strong','prototype'),tr('span','notice'));
-    const dashboardWork=document.querySelector('.dash-page .work'),header=document.querySelector('.pilot-header,.navbar');
-    if(dashboardWork)dashboardWork.prepend(notice);else if(header)header.after(notice);else document.body.prepend(notice);
-  }
-  if(notice)notice.hidden=!pilot;
-}
 function setup(){
 const configured=document.documentElement.dataset.pilot;
-showPilot(configured!=='false');
+document.documentElement.dataset.pilot=String(configured!=='false');
 const loading=document.getElementById('pilotStatus');
 if(loading)status(loading,t('loading'));
 const nav=document.querySelector('.pilot-header nav,.side-nav,.nav-main');
@@ -247,7 +235,7 @@ translate();
 window.nodalLocale?.ready?.('pilot');
 // Current pages receive this flag with their HTML. Legacy/static previews can
 // still resolve it, but navigation and localization never wait on the network.
-if(configured!=='true'&&configured!=='false')api('/api/config').then(config=>showPilot(config.pilotMode!==false)).catch(()=>{});
+if(configured!=='true'&&configured!=='false')api('/api/config').then(config=>{document.documentElement.dataset.pilot=String(config.pilotMode!==false);}).catch(()=>{});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',setup);else setup();
 })();

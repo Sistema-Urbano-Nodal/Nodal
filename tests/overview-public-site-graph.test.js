@@ -102,11 +102,11 @@ test('the node card tabs tell a screen reader which pane is showing', () => {
   const tabs = () => g.card.children.find((child) => child.className === 'gc-tabs').children;
   const pressed = () => tabs().map((tab) => tab.getAttribute('aria-pressed'));
   const panes = () => g.card.children.filter((child) => child.className === 'gc-pane').map((pane) => !pane.hidden);
-  assert.deepEqual(pressed(), ['true', 'false', 'false']);
-  tabs()[2].fire('click');
-  assert.deepEqual(pressed(), ['false', 'false', 'true']);
-  assert.deepEqual(panes(), [false, false, true], 'the pressed tab is the pane on show');
-  assert.equal(tabs()[2].classList.contains('is-on'), true, 'the colour and the pressed state agree');
+  assert.deepEqual(pressed(), ['true', 'false']);
+  tabs()[1].fire('click');
+  assert.deepEqual(pressed(), ['false', 'true']);
+  assert.deepEqual(panes(), [false, true], 'the pressed tab is the pane on show');
+  assert.equal(tabs()[1].classList.contains('is-on'), true, 'the colour and the pressed state agree');
   g.nodes[4].fire('keydown', { key: 'Enter' });   // another node's card opens on its first pane
-  assert.deepEqual(pressed(), ['true', 'false', 'false']);
+  assert.deepEqual(pressed(), ['true', 'false']);
 });

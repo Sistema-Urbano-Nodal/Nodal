@@ -1035,7 +1035,7 @@ test('the summary email block: singular forms, nobody waiting, email off, the da
  let r=await reload(emailState({counts:emailCounts({sent:77,pending:1,uncertain:1,skipped:3})}));
  assert.equal(backfillLine(r),'No registration is waiting for the summary email · 77 sent · 2 may not have arrived · 3 test addresses skipped');assert.equal(backfillButtons(r).length,0);
  r=await reload(emailState({configured:false,counts:emailCounts({none:46})}));
- assert.match(backfillLine(r),/^Summary emails are off\. To turn them on, set EMAIL_SMTP_URL and EMAIL_FROM/);assert.equal(backfillButtons(r).length,0,'no button while email is off');assert.equal(key(backfillBlock(r),'backfillHint').hidden,true,'one line');
+ assert.match(backfillLine(r),/^Summary emails are off\. Contact the NODAL technical team/);assert.equal(backfillButtons(r).length,0,'no button while email is off');assert.equal(key(backfillBlock(r),'backfillHint').hidden,true,'one line');
  r=await reload(emailState({counts:emailCounts({none:5,sent:150}),sentToday:150}));
  // The cap is shared with the party announcement, so the summary block says that both count toward it.
  assert.equal(backfillButtons(r).length,0);assert.equal(backfillNote(r),'Today’s limit of 150 emails is reached (sign-up emails and the party announcement included). Sending can continue after 19:00 Lima time.');

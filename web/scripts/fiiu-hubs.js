@@ -2,22 +2,25 @@
  'use strict';
  const {el,tr,link,button,source,api,status,dateNode,timeNode,contentCards,badges,countLabel,nextFor,underway,festivalOver,contactLine,limaDate,newTabNote,hoursLine,pulse,talkLink,checkinActivities,checkinState}=window.Fiiu;
  const hub=document.getElementById('fiiuHub'),widget=document.getElementById('fiiuDashboardBody'),message=document.getElementById('fiiuStatus');
- // A link is given as [key, url], or as a node when the caller updates it later.
- function card(title,copy,links,featured=false){const box=el('article','f-hub-card'+(featured?' featured':''));box.append(tr('h2',title),tr('p',copy));const actions=el('div','f-actions');for(const item of links)actions.append(Array.isArray(item)?link(...item):item);box.append(actions);return box;}
- function destination(titleKey, hintKey, href, featured = false) {
+ function destination(titleKey, href, featured = false) {
   const anchor = el('a', featured ? 'hub-destination hub-destination-featured' : 'hub-destination');
-  const title = tr('span', titleKey, 'hub-link-title');
-  const hint = tr('span', hintKey, 'hub-link-hint');
-  title.id = 'hub-' + titleKey;
-  hint.id = 'hub-' + hintKey;
   anchor.href = href;
-  anchor.setAttribute('aria-labelledby', title.id);
-  anchor.setAttribute('aria-describedby', hint.id);
-  anchor.append(title, hint);
+  anchor.append(tr('span', titleKey, 'hub-link-title'));
   return anchor;
  }
- // Hubs list news from the news feed (the unfiltered /api/fiiu page mixes in materials); each feed page also carries the event and the registration settings.
- async function news(container,heading='h3',page=api('/api/fiiu?kind=news')){try{const data=await page;contentCards(container,data.content.slice(0,5),'noNews',heading);container.append(link('allNews','fiiu.html#news','f-text-link'));}catch(err){container.replaceChildren(tr('p','loadError'),button('retry',()=>news(container,heading)));}}
+ async function showNews(section, list) {
+  try {
+   const {content} = await api('/api/fiiu?kind=news');
+   list.replaceChildren();
+   section.hidden = content.length === 0;
+   if (section.hidden) return;
+   contentCards(list, content.slice(0,5));
+   list.append(link('allNews','fiiu.html#news','f-text-link'));
+  } catch {
+   section.hidden = false;
+   list.replaceChildren(tr('p','loadError'),button('retry',()=>showNews(section,list)));
+  }
+ }
  if(hub){
   const page=hub.dataset.hub;
   // The public hubs deliver their illustrated header in the HTML.
@@ -26,31 +29,39 @@
    const intro = el('div', 'f-hub-intro');
    const heading = tr('h1', page + 'Title');
    intro.append(heading);
-   if (page === 'community') intro.append(tr('p','communityIntro'));
-   else heading.id = 'hub-title';
+   heading.id = 'hub-title';
    hub.append(intro);
   }
   if(page==='community'){
-   const grid=el('div','f-hub-grid');hub.append(grid);
-   const register=link('register','fiiu.html#registration'),festival=card('dates','intro',[register,['website','https://fiiu.sistemaurbano.org/']],true);festival.prepend(el('p','f-festival-name','FIIU Fest 11'),tr('span','spanishContent','content-language'));
-   const events=card('events','eventsHint',[['viewProgramme','fiiu.html#programme'],['people','dashboard.html#network']]);
-   grid.append(festival,card('chelas','chelasHint',[['circles','opportunities.html?kind=learning_circle'],['organize','index.html#contact']]),events);
-   // Once registration closes, the festival card points to the programme instead; the news page carries the registration settings and the event, so after
-   // the festival both cards speak of it in the past.
-   const past=(box,key,next)=>[...box.children].find(node=>node.dataset?.fiiuText===key)?.replaceWith(tr('p',next));
-   api('/api/fiiu?kind=news').then(data=>{if(data.config?.registrationOpen===false)register.replaceWith(link('viewProgramme','fiiu.html#programme'));if(festivalOver(data.event)){past(festival,'intro','introPast');past(events,'eventsHint','eventsHintPast');}}).catch(()=>{});
+   const grid = el('div','f-hub-grid');
+   hub.append(grid);
+   const festival = el('article','f-hub-card featured');
+   const register = link('register','fiiu.html#registration');
+   const intro = tr('p','intro');
+   const actions = el('div','f-actions');
+   actions.append(link('viewProgramme','fiiu.html#programme'),link('website','https://fiiu.sistemaurbano.org/'));
+   festival.append(el('p','f-festival-name','FIIU Fest 11'),tr('span','spanishContent','content-language'),tr('h2','dates'),intro,actions);
+   const community = el('article','f-hub-card');
+   const paths = el('div','f-actions');
+   paths.append(link('circles','opportunities.html?kind=learning_circle'),link('organize','index.html#contact'),link('people','dashboard.html#network'));
+   community.append(tr('h2','communityPaths'),paths);
+   grid.append(festival,community);
+   api('/api/fiiu?kind=news').then(data=>{
+    if(data.config?.registrationOpen===true)actions.prepend(register);
+    if(festivalOver(data.event))intro.replaceWith(tr('p','introPast'));
+   }).catch(()=>{});
   }else{
    const layout = el('div','hub-layout');
    const destinations = el('nav','hub-destinations');
    destinations.setAttribute('aria-labelledby', 'hub-title');
    hub.append(layout);
    layout.append(destinations);
-   const resources = destination('hubResources', 'hubResourcesHint', 'opportunities.html?kind=resource,case_study');
+   const resources = destination('hubResources', 'opportunities.html?kind=resource,case_study');
    if (page === 'knowledge') {
     destinations.append(
-     destination('hubTraining', 'hubTrainingHint', 'courses.html', true),
+     destination('hubTraining', 'courses.html', true),
      resources,
-     destination('hubRecordings', 'hubRecordingsHint', 'fiiu.html#materials')
+     destination('hubRecordings', 'fiiu.html#materials')
     );
     const library = el('section', 'hub-collection f-buc');
     const libraryHeading = [tr('h2','bucLibrary'), tr('p','bucLibraryHint')];
@@ -59,12 +70,13 @@
     layout.append(library);
     window.Buc?.mount(library, {context:'knowledge', limit:6, heading:libraryHeading});
    } else {
-    destinations.append(destination('hubOpportunities', 'hubOpportunitiesHint', 'opportunities.html?kind=opportunity', true), resources);
+    destinations.append(destination('hubOpportunities', 'opportunities.html?kind=opportunity', true), resources);
     const updates = el('section', 'hub-collection f-updates');
     const list = el('div', 'f-news');
+    updates.hidden = true;
     updates.append(tr('h2','news'), list);
     layout.append(updates);
-    news(list);
+    showNews(updates,list);
    }
   }
   hub.append(newTabNote());status(message,'');

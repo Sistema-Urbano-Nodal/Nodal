@@ -93,7 +93,7 @@ test('an empty conversation that keeps failing to load offers one Try again, how
   offline = false;
   await retries()[0].listeners.click(); await flush();
   assert.equal(retries().length, 0);
-  assert.match(content(pane), /Start the conversation/);
+  assert.match(content(pane), /No posts yet/);
 });
 
 test('a feedback form without a star says so in the interface language instead of leaving it to the browser', async () => {

@@ -3,7 +3,7 @@
    action from GET /api/billing/config: while sign-ups are open ('open'), the button to the payments page, which
    sends a signed-out visitor to sign in and back; once the offer has ended ('ended'), a line that says so, under the
    title and in the closing band, and <html data-fund-ended>, on which fundadores.css hides the sections that still sell
-   the 2026 offer; otherwise (not open yet, no answer, static hosting), a line that sign-ups open soon. The button ships
+   the 2026 offer; otherwise (not open yet, no answer, static hosting), an availability message. The button ships
    hidden and is removed wherever it would lead nowhere; nothing shows while the request is in flight. Text is set with
    textContent only. */
 (() => {
@@ -20,9 +20,9 @@
       pt: 'A oferta Membresia Fundador 2027 foi encerrada em 31 de dezembro de 2026.',
     },
     soon: {
-      es: 'Próximamente',
-      en: 'Coming soon',
-      pt: 'Em breve',
+      es: 'La inscripción en línea no está disponible.',
+      en: 'Online sign-up is unavailable.',
+      pt: 'A inscrição online está indisponível.',
     },
   };
   // The Spanish text is the team's; any other language the page cannot show reads as it.
