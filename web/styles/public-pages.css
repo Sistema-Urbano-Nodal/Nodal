@@ -1,7 +1,6 @@
 [data-hub="community"] .f-hub-intro {
   background: #eaf3e5;
   border: 0;
-  border-inline-start: 5px solid #4f824b;
   padding: clamp(17px,2.6vw,32px) clamp(18px,3vw,44px);
 }
 [data-hub="community"] .f-hub-intro p { margin:.4rem 0 1rem; max-width:48ch; color:#385849; }
@@ -47,6 +46,7 @@
 .community-feature { font-weight:650; color:#24483b; text-underline-offset:3px; overflow-wrap:anywhere; }
 .community-actions { display:flex; flex-wrap:wrap; gap:4px 16px; padding-top:14px; margin-top:auto; }
 .community-actions a,.community-feature { display:inline-block; padding-block:4px; color:#24483b; text-underline-offset:.2em; }
+.community-actions a { font-weight:600; text-decoration:underline; text-decoration-color:#59bc53; text-decoration-thickness:2px; }
 .community-proposals { margin-block:1rem 2.5rem; padding:clamp(20px,3vw,40px); border:1px solid #b9cabc; }
 .community-proposals .f-form { max-width:600px; }
 .community-proposals .f-field { width:100%; }

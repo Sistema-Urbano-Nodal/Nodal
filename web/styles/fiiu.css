@@ -274,22 +274,7 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 @media(max-width:1000px){.f-conversations-layout{grid-template-columns:minmax(0,1fr)}}
 @media(pointer:coarse){.f-shell .f-segmented>.f-filter,.f-question-links>.f-text-link{min-height:44px}}
 
-/* Public section navigation and shared footer. */
-:is([data-page="community"],[data-page="resources"],[data-page="knowledge"]) .nav-main a {
-  border: 0;
-  border-radius: 0;
-  border-block-end: 2px solid transparent;
-  background: transparent;
-  box-shadow: none;
-  -webkit-backdrop-filter:none; backdrop-filter:none;
-  color: #315648;
-  padding: .5rem .18rem;
-  text-decoration: none;
-}
-:is([data-page="community"],[data-page="resources"],[data-page="knowledge"]) .nav-main a:is(:hover,[aria-current="page"]) {
-  border-block-end-color: #4a8e45;
-  color: #183c32;
-}
+/* Shared footer of the public section pages (their menu is styles.css's, the same on every page). */
 .section-footer { align-items:center; gap:1rem 2rem; }
 .section-footer-brand { font-weight:750; text-decoration:none; }
 .section-footer > div { display:flex; flex-wrap:wrap; gap:.5rem 1.35rem; }

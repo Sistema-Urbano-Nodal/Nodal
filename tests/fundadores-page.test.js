@@ -225,7 +225,7 @@ test('the page works under the strict CSP: no inline script, style or handler, a
   assert.ok(scripts.every(([, , body]) => body === ''), 'no inline script');
   assert.ok(html.lastIndexOf('<script') < html.indexOf('</head>'));
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=20261201a', 'fundadores.css?v=20261201a', 'public-pages.css?v=20261201a']);
+  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=20261201b', 'fundadores.css?v=20261201a', 'public-pages.css?v=20261201b']);
 });
 
 test('the page has a description, the NODAL icon, and the site’s header and footer', () => {

@@ -20,6 +20,7 @@
     resJob:['Job','Empleo','Emprego'], resGrant:['Grant','Fondo','Financiamento'], resConsulting:['Consultancy','Consultoría','Consultoria'],
     resCall:['Open call','Convocatoria','Chamada'], resFellowship:['Fellowship','Beca','Bolsa'], resOther:['Opportunity','Oportunidad','Oportunidade'],
     resProject:['Project','Proyecto','Projeto'], resCase:['Case study','Caso de estudio','Estudo de caso'],
+    resResource:['Resource','Recurso','Recurso'], resCircle:['Learning circle','Círculo de aprendizaje','Círculo de aprendizagem'],
     learnIntro:['Learn with the network in 2027.','Aprende con la red durante 2027.','Aprenda com a rede em 2027.'],
     learnCalendar:['View calendar','Ver calendario','Ver calendário'],
     learnCourses:['Courses','Cursos','Cursos'],
@@ -64,7 +65,7 @@
     hub.append(link('learnRecord','fiiu.html#materials','f-text-link'));
   }
 
-  const types = { job:'resJob', grant:'resGrant', consulting:'resConsulting', open_call:'resCall', fellowship:'resFellowship', project:'resProject', case_study:'resCase' };
+  const types = { job:'resJob', grant:'resGrant', consulting:'resConsulting', open_call:'resCall', fellowship:'resFellowship', project:'resProject', case_study:'resCase', resource:'resResource', learning_circle:'resCircle' };
   function card(item) {
     const node = el('article','programme-card' + (item.featured ? ' programme-featured' : ''));
     const meta = el('p','programme-type');

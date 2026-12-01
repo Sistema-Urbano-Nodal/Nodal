@@ -122,8 +122,21 @@ h1, h2, h3 {
 
 .nav-main { display: flex; gap: 10px; font-size: 14px; font-weight: 400; }
 .nav-account { margin-left: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 400; }
-/* glass pill nav links */
-.nav-main a, .nav-account a:not(.btn) {
+/* The section menu is plain text on every page: a green line marks the hovered and the current section
+   (team review, 1 Dec 2026). Over a dark section the words turn white with the wordmark. */
+.nav-main a {
+  white-space: nowrap;
+  padding: .5rem .18rem;
+  border-block-end: 2px solid transparent;
+  color: #315648;
+  transition: border-color .2s ease, color .2s ease;
+}
+.nav-main a:is(:hover, [aria-current="page"]) { border-block-end-color: #4a8e45; color: #183c32; }
+.nav-main a[aria-current="page"] { font-weight: 600; }
+.navbar.nav-dark:not(.open) .nav-main a { color: #fff; }
+.navbar.nav-dark:not(.open) .nav-main a:is(:hover, [aria-current="page"]) { border-block-end-color: #fff; color: #fff; }
+/* glass pill account links */
+.nav-account a:not(.btn) {
   position: relative; overflow: hidden; white-space: nowrap;
   padding: 8px 14px; border-radius: 0;
   background: rgba(255,255,255,.38); border: 1px solid rgba(255,255,255,.7);
@@ -131,11 +144,10 @@ h1, h2, h3 {
   transition: background-color .2s ease, border-color .2s ease,
               transform .18s cubic-bezier(.34,1.56,.64,1);
 }
-.nav-main a:hover, .nav-account a:not(.btn):hover {
+.nav-account a:not(.btn):hover {
   background: rgba(255,255,255,.6); border-color: #fff;
 }
-.nav-main a:active, .nav-account a:not(.btn):active { transform: scale(.94); }
-.nav-main a[aria-current="page"] { background: #fff; border-color: #fff; font-weight: 600; }
+.nav-account a:not(.btn):active { transform: scale(.94); }
 .btn-pill.btn-nav { position: relative; overflow: hidden; }
 
 /* minimalist language switcher — glass pill matching the nav language */
