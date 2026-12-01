@@ -431,3 +431,108 @@ test('SQLite lists a date-only end date until midnight in Lima and leaves it out
   assert.deepEqual((await repo.listCatalogItems({}, null)).items, []);
   assert.deepEqual((await repo.listCatalogItems({ state: 'all' }, null)).items.map((row) => row.id), [item.id], 'history still sees it');
 });
+
+/* A guest or free member sees a locked opportunity as its title and organisation only (catalogPublicProjection in
+   server.js), so search and filters must not answer from what that card hides: summary, body, location and topics. */
+const LOCKED_SEARCH_ITEMS = [
+  { id: '00000000-0000-4000-8000-00000000a001', ...completeCatalogInput({ featured: false, deadlineAt: '2099-05-20T00:00:00.000Z' }) },
+  { id: '00000000-0000-4000-8000-00000000a002', ...completeCatalogInput({ kind: 'resource', subtype: null, organization: 'Open Library', featured: false,
+    deadlineAt: '2099-05-21T00:00:00.000Z', actionMode: 'none', actionUrl: '',
+    translations: { en: { title: 'Street guide', summary: 'Lead a safe-streets program.', body: 'Work with city partners.', cta: 'Read' },
+      es: { title: 'Guía de calles', summary: 'Programa de calles seguras.', body: 'Socios.', cta: 'Leer' },
+      pt: { title: 'Guia de ruas', summary: 'Programa de ruas seguras.', body: 'Parceiros.', cta: 'Ler' } } }) },
+];
+
+async function assertLockedOpportunitySearch(list, member) {
+  const [opportunity, resource] = LOCKED_SEARCH_ITEMS.map((item) => item.id);
+  const ids = async (query, viewer) => (await list({ state: 'all', ...query }, viewer)).items.map((row) => row.id).sort();
+  for (const viewer of [{ lockedOpportunities: true }, { ...member, lockedOpportunities: true }]) {
+    const who = viewer.id ? 'free member' : 'guest';
+    assert.deepEqual(await ids({ q: 'safe-streets' }, viewer), [resource], `${who}: a word only in the hidden summary`);
+    assert.deepEqual(await ids({ q: 'city partners' }, viewer), [resource], `${who}: a word only in the hidden body`);
+    assert.deepEqual(await ids({ q: 'são paulo' }, viewer), [resource], `${who}: the hidden location as text`);
+    assert.deepEqual(await ids({ q: 'safety' }, viewer), [resource], `${who}: a hidden topic as text`);
+    assert.deepEqual(await ids({ location: 'são' }, viewer), [resource], `${who}: the location filter`);
+    assert.deepEqual(await ids({ topic: 'mobility' }, viewer), [resource], `${who}: the topic filter`);
+    assert.deepEqual(await ids({ q: 'urban mobility lead' }, viewer), [opportunity], `${who}: the shown title`);
+    assert.deepEqual(await ids({ q: 'cities for people' }, viewer), [opportunity], `${who}: the shown organisation`);
+    assert.deepEqual(await ids({ q: 'movilidad urbana', lang: 'es' }, viewer), [opportunity], `${who}: the title in the asked language`);
+    assert.deepEqual(await ids({ q: 'movilidad urbana', lang: 'en' }, viewer), [], `${who}: a title the English card does not show`);
+    // The filter runs before the page is cut, so a one-item page is the resource and nothing is left to continue to.
+    const page = await list({ state: 'all', q: 'safe-streets', limit: 1 }, viewer);
+    assert.deepEqual([page.items.map((row) => row.id), page.nextCursor], [[resource], null], `${who}: paging`);
+  }
+  for (const viewer of [null, member]) {
+    assert.deepEqual(await ids({ q: 'safe-streets' }, viewer), [opportunity, resource], 'a Founder searches the whole text');
+    assert.deepEqual(await ids({ location: 'são' }, viewer), [opportunity, resource], 'a Founder filters by location');
+    assert.deepEqual(await ids({ topic: 'mobility' }, viewer), [opportunity, resource], 'a Founder filters by topic');
+  }
+}
+
+test('SQLite search and filters never match what a locked opportunity card hides', async (t) => {
+  const { db, repo, admin, member } = sqliteCatalogRepo(t);
+  for (const { id, ...input } of LOCKED_SEARCH_ITEMS) {
+    const created = await repo.createCatalogItem(input, admin.id);
+    db.prepare('UPDATE catalog_items SET id = ? WHERE id = ?').run(id, created.id);
+  }
+  await assertLockedOpportunitySearch((query, viewer) => repo.listCatalogItems(query, viewer), { id: member.id, permission: 'member' });
+});
+
+test('Supabase search and filters never match what a locked opportunity card hides', async () => {
+  const rows = LOCKED_SEARCH_ITEMS.map((item) => ({
+    id: item.id, kind: item.kind, subtype: item.subtype, status: 'published', visibility: 'public', translations: item.translations,
+    organization: item.organization, location: item.location, topics: item.topics, source_label: item.sourceLabel, source_url: item.sourceUrl,
+    action_mode: item.actionMode, action_url: item.actionUrl, featured: false, version: 1, deadline_at: item.deadlineAt, published_at: '2030-05-01T00:00:00.000Z',
+  }));
+  const { createSupabaseRepository } = await import('../server/supabase.js');
+  const repo = createSupabaseRepository({
+    env: { NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-public-key', SUPABASE_SECRET_KEY: 'test-server-key' },
+    fetchImpl: async (rawUrl, options) => {
+      const url = new URL(rawUrl);
+      if (!url.pathname.endsWith('/catalog_items') || options.method !== 'GET') throw new Error(`unexpected request ${options.method} ${url.pathname}`);
+      // PostgREST applies the location ilike itself; the stand-in does the same so only the repository's own rule is tested.
+      const location = url.searchParams.get('location')?.replace(/^ilike\.\*|\*$/g, '').toLowerCase();
+      const payload = Number(url.searchParams.get('offset') || 0) ? [] : rows.filter((row) => !location || row.location.toLowerCase().includes(location));
+      return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => payload, text: async () => JSON.stringify(payload) };
+    },
+  });
+  await assertLockedOpportunitySearch((query, viewer) => repo.listCatalogItems(query, viewer), { id: '00000000-0000-4000-8000-00000000b001', permission: 'member' });
+});
+
+test('Supabase keeps locked opportunities out of a location scan so they cannot use up its budget or surface in the cursor', async () => {
+  const [opportunity, resource] = LOCKED_SEARCH_ITEMS;
+  const row = (item, id, deadline) => ({
+    id, kind: item.kind, subtype: item.subtype, status: 'published', visibility: 'public', translations: item.translations,
+    organization: item.organization, location: 'Lima, Peru', topics: item.topics, source_label: item.sourceLabel, source_url: item.sourceUrl,
+    action_mode: item.actionMode, action_url: item.actionUrl, featured: false, version: 1, deadline_at: deadline, published_at: '2030-05-01T00:00:00.000Z',
+  });
+  // More location-matching opportunities than the 8 x 25 scan budget, sorted ahead of the one resource that also matches.
+  const rows = Array.from({ length: 210 }, (_, i) => row(opportunity, `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, `2099-01-01T00:00:${String(i % 60).padStart(2, '0')}.${String(i).padStart(3, '0')}Z`))
+    .concat(row(resource, '00000000-0000-4000-8000-00000000c001', '2099-12-31T00:00:00.000Z'));
+  const requests = [];
+  const { createSupabaseRepository } = await import('../server/supabase.js');
+  const repo = createSupabaseRepository({
+    env: { NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-public-key', SUPABASE_SECRET_KEY: 'test-server-key' },
+    fetchImpl: async (rawUrl) => {
+      const url = new URL(rawUrl);
+      requests.push(url);
+      const location = url.searchParams.get('location')?.replace(/^ilike\.\*|\*$/g, '').toLowerCase();
+      const kind = url.searchParams.get('kind') || '';
+      const kindOk = (k) => !kind || (kind.startsWith('eq.') ? k === kind.slice(3) : kind.startsWith('neq.') ? k !== kind.slice(4) : kind.slice(4, -1).split(',').includes(k));
+      const offset = Number(url.searchParams.get('offset') || 0);
+      const payload = rows.filter((r) => kindOk(r.kind) && (!location || r.location.toLowerCase().includes(location))).slice(offset, offset + Number(url.searchParams.get('limit')));
+      return { ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }), json: async () => payload, text: async () => JSON.stringify(payload) };
+    },
+  });
+  const guest = { lockedOpportunities: true };
+  for (const query of [{ location: 'lima' }, { location: 'lima', kind: 'opportunity,resource' }]) {
+    const result = await repo.listCatalogItems({ state: 'all', ...query }, guest);
+    assert.deepEqual([result.items.map((item) => item.id), result.nextCursor], [['00000000-0000-4000-8000-00000000c001'], null], JSON.stringify(query));
+  }
+  requests.length = 0;
+  assert.deepEqual(await repo.listCatalogItems({ state: 'all', location: 'lima', kind: 'opportunity' }, guest), { items: [], nextCursor: null });
+  assert.equal(requests.length, 0, 'an opportunity-only location search by a guest has nothing to ask for');
+  // A Founder still scans the opportunities.
+  const founder = await repo.listCatalogItems({ state: 'all', location: 'lima', kind: 'opportunity', limit: 2 }, null);
+  assert.equal(founder.items.length, 2);
+});

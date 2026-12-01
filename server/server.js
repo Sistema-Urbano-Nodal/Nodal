@@ -962,8 +962,11 @@ function catalogViewer(user) {
   return user ? { id: user.id, permission: user.permission || user.role } : null;
 }
 
-function catalogPublicViewer(user) {
-  return user ? { id: user.id, permission: 'member' } : null;
+/* lockedOpportunities: the viewer gets the locked opportunity card (not a Founder), so the list must not match
+   an opportunity on the fields that card hides (db.js matchesCatalogQuery, supabase.js matchesCatalogList). */
+function catalogPublicViewer(user, { lockedOpportunities = false } = {}) {
+  const viewer = user ? { id: user.id, permission: 'member' } : null;
+  return lockedOpportunities ? { ...viewer, lockedOpportunities: true } : viewer;
 }
 
 function catalogPublicProjection(item, lang, { interestStatus, historical = false, founder = false } = {}) {
@@ -1662,8 +1665,10 @@ export function createApp({
       if (useDb && req.method === 'GET' && pathname === '/api/catalog') {
         const query = catalogQueryFromUrl(url.searchParams);
         if (!throttle(catalogReadLimiter, res, req, sessionUser, 'catalog-read')) return;
-        const result = await repository.listCatalogItems(query, catalogPublicViewer(sessionUser));
-        const founder = sessionUser && result.items.some(item => item.kind === 'opportunity') && await hasFounderAccess(sessionUser.id);
+        /* Founder access decides what the search may match, so it is read before listing, and only when the
+           kinds asked for can include an opportunity. A guest is never a Founder, so a cached public answer is always locked. */
+        const founder = Boolean(sessionUser) && (!query.kind || query.kind.split(',').includes('opportunity')) && await hasFounderAccess(sessionUser.id);
+        const result = await repository.listCatalogItems(query, catalogPublicViewer(sessionUser, { lockedOpportunities: !founder }));
         const payload = {
           items: result.items.map((item) => catalogPublicProjection(item, query.lang, {founder})),
           nextCursor: result.nextCursor,

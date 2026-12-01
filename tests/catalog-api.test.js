@@ -60,7 +60,7 @@ test('GET /api/catalog validates query values and filters localized visible reco
     assert.equal((await fetch(`${base}/api/catalog${suffix}`)).status, 400, suffix);
   }
 
-  const listed = await fetch(`${base}/api/catalog?lang=es&kind=opportunity,resource&subtype=job&topic=Mobility&location=s%C3%A3o&q=espa%C3%B1ol&featured=true&state=all&limit=24`);
+  const listed = await fetch(`${base}/api/catalog?lang=es&kind=opportunity,resource&subtype=job&q=espa%C3%B1ol&featured=true&state=all&limit=24`);
   assert.equal(listed.status, 200);
   assert.equal(listed.headers.get('cache-control'), 'public, max-age=60, stale-while-revalidate=60');
   const etag = listed.headers.get('etag');
@@ -71,7 +71,7 @@ test('GET /api/catalog validates query values and filters localized visible reco
     id: publicItem.id, kind: 'opportunity', subtype: 'job', title: 'Puesto español',
     organization:'NODAL', deadlineAt:OPEN_DEADLINE, featured:true, locked:true, isClosed:false,
   });
-  assert.equal((await fetch(`${base}/api/catalog?lang=es&kind=opportunity,resource&subtype=job&topic=Mobility&location=s%C3%A3o&q=espa%C3%B1ol&featured=true&state=all&limit=24`, { headers: { 'If-None-Match': etag } })).status, 304);
+  assert.equal((await fetch(`${base}/api/catalog?lang=es&kind=opportunity,resource&subtype=job&q=espa%C3%B1ol&featured=true&state=all&limit=24`, { headers: { 'If-None-Match': etag } })).status, 304);
 
   const anonymous = await (await fetch(`${base}/api/catalog?state=all`)).json();
   assert.ok(!anonymous.items.some((item) => item.id === membersItem.id));
@@ -91,6 +91,43 @@ test('GET /api/catalog validates query values and filters localized visible reco
   const memberListed = await fetch(`${base}/api/catalog?state=all`, { headers: { Cookie: cookie } });
   assert.equal(memberListed.headers.get('cache-control'), 'no-store');
   assert.ok((await memberListed.json()).items.some((item) => item.id === membersItem.id));
+});
+
+test('GET /api/catalog searches a locked opportunity only by the title and organisation its card shows', async (t) => {
+  // Matching q, location or topic on the hidden summary, body, location or topics lets anyone test words against them.
+  const { db, repo, base } = await bootCatalogApp(t);
+  const admin = createUser(db, { fullName: 'Catalog Admin', email: 'admin@example.test', passwordHash: 'hash', role: 'admin' });
+  const opportunity = await repo.createCatalogItem(completeItem({ translations: {
+    en: { title: 'English role', summary: 'Quietword summary', body: 'English body', cta: 'Apply' },
+    es: { title: 'Puesto español', summary: 'Resumen', body: 'Cuerpo', cta: 'Aplicar' },
+    pt: { title: 'Vaga portuguesa', summary: 'Resumo', body: 'Corpo', cta: 'Participar' },
+  } }), admin.id);
+  const resource = await repo.createCatalogItem(completeItem({ kind: 'resource', subtype: null, organization: 'Open Library', actionMode: 'none', actionUrl: '', translations: {
+    en: { title: 'Street guide', summary: 'Quietword guide', body: 'Body', cta: 'Read' },
+    es: { title: 'Guía', summary: 'Resumen', body: 'Cuerpo', cta: 'Leer' },
+    pt: { title: 'Guia', summary: 'Resumo', body: 'Corpo', cta: 'Ler' },
+  } }), admin.id);
+  const ids = async (search, cookie) => {
+    const res = await fetch(`${base}/api/catalog?${search}`, cookie ? { headers: { Cookie: cookie } } : {});
+    assert.equal(res.status, 200, search);
+    return { cache: res.headers.get('cache-control'), items: (await res.json()).items };
+  };
+  const guestHidden = await ids('q=quietword');
+  assert.deepEqual(guestHidden.items.map((item) => item.id), [resource.id], 'a guest: a word only in the hidden summary');
+  assert.equal(guestHidden.cache, 'public, max-age=60, stale-while-revalidate=60');
+  assert.deepEqual((await ids('q=english%20role')).items.map((item) => [item.id, item.locked]), [[opportunity.id, true]], 'a guest finds the shown title');
+  assert.deepEqual((await ids('location=s%C3%A3o')).items.map((item) => item.id), [resource.id], 'a guest: the hidden location');
+  assert.deepEqual((await ids('topic=Mobility')).items.map((item) => item.id), [resource.id], 'a guest: the hidden topics');
+
+  const { cookie, user } = await signup(base);
+  assert.deepEqual((await ids('q=quietword', cookie)).items.map((item) => item.id), [resource.id], 'a free member: the hidden summary');
+  db.prepare("INSERT INTO training_terms_2027(user_id,status,activated_at,updated_at) VALUES(?,'active','2027-01-01','2027-01-01')").run(user.id);
+  const founder = await ids('q=quietword', cookie);
+  assert.deepEqual(founder.items.map((item) => item.id).sort(), [opportunity.id, resource.id].sort(), 'a Founder searches the whole text');
+  assert.equal(founder.items.find((item) => item.id === opportunity.id).summary, 'Quietword summary');
+  assert.equal(founder.cache, 'no-store', "a Founder's answer never joins the shared cache");
+  assert.deepEqual((await ids('location=s%C3%A3o', cookie)).items.map((item) => item.id).sort(), [opportunity.id, resource.id].sort());
+  assert.deepEqual((await ids('q=quietword')).items.map((item) => item.id), [resource.id], 'the guest answer is unchanged afterwards');
 });
 
 test('catalog cache headers partition anonymous reads and treat unresolved cookies as private', async (t) => {

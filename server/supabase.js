@@ -524,28 +524,37 @@ function catalogListQuery(query = {}, viewer = null, { offset = 0, batchSize = 2
     out.status = 'eq.published';
     out.visibility = viewer?.id ? 'in.(public,members)' : 'eq.public';
   } else if (query.status) out.status = `eq.${String(query.status).trim()}`;
-  if (query.kind) {
-    const kinds = String(query.kind).split(',').map((kind) => kind.trim()).filter(Boolean);
-    if (kinds.length === 1) out.kind = `eq.${kinds[0]}`;
-    else if (kinds.length > 1) out.kind = `in.(${kinds.join(',')})`;
-  }
+  /* A locked opportunity never matches a location filter (matchesCatalogList). Leaving it in the PostgREST read would
+     spend the scan budget on rows that are dropped and could put its sort tuple in nextCursor, so it is not asked for. */
+  const lockedLocation = Boolean(viewer?.lockedOpportunities && query.location);
+  const asked = String(query.kind || '').split(',').map((kind) => kind.trim()).filter(Boolean);
+  const kinds = asked.filter((kind) => !(lockedLocation && kind === 'opportunity'));
+  if (kinds.length === 1) out.kind = `eq.${kinds[0]}`;
+  else if (kinds.length > 1) out.kind = `in.(${kinds.join(',')})`;
+  else if (lockedLocation && asked.length) return { query: out, limit, empty: true };
+  else if (lockedLocation) out.kind = 'neq.opportunity';
   if (query.subtype) out.subtype = `eq.${String(query.subtype).trim()}`;
   if (query.location) out.location = `ilike.*${String(query.location).trim()}*`;
   if (query.featured !== undefined) out.featured = `eq.${String(query.featured) === 'true'}`;
   return { query: out, limit };
 }
 
-function matchesCatalogList(item, query, cursor) {
-  if (query.topic && !item.topics.some((topic) => topic.toLowerCase() === String(query.topic).trim().toLowerCase())) return false;
+function matchesCatalogList(item, query, cursor, viewer = null) {
+  /* A guest or free member sees a locked opportunity as its title and organisation only: matching on the
+     summary, body, location or topics it hides would tell them, word by word, what those say. catalogListQuery
+     already keeps locked opportunities out of a location read; the check here is a backstop. */
+  const locked = Boolean(viewer?.lockedOpportunities) && item.kind === 'opportunity';
+  if (query.location && locked) return false;
+  if (query.topic && (locked || !item.topics.some((topic) => topic.toLowerCase() === String(query.topic).trim().toLowerCase()))) return false;
   if (query.state !== 'all' && isCatalogItemClosed(item)) return false;
   if (query.q) {
     const term = String(query.q).trim().toLowerCase();
-    const text = [
+    const text = (locked ? [item.translations[query.lang || 'en']?.title, item.organization] : [
       ...Object.values(item.translations).flatMap((translation) => [translation.title, translation.summary, translation.body]),
       item.organization,
       item.location,
       ...item.topics,
-    ].join(' ').toLowerCase();
+    ]).join(' ').toLowerCase();
     if (term && !text.includes(term)) return false;
   }
   return !cursor || compareCatalogTuples(catalogSortTuple(item), cursor) > 0;
@@ -1418,7 +1427,8 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
       const batchSize = 25;
       const cursor = query.cursor ? decodeCatalogCursor(query.cursor) : null;
       const openAt = query.state !== 'all' ? new Date() : null;
-      const { limit } = catalogListQuery(query, viewer, { batchSize });
+      const { limit, empty } = catalogListQuery(query, viewer, { batchSize });
+      if (empty) return { items: [], nextCursor: null };
       let offset = 0;
       let rows;
       let batches = 0;
@@ -1432,7 +1442,7 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
           const tuple = catalogSortTuple(item);
           if (cursor && compareCatalogTuples(tuple, cursor) <= 0) continue;
           lastRead = tuple;
-          if (!matchesCatalogList(item, query, null)) continue;
+          if (!matchesCatalogList(item, query, null, viewer)) continue;
           items.push(item);
           if (items.length >= limit + 1) break;
         }
