@@ -671,17 +671,17 @@ test('an app given its own billing settings ignores the deployment\'s, so a Verc
   const base = await bootApp(t, createApp({ db, pilotMode: true, billingEnv: { MERCADOPAGO_CHECKOUT_ENABLED: 'true' }, now: offerClock }));
   const member = createUser(db, { fullName: 'Pilot Member', email: 'pilot@example.test', passwordHash: 'unused' });
   const cookie = createSession(db, member.id).cookie.split(';')[0];
-  assert.equal((await fetch(`${base}/payments.html`, { redirect: 'manual', headers: { Cookie: cookie } })).headers.get('location'), '/courses.html');
+  assert.equal((await fetch(`${base}/payments.html`, { redirect: 'manual', headers: { Cookie: cookie } })).status, 200);
   assert.equal((await (await fetch(`${base}/api/billing/config`)).json()).checkout, false);
 });
 
-test('the payments page opens during the course pilot once the membership is open, and still leads to the courses before', async (t) => {
+test('the payments page remains available during the pilot before and after checkout opens', async (t) => {
   const billingEnv = { MERCADOPAGO_CHECKOUT_ENABLED: 'true' };
   const { db, base } = await bootDbHandle(t, { pilotMode: true, billingEnv, now: offerClock });
   const member = createUser(db, { fullName: 'Supporter To Be', email: 'supporter@example.test', passwordHash: 'unused' });
   const cookie = createSession(db, member.id).cookie.split(';')[0];
   const page = () => fetch(`${base}/payments.html`, { redirect: 'manual', headers: { Cookie: cookie } });
-  assert.equal((await page()).headers.get('location'), '/courses.html');
+  assert.equal((await page()).status, 200);
   Object.assign(billingEnv, { MERCADOPAGO_LINK_ANNUAL: ONCE, ...FOUNDER_SALE_SETTINGS });
   assert.equal((await page()).status, 200);
 });
@@ -697,7 +697,7 @@ test('the landing membership card carries its billing state hook, its button to 
   assert.equal(res.status, 200);
   const html = await res.text();
   assert.match(html, /<p class="plan-note" data-billing-state hidden><\/p>/);
-  assert.match(html, /<a class="btn btn-primary" href="fundadores\.html" data-billing-cta hidden data-i18n="mem\.fund\.join">Join Nodal Fundadores<\/a>/);
+  assert.match(html, /<a class="btn btn-primary" href="fundadores\.html" data-billing-cta data-i18n="mem\.fund\.details">View membership details<\/a>/);
   assert.doesNotMatch(html, /data-billing-price/);
   assert.doesNotMatch(html, /US\$\d+|S\/\s?\d/);
 });

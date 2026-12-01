@@ -420,9 +420,10 @@ function paymentLink(value, key) {
   if (!raw) return null;
   try {
     const url = new URL(raw);
-    if (url.protocol === 'https:' && !url.username && !url.password && PAYMENT_LINK_HOST.test(url.hostname)) return url.href;
+    if (url.protocol === 'https:' && !url.username && !url.password && !url.port
+        && PAYMENT_LINK_HOST.test(url.hostname) && /[^/]/.test(url.pathname)) return url;
   } catch { /* reported below */ }
-  return rejectSetting(key, raw, 'is not an https Mercado Pago Peru link; its payment option stays hidden');
+  return rejectSetting(key, raw, 'is not a Mercado Pago Peru checkout link; its payment option stays hidden');
 }
 function contactEmail(value, key) {
   const raw = String(value ?? '').trim();
@@ -440,9 +441,24 @@ function complaintsUrl(value, key) {
 }
 // The options whose link is set, with the link: [{id, url}]. Only an acceptance hands a link out.
 export function paymentOptions(env = process.env) {
-  return PAYMENT_OPTIONS.flatMap(([id, key]) => {
+  const links = PAYMENT_OPTIONS.flatMap(([id, key]) => {
     const url = paymentLink(env[key], key);
-    return url ? [{ id, url }] : [];
+    return url ? [{ id, key, url }] : [];
+  });
+  // A single destination cannot represent both the S/499 payment and the S/550 plan.
+  if (links.length === 2 && links[0].url.href.split('#')[0] === links[1].url.href.split('#')[0]) {
+    rejectSetting('MERCADOPAGO_LINK_ANNUAL and MERCADOPAGO_LINK_INSTALLMENTS', links[0].url.href, 'share a checkout destination; both payment options stay hidden');
+    return [];
+  }
+  return links.flatMap(({ id, key, url }) => {
+    if (/^\/subscriptions\/checkout\/?$/i.test(url.pathname)) {
+      const plans = url.searchParams.getAll('preapproval_plan_id');
+      if (id !== 'installments' || plans.length !== 1 || !plans[0].trim()) {
+        rejectSetting(key, url.href, 'does not identify a subscription plan for the installment option; its payment option stays hidden');
+        return [];
+      }
+    }
+    return [{ id, url: url.href }];
   });
 }
 /* The contact for questions, non-renewal and refunds, and the Libro de Reclamaciones. The terms promise both; the
@@ -457,9 +473,10 @@ function membershipContact(env) {
 // Retain the merchant links while sales are paused. Reading the offer and accepting it share this gate.
 function membershipState(env, at) {
   const contact = membershipContact(env);
+  if (at >= OFFER_ENDS_AT) return { state: 'ended', contact, options: [] };
   if (env.MERCADOPAGO_CHECKOUT_ENABLED !== 'true') return { state: 'paused', contact, options: [] };
   const options = paymentOptions(env);
-  const state = at >= OFFER_ENDS_AT ? 'ended' : at >= OFFER_STARTS_AT && options.length && contact ? 'open' : 'soon';
+  const state = at >= OFFER_STARTS_AT && options.length && contact ? 'open' : 'soon';
   return { state, contact, options: state === 'open' ? options : [] };
 }
 
@@ -1561,8 +1578,6 @@ export function createApp({
           send(res, 403, { error: 'administrator access required' });
           return;
         }
-        // During a manual pause members can read the Soon message on the payments page.
-        if(pilotMode && canonical==='/payments.html' && membershipState(billingEnv, now()).state === 'soon') { redirect(res,'/courses.html');return; }
         if (useDb && canonical === '/login.html' && sessionUser) {
           /* A confirmation link opens sign-in with the new account's tokens in its fragment, and a Location without one
              keeps it (RFC 9110 §10.2.2): an explicit empty fragment leaves them out of the next page's address. */

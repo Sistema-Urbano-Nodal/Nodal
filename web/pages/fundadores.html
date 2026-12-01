@@ -15,12 +15,12 @@
   <script src="locale.js?v=20261009a"></script>
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="fonts.css?v=20260911b">
-  <link rel="stylesheet" href="styles.css?v=20261130a">
-  <link rel="stylesheet" href="fundadores.css?v=20261029a">
+  <link rel="stylesheet" href="styles.css?v=20261130b">
+  <link rel="stylesheet" href="fundadores.css?v=20261130b">
   <link rel="stylesheet" href="public-pages.css?v=20261128public">
   <script defer src="nav.js?v=20261116a"></script>
-  <script defer src="i18n.js?v=20261130a"></script>
-  <script defer src="fundadores.js?v=20261130a"></script>
+  <script defer src="i18n.js?v=20261130b"></script>
+  <script defer src="fundadores.js?v=20261130b"></script>
   <script defer src="overview-return.js?v=20261123h"></script>
   <script defer src="visit.js?v=20261114b"></script>
 </head>
@@ -85,18 +85,18 @@
         </div>
       </section>
 
-      <section class="fund-band fund-price" id="es-precio" aria-labelledby="es-precio-titulo">
+      <section class="fund-band fund-price" data-fund-prices hidden id="es-precio" aria-labelledby="es-precio-titulo">
         <div class="wrap">
-          <h2 class="fund-title" id="es-precio-titulo">Todo un año, desde el equivalente a S/41.58 al mes</h2>
-          <p class="fund-price-intro" id="es-modalidades">La <strong>Membresía Fundador 2027 es anual</strong> y puedes pagarla en una o dos partes:</p>
+          <h2 class="fund-title" id="es-precio-titulo"><span data-fund-full>Todo un año, desde el equivalente a S/41.58 al mes</span><span data-fund-partial hidden>Precio anual</span></h2>
+          <p class="fund-price-intro" id="es-modalidades"><span data-fund-full>La <strong>Membresía Fundador 2027 es anual</strong> y puedes pagarla en una o dos partes:</span><span data-fund-partial hidden>Modalidad de pago disponible</span></p>
           <table class="fund-table" role="table" aria-labelledby="es-modalidades">
             <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Modalidad</th><th scope="col" role="columnheader">¿Cómo pagas?</th><th scope="col" role="columnheader">Equivalente mensual*</th></tr></thead>
             <tbody role="rowgroup">
-              <tr role="row"><th scope="row" role="rowheader"><span class="fund-option">Pago único:</span> <span class="fund-amount">S/499</span></th><td role="cell" data-label="¿Cómo pagas?">Un solo pago al inscribirte.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensual*">S/41.58 al mes</td></tr>
-              <tr role="row"><th scope="row" role="rowheader"><span class="fund-option">Pago dividido:</span> <span class="fund-amount">S/550</span> <span class="fund-total">en total</span></th><td role="cell" data-label="¿Cómo pagas?">S/275 al inscribirte y S/275 automáticamente dos meses calendario después de la aprobación del primer pago.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensual*">S/45.83 al mes</td></tr>
+              <tr role="row" data-fund-option="once"><th scope="row" role="rowheader"><span class="fund-option">Pago único:</span> <span class="fund-amount">S/499</span></th><td role="cell" data-label="¿Cómo pagas?">Un solo pago al inscribirte.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensual*">S/41.58 al mes</td></tr>
+              <tr role="row" data-fund-option="installments"><th scope="row" role="rowheader"><span class="fund-option">Pago dividido:</span> <span class="fund-amount">S/550</span> <span class="fund-total">en total</span></th><td role="cell" data-label="¿Cómo pagas?">S/275 al inscribirte y S/275 automáticamente dos meses calendario después de la aprobación del primer pago.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensual*">S/45.83 al mes</td></tr>
             </tbody>
           </table>
-          <p class="fund-same">Los mismos beneficios en ambas opciones. Todos los precios incluyen IGV.</p>
+          <p class="fund-same"><span data-fund-full>Los mismos beneficios en ambas opciones. Todos los precios incluyen IGV.</span><span data-fund-partial hidden>Precio con IGV incluido.</span></p>
           <p class="fund-note">El equivalente mensual resulta de dividir el precio total entre los 12 meses de membresía y está redondeado a dos decimales. Es una referencia del costo: no se realizan cobros mensuales.</p>
         </div>
       </section>
@@ -115,8 +115,10 @@
         <div class="wrap">
           <h2 id="es-unete">Trae tus ideas, tu experiencia y tus ganas de colaborar. Construyamos juntos nuevas posibilidades para nuestras ciudades.</h2>
           <div class="fund-action">
-            <a class="btn btn-primary btn-lg" href="payments.html" data-fund-join hidden>Quiero ser parte de Nodal</a>
+            <a class="btn btn-primary btn-lg" href="payments.html" data-fund-join hidden>Continuar a la inscripción</a>
             <p class="fund-state" data-fund-state="es" hidden></p>
+            <button type="button" class="btn btn-primary btn-lg" data-fund-retry hidden>Reintentar</button>
+            <a class="link-arrow" data-fund-contact href="#contact">Contactar al equipo de NODAL</a>
           </div>
         </div>
       </section>
@@ -181,18 +183,18 @@
         </div>
       </section>
 
-      <section class="fund-band fund-price" id="en-precio" aria-labelledby="en-precio-titulo">
+      <section class="fund-band fund-price" data-fund-prices hidden id="en-precio" aria-labelledby="en-precio-titulo">
         <div class="wrap">
-          <h2 class="fund-title" id="en-precio-titulo">A whole year, from the equivalent of S/41.58 a month</h2>
-          <p class="fund-price-intro" id="en-modalidades">The <strong>Founder Membership 2027 is annual</strong>, and you can pay for it in one or two parts:</p>
+          <h2 class="fund-title" id="en-precio-titulo"><span data-fund-full>A whole year, from the equivalent of S/41.58 a month</span><span data-fund-partial hidden>Annual membership price</span></h2>
+          <p class="fund-price-intro" id="en-modalidades"><span data-fund-full>The <strong>Founder Membership 2027 is annual</strong>, and you can pay for it in one or two parts:</span><span data-fund-partial hidden>Available payment method</span></p>
           <table class="fund-table" role="table" aria-labelledby="en-modalidades">
             <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Option</th><th scope="col" role="columnheader">How do you pay?</th><th scope="col" role="columnheader">Monthly equivalent*</th></tr></thead>
             <tbody role="rowgroup">
-              <tr role="row"><th scope="row" role="rowheader"><span class="fund-option">Single payment:</span> <span class="fund-amount">S/499</span></th><td role="cell" data-label="How do you pay?">One payment when you sign up.</td><td role="cell" class="fund-monthly" data-label="Monthly equivalent*">S/41.58 a month</td></tr>
-              <tr role="row"><th scope="row" role="rowheader"><span class="fund-option">Split payment:</span> <span class="fund-amount">S/550</span> <span class="fund-total">in total</span></th><td role="cell" data-label="How do you pay?">S/275 when you sign up and S/275 automatically two calendar months after your first payment is approved.</td><td role="cell" class="fund-monthly" data-label="Monthly equivalent*">S/45.83 a month</td></tr>
+              <tr role="row" data-fund-option="once"><th scope="row" role="rowheader"><span class="fund-option">Single payment:</span> <span class="fund-amount">S/499</span></th><td role="cell" data-label="How do you pay?">One payment when you sign up.</td><td role="cell" class="fund-monthly" data-label="Monthly equivalent*">S/41.58 a month</td></tr>
+              <tr role="row" data-fund-option="installments"><th scope="row" role="rowheader"><span class="fund-option">Split payment:</span> <span class="fund-amount">S/550</span> <span class="fund-total">in total</span></th><td role="cell" data-label="How do you pay?">S/275 when you sign up and S/275 automatically two calendar months after your first payment is approved.</td><td role="cell" class="fund-monthly" data-label="Monthly equivalent*">S/45.83 a month</td></tr>
             </tbody>
           </table>
-          <p class="fund-same">The same benefits with either option. All prices include IGV.</p>
+          <p class="fund-same"><span data-fund-full>The same benefits with either option. All prices include IGV.</span><span data-fund-partial hidden>Price includes IGV.</span></p>
           <p class="fund-note">The monthly equivalent is the total price divided by the 12 months of membership, rounded to two decimal places. It is a reference for the cost: no monthly charges are made.</p>
         </div>
       </section>
@@ -211,8 +213,10 @@
         <div class="wrap">
           <h2 id="en-unete">Bring your ideas, your experience and your eagerness to collaborate. Let's build new possibilities for our cities together.</h2>
           <div class="fund-action">
-            <a class="btn btn-primary btn-lg" href="payments.html" data-fund-join hidden>I want to be part of Nodal</a>
+            <a class="btn btn-primary btn-lg" href="payments.html" data-fund-join hidden>Continue to sign-up</a>
             <p class="fund-state" data-fund-state="en" hidden></p>
+            <button type="button" class="btn btn-primary btn-lg" data-fund-retry hidden>Try again</button>
+            <a class="link-arrow" data-fund-contact href="#contact">Contact the NODAL team</a>
           </div>
         </div>
       </section>
@@ -277,18 +281,18 @@
         </div>
       </section>
 
-      <section class="fund-band fund-price" id="pt-precio" aria-labelledby="pt-precio-titulo">
+      <section class="fund-band fund-price" data-fund-prices hidden id="pt-precio" aria-labelledby="pt-precio-titulo">
         <div class="wrap">
-          <h2 class="fund-title" id="pt-precio-titulo">Um ano inteiro, a partir do equivalente a S/41.58 por mês</h2>
-          <p class="fund-price-intro" id="pt-modalidades">A <strong>Membresia Fundador 2027 é anual</strong> e você pode pagá-la em uma ou duas partes:</p>
+          <h2 class="fund-title" id="pt-precio-titulo"><span data-fund-full>Um ano inteiro, a partir do equivalente a S/41.58 por mês</span><span data-fund-partial hidden>Preço anual da membresia</span></h2>
+          <p class="fund-price-intro" id="pt-modalidades"><span data-fund-full>A <strong>Membresia Fundador 2027 é anual</strong> e você pode pagá-la em uma ou duas partes:</span><span data-fund-partial hidden>Forma de pagamento disponível</span></p>
           <table class="fund-table" role="table" aria-labelledby="pt-modalidades">
             <thead role="rowgroup"><tr role="row"><th scope="col" role="columnheader">Modalidade</th><th scope="col" role="columnheader">Como você paga?</th><th scope="col" role="columnheader">Equivalente mensal*</th></tr></thead>
             <tbody role="rowgroup">
-              <tr role="row"><th scope="row" role="rowheader"><span class="fund-option">Pagamento único:</span> <span class="fund-amount">S/499</span></th><td role="cell" data-label="Como você paga?">Um só pagamento ao se inscrever.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensal*">S/41.58 por mês</td></tr>
-              <tr role="row"><th scope="row" role="rowheader"><span class="fund-option">Pagamento dividido:</span> <span class="fund-amount">S/550</span> <span class="fund-total">no total</span></th><td role="cell" data-label="Como você paga?">S/275 ao se inscrever e S/275 automaticamente dois meses-calendário após a aprovação do primeiro pagamento.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensal*">S/45.83 por mês</td></tr>
+              <tr role="row" data-fund-option="once"><th scope="row" role="rowheader"><span class="fund-option">Pagamento único:</span> <span class="fund-amount">S/499</span></th><td role="cell" data-label="Como você paga?">Um só pagamento ao se inscrever.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensal*">S/41.58 por mês</td></tr>
+              <tr role="row" data-fund-option="installments"><th scope="row" role="rowheader"><span class="fund-option">Pagamento dividido:</span> <span class="fund-amount">S/550</span> <span class="fund-total">no total</span></th><td role="cell" data-label="Como você paga?">S/275 ao se inscrever e S/275 automaticamente dois meses-calendário após a aprovação do primeiro pagamento.</td><td role="cell" class="fund-monthly" data-label="Equivalente mensal*">S/45.83 por mês</td></tr>
             </tbody>
           </table>
-          <p class="fund-same">Os mesmos benefícios nas duas opções. Todos os preços incluem IGV.</p>
+          <p class="fund-same"><span data-fund-full>Os mesmos benefícios nas duas opções. Todos os preços incluem IGV.</span><span data-fund-partial hidden>Preço com IGV incluído.</span></p>
           <p class="fund-note">O equivalente mensal resulta da divisão do preço total pelos 12 meses de membresia e é arredondado para duas casas decimais. É uma referência do custo: não são feitas cobranças mensais.</p>
         </div>
       </section>
@@ -307,8 +311,10 @@
         <div class="wrap">
           <h2 id="pt-unete">Traga as suas ideias, a sua experiência e a sua vontade de colaborar. Vamos construir juntos novas possibilidades para as nossas cidades.</h2>
           <div class="fund-action">
-            <a class="btn btn-primary btn-lg" href="payments.html" data-fund-join hidden>Quero fazer parte da Nodal</a>
+            <a class="btn btn-primary btn-lg" href="payments.html" data-fund-join hidden>Continuar para a inscrição</a>
             <p class="fund-state" data-fund-state="pt" hidden></p>
+            <button type="button" class="btn btn-primary btn-lg" data-fund-retry hidden>Tentar novamente</button>
+            <a class="link-arrow" data-fund-contact href="#contact">Falar com a equipe da NODAL</a>
           </div>
         </div>
       </section>

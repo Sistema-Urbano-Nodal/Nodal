@@ -116,9 +116,9 @@ test('P1 and P2/P3: the payments routine follows up deleted accounts and remedie
   // P2: from 1 January 2027 the payments page answers 410, so the remedy is a written acceptance from the contact email.
   assert.match(doc, /From 1 January 2027[^\n]*in writing[^\n]*`FUNDADORES-2027-v1`/);
   assert.match(doc, /dated after the payment[^\n]*expected/);
-  // P3: one link alone closes the join page, so removing a link is not a quiet change.
-  assert.doesNotMatch(doc, /Removing a link only hides its option/);
-  assert.match(doc, /`\/fundadores\.html`[^\n]*both/);
+  // Staff can retire a single method without taking the remaining one off sale.
+  assert.match(doc, /offer each available method independently/);
+  assert.match(doc, /deactivate its payment link or close its plan to new subscribers/);
 });
 
 test('P4: the console’s Membership link and the profile’s See membership link stay visible in the course pilot', () => {

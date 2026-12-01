@@ -124,6 +124,7 @@ jobs:
           PAYMENTS_MODE: preview
           EMAIL_SMTP_URL: smtps://ci:ci@smtp.nodal-ci.invalid:465
           EMAIL_FROM: FIIU CI <fiiu@nodal-ci.invalid>
+          MERCADOPAGO_CHECKOUT_ENABLED: 'true'
           MERCADOPAGO_LINK_ANNUAL: https://mpago.la/nodal-ci
           MERCADOPAGO_LINK_INSTALLMENTS: https://www.mercadopago.com.pe/subscriptions/checkout?preapproval_plan_id=nodal-ci
           MEMBERSHIP_CONTACT_EMAIL: membresias@nodal-ci.invalid

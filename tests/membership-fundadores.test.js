@@ -138,6 +138,45 @@ test('billing config says "ended" from endsAt on, whatever is configured, and of
   assert.deepEqual(publicBillingConfig({ ...ENABLED, MERCADOPAGO_LINK_ANNUAL: ONCE }, ENDS), closed('ended'), 'a link without a contact');
 });
 
+test('only distinct checkout destinations for the advertised payment terms can receive an acceptance', async (t) => {
+  const billingEnv = { ...OPEN };
+  const { db, base, member } = await boot(t, { billingEnv });
+  const { cookie } = member();
+  for (const [once, installments] of [
+    [ONCE, ONCE + '#details'],
+    [TWICE, TWICE],
+    ['https://mpago.la/', 'https://www.mercadopago.com.pe/'],
+    ['https://mpago.la:8443/plan', 'https://www.mercadopago.com.pe/subscriptions/checkout?preapproval_plan_id='],
+    [TWICE, 'https://www.mercadopago.com.pe/subscriptions/checkout?preapproval_plan_id=a&preapproval_plan_id=b'],
+  ]) {
+    billingEnv.MERCADOPAGO_LINK_ANNUAL = once;
+    billingEnv.MERCADOPAGO_LINK_INSTALLMENTS = installments;
+    assert.deepEqual(await (await fetch(base + '/api/billing/config')).json(), closed('soon', CONTACT_VIEW));
+    for (const option of ['once', 'installments']) {
+      const denied = await accept(base, cookie, valid(option));
+      assert.equal(denied.status, 503);
+      assert.deepEqual(await denied.json(), { code: 'membership_unavailable' });
+    }
+  }
+  assert.deepEqual(rows(db), []);
+  billingEnv.MERCADOPAGO_LINK_ANNUAL = ONCE;
+  assert.deepEqual(publicBillingConfig(billingEnv, BEFORE).options, [OPTION_ONCE], 'an invalid plan leaves the genuine one-time payment available');
+});
+
+test('expiration closes the offer permanently even with checkout paused', async (t) => {
+  const billingEnv = { ...OPEN, MERCADOPAGO_CHECKOUT_ENABLED: 'false' };
+  let at = ENDS - 1;
+  const { db, base, member } = await boot(t, { billingEnv, now: () => at });
+  const { cookie } = member();
+  assert.equal(publicBillingConfig(billingEnv, at).paused, true);
+  at = ENDS;
+  assert.deepEqual(await (await fetch(base + '/api/billing/config')).json(), closed('ended', CONTACT_VIEW));
+  const answer = await accept(base, cookie, valid());
+  assert.equal(answer.status, 410);
+  assert.deepEqual(await answer.json(), { code: 'offer_ended' });
+  assert.deepEqual(rows(db), []);
+});
+
 test('a contact email that is not a plain address keeps the membership closed, a complaints link that is not https is left out, and each is logged once', (t) => {
   const warnings = [];
   const original = console.warn;
@@ -365,19 +404,19 @@ test('the acceptances CSV marks the rows whose account was deleted', async (t) =
   assert.deepEqual(lines.map((line) => [line.split(',')[3], line.split(',').at(-1)]), [['"beatriz@example.test"', '""'], ['"ana@example.test"', '"yes"']]);
 });
 
-test('the course pilot keeps the payments page closed only while the membership is "soon"', async (t) => {
+test('a signed-in member can read the payments page at every offer state during the course pilot', async (t) => {
   const billingEnv = { ...ENABLED };
   let at = BEFORE;
   const { base, member } = await boot(t, { billingEnv, now: () => at, pilotMode: true });
   const { cookie } = member();
   const page = () => fetch(`${base}/payments.html`, { redirect: 'manual', headers: { Cookie: cookie } });
-  assert.equal((await page()).headers.get('location'), '/courses.html', 'nothing configured');
+  assert.equal((await page()).status, 200, 'nothing configured');
   Object.assign(billingEnv, { ...ENABLED, MERCADOPAGO_LINK_ANNUAL: ONCE, MERCADOPAGO_LINK_INSTALLMENTS: TWICE });
-  assert.equal((await page()).headers.get('location'), '/courses.html', 'links without a contact');
+  assert.equal((await page()).status, 200, 'links without a contact');
   Object.assign(billingEnv, ENABLED_WITH_CONTACT);
   assert.equal((await page()).status, 200, 'open');
   at = STARTS - 1;
-  assert.equal((await page()).headers.get('location'), '/courses.html', 'everything set, before the terms take effect');
+  assert.equal((await page()).status, 200, 'everything set, before the terms take effect');
   at = ENDS;
   assert.equal((await page()).status, 200, 'ended: the page says the offer closed');
   for (const key of Object.keys(billingEnv)) delete billingEnv[key];

@@ -27,7 +27,6 @@ async function boot(t){
     const user=createUser(db,{fullName:`CSP ${role}`,email:`csp-${role}@example.test`,passwordHash:'unusable',role});
     cookies[role]=createSession(db,user.id).cookie.split(';')[0];
   }
-  // Outside the course pilot so payments.html is served rather than redirected.
   const server=createApp({db,pilotMode:false});
   t.after(async()=>{await new Promise(resolve=>server.close(resolve));db.close();});
   server.listen(0,'127.0.0.1');await once(server,'listening');

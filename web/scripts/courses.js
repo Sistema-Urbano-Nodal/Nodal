@@ -23,14 +23,23 @@ function courseTopics(c){
 }
 /* Only an open Founder offer links to checkout. Read the billing configuration once for this note. */
 let membershipRead=null;
-const membershipState=()=>membershipRead??=fetch('/api/billing/config',{headers:{Accept:'application/json'}}).then(res=>res.ok?res.json():null).then(data=>data?.checkout===true?'open':data?.state==='ended'?'ended':'soon').catch(()=>'soon');
+const membershipState=()=>membershipRead??=fetch('/api/billing/config',{headers:{Accept:'application/json'}}).then(res=>res.ok?res.json():null).then(config=>{
+  if(config?.state==='ended')return 'ended';
+  const methods=Array.isArray(config?.options)&&config.options.some(option=>['once','installments'].includes(option?.id));
+  return config?.state==='open'&&config.checkout===true&&!config.paused&&methods?'open':'unavailable';
+}).catch(()=>'unavailable');
 function supportersNote(){
   const note=tr('span','supportersNote');
   membershipState().then(state=>{
-    if(state==='soon')return;
-    note.dataset.pilotText=state==='open'?'supportersNoteOpen':'supportersNoteEnded';note.textContent=t(note.dataset.pilotText);
-    if(state!=='open')return;
-    const join=tr('a','becomeSupporter','pilot-button');join.href='payments.html';join.dataset.supporterLink='';note.after(join);
+    if(state!=='unavailable'){
+      note.dataset.pilotText=state==='open'?'supportersNoteOpen':'supportersNoteEnded';
+      note.textContent=t(note.dataset.pilotText);
+    }
+    const open=state==='open';
+    const link=tr('a',open?'becomeSupporter':'founderDetails','pilot-button');
+    link.href=open?'payments.html':'fundadores.html';
+    if(open)link.dataset.supporterLink='';
+    note.after(link);
   });
   return [tr('strong','supportersOnly'),note];
 }

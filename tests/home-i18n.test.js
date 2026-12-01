@@ -174,7 +174,6 @@ const HOME_KEYS=[
   "mem.p6",
   "mem.proCta",
   "mem.proName",
-  "mem.proPrice",
   "mem.title",
   "nav.join",
   "nav.knowledge",
@@ -246,12 +245,12 @@ const HOME_KEYS=[
 ];
 const SNAPSHOTS={
   "home": {
-    "es": "2ed7e268b1b55d39bb0c7d3cb073eb957c0aaaba54618b51405650de6f1b8cad",
-    "pt": "c69551bb9dc58cfabcf7c255ec065803bc7978aab1bbeab3f3f5548ae5a7284d"
+    "es": "f14ac1130976c851768ef3d97292867452a09f4d9daf27085a97b0c0f06f38c8",
+    "pt": "be2d819f5a51f3d754f16e5f86fd4115a80f15fdc3ed383848133589a01203b2"
   },
   "nonhome": {
-    "es": "3cdcf9a83f95e187909c7e45b70562dc9bad75e4b6697280312f17491f69b2d7",
-    "pt": "5a9bc3303e088c81e6133d8d73974cda30995b8caf05381f1301f86d5fbc55a4"
+    "es": "9818547caae70835d434abb9023e2d7fccd35bf0f15af883b5e02224a00c5919",
+    "pt": "5ae5f0017075ad03136367b73f2b1ce69f7db84f05ed07a667fb12faace6e53f"
   }
 };
 

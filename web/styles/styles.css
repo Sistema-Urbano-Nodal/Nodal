@@ -967,7 +967,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
   margin-top: 18px; padding-top: 16px; border-top: 1px solid #424941;
   font-size: clamp(18px, 2vw, 24px); font-weight: 600; line-height: 1.4; color: var(--green-pastel);
 }
-.pay-retry { margin-top: 16px; }
+.pay-retry { margin: 16px 8px 0 0; }
+.pay-summary .btn, .plan > .btn { max-width: 100%; white-space: normal; line-height: 1.3; text-align: center; }
 /* the messages focus moves to when the box changes under the member */
 .pay-closed:focus-visible, .pay-status:focus-visible { outline: 2px solid var(--green-pastel); outline-offset: 4px; border-radius: 4px; }
 .pay-purchase { margin-top: 22px; display: grid; gap: 20px; }

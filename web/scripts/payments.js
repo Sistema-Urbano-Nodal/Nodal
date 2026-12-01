@@ -6,14 +6,19 @@
 (() => {
   'use strict';
   const I18N = window.nodalI18n;
-  const t = (key, vars) => (I18N ? I18N.t(key, vars) : key);
+  const english = window.NODAL_I18N_DASH?.en;
+  const t = (key, vars) => {
+    const localized = I18N?.t(key, vars);
+    if (localized && localized !== key) return localized;
+    return (english?.[key] || '').replace(/\{(\w+)\}/g, (_, name) => vars?.[name] ?? '');
+  };
 
   // The terms version this page's text describes. An answer on another version is not sold from it: the member reloads.
   const TERMS = 'FUNDADORES-2027-v1';
   const OPTIONS = ['once', 'installments'];
   const AUTHORIZATION = { once: 'y.fund.authOnce', installments: 'y.fund.authTwice' };
   // What the box says when there is nothing to buy. Until the offer is read it says only that it is loading.
-  const CLOSED = { loading: 'y.fund.loading', failed: 'y.fund.loadError', soon: 'y.fund.soon', ended: 'y.fund.ended', outdated: 'y.fund.outdated' };
+  const CLOSED = { loading: 'y.fund.loading', failed: 'y.fund.loadError', disabled: 'y.fund.offline', ended: 'y.fund.ended', outdated: 'y.fund.outdated' };
   const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/;
   const text = (value) => (typeof value === 'string' ? value.trim() : '');
   // An amount is printed with no-break spaces, so a line never ends between the currency sign and its number.
@@ -23,7 +28,16 @@
     try { const url = new URL(String(value)); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; } catch { return null; }
   };
 
+  function checkoutUrl(value) {
+    const href = httpsUrl(value);
+    if (!href) return null;
+    const url = new URL(href);
+    const host = /^(?:[a-z0-9-]+\.)*mercadopago\.com\.pe$|^mpago\.l[ai]$/;
+    return host.test(url.hostname) && !url.port && /[^/]/.test(url.pathname) ? href : null;
+  }
+
   const IDS = {
+    tax: 'payTax', bothBenefits: 'payBothBenefits', splitNote: 'paySplitNote', help: 'payHelp', reload: 'payReload',
     form: 'fundForm', choose: 'modalidad', closed: 'payClosed', purchase: 'payPurchase', review: 'payReview', returned: 'payReturned',
     choiceOnce: 'payChoiceOnce', choiceInstallments: 'payChoiceInstallments', radioOnce: 'payOptionOnce', radioInstallments: 'payOptionInstallments',
     onceAmount: 'payOnceAmount', installmentsTotal: 'payInstallmentsTotal', installmentsText: 'payInstallmentsText',
@@ -32,8 +46,14 @@
     seller: 'paySellerName', ruc: 'paySellerRuc', address: 'paySellerAddress', contact: 'payContactEmail', contactPending: 'payContactPending', complaints: 'payComplaints', complaintsPending: 'payComplaintsPending', complaintsRow: 'payComplaintsRow',
   };
   const els = Object.fromEntries(Object.entries(IDS).map(([name, id]) => [name, document.getElementById(id)]));
-  // bail out cleanly if the page structure changes — never throw on load
   if (Object.values(els).some((el) => !el)) return;
+  if (!t('y.fund.authRenew')) {
+    // Keep the purchase closed if the payment conditions cannot be displayed.
+    els.closed.textContent = 'Could not load the payment conditions.';
+    els.reload.hidden = false;
+    els.reload.addEventListener('click', () => location.reload());
+    return;
+  }
   const choice = { once: els.choiceOnce, installments: els.choiceInstallments }, radio = { once: els.radioOnce, installments: els.radioInstallments };
   const boxes = [els.terms, els.payment, els.renewal];
   // Every acceptance is ticked on the visit that sends it: never one a browser brings back from an earlier visit.
@@ -46,7 +66,11 @@
   const referrer = httpsUrl(document.referrer);
   const fromProvider = referrer && /(?:^|\.)(?:mercadopago|mercadolibre)\.com(?:\.pe)?$/.test(new URL(referrer).hostname);
   // leaving: the fallback armed once the page should be on its way to Mercado Pago (see the submit handler).
-  let openedCheckout = Boolean(window.history?.state?.nodalFounderCheckout || fromProvider);
+  const query = new URLSearchParams(location.search);
+  const providerStatus = ['approved','pending','in_process','rejected','cancelled','authorized','paused'];
+  const providerReturn = ['status','collection_status'].some(key => providerStatus.includes(query.get(key))) || Boolean(query.get('preapproval_id') || query.get('payment_id'));
+  const legacyReturn = ['success','cancelled'].includes(query.get('checkout'));
+  let openedCheckout = Boolean(window.history?.state?.nodalFounderCheckout || fromProvider || providerReturn || legacyReturn);
   let offer = nothing('loading'), notice = '', busy = false, leaving = null;
   let loadNumber = 0;
 
@@ -62,8 +86,8 @@
       if (option?.id === 'once' && amount) offers.once = { amount };
       if (option?.id === 'installments' && amount && each) offers.installments = { total: amount, each };
     }
-    let state = valid && data.state === 'ended' ? 'ended' : 'soon';
-    if (valid && data.state === 'open' && data.checkout === true && contact && Object.keys(offers).length) state = data.offer?.version === TERMS ? 'open' : 'outdated';
+    let state = !valid || !data.state ? 'failed' : data.state === 'ended' ? 'ended' : 'disabled';
+    if (valid && data.state === 'open' && data.checkout === true && data.paused !== true && contact && Object.keys(offers).length) state = data.offer?.version === TERMS ? 'open' : 'outdated';
     return { state, offers: state === 'open' ? offers : {}, contact, seller: valid ? data.offer?.seller : null, version: valid ? data.offer?.version : null };
   }
 
@@ -84,6 +108,12 @@
     els.closed.hidden = open;
     els.closed.textContent = open ? '' : t(CLOSED[state]);
     els.retry.hidden = state !== 'failed';
+    els.reload.hidden = state !== 'outdated';
+    els.help.hidden = state === 'loading' || (open && !openedCheckout);
+    els.help.href = contact ? `mailto:${contact.email.replace(/%/g, '%25')}` : '#contact';
+    els.bothBenefits.hidden = !(offers.once && offers.installments);
+    els.tax.hidden = !!(offers.once && offers.installments);
+    els.splitNote.hidden = !offers.installments;
     for (const option of OPTIONS) {
       choice[option].hidden = !offers[option];
       radio[option].disabled = !offers[option];
@@ -113,7 +143,7 @@
     els.status.textContent = notice ? t(notice) : '';
     els.status.dataset.tone = ERRORS.has(notice) ? 'error' : '';
     els.returned.hidden = !openedCheckout || busy;
-    els.returned.textContent = openedCheckout ? t('y.fund.returned') : '';
+    els.returned.textContent = openedCheckout ? t(legacyReturn ? 'y.fund.providerReturn' : 'y.fund.returned') : '';
     gate();
   }
 
@@ -150,8 +180,7 @@
     let next;
     try {
       const res = await fetch('/api/billing/config', { headers: { Accept: 'application/json' }, ...limit() });
-      // Static hosting has no API, and reads as sign-ups opening soon. Any other refusal is a failure the member can retry.
-      next = res.ok ? read(await res.json()) : res.status === 404 ? read(null) : nothing('failed');
+      next = res.ok ? read(await res.json()) : nothing('failed');
     } catch {
       next = nothing('failed');   // offline, no answer within the limit, or an answer that is not JSON
     }
@@ -168,6 +197,8 @@
     if (!els.purchase.hidden) (radio.once.disabled ? radio.installments : radio.once).focus();
     else els.closed.focus();
   });
+
+  els.reload.addEventListener('click', () => location.reload());
 
   async function accept(option) {
     try {
@@ -198,7 +229,7 @@
     say('y.fund.sending');
     const { status, data } = await accept(option);
     // The server only answers with Mercado Pago links; the page still follows nothing but https. The button stays off while the browser leaves.
-    const url = status === 201 ? httpsUrl(data?.url) : null;
+    const url = status === 201 ? checkoutUrl(data?.url) : null;
     if (url) {
       openedCheckout = true;
       // Back may restore the previous scroll position after scripts run. Keep focus and the viewport on the return reminder.

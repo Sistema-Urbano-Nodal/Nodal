@@ -1,11 +1,3 @@
-/* fundadores: the join page of the Founder Membership 2027 (/fundadores.html). The page carries its text in each
-   language (fundadores.css shows the one on <html lang>), so this script only names the tab and decides the closing
-   action from GET /api/billing/config: while sign-ups are open ('open'), the button to the payments page, which
-   sends a signed-out visitor to sign in and back; once the offer has ended ('ended'), a line that says so, under the
-   title and in the closing band, and <html data-fund-ended>, on which fundadores.css hides the sections that still sell
-   the 2026 offer; otherwise (not open yet, no answer, static hosting), an availability message. The button ships
-   hidden and is removed wherever it would lead nowhere; nothing shows while the request is in flight. Text is set with
-   textContent only. */
 (() => {
   'use strict';
   const TITLES = {
@@ -19,11 +11,12 @@
       en: 'The Founder Membership 2027 offer closed on 31 December 2026.',
       pt: 'A oferta Membresia Fundador 2027 foi encerrada em 31 de dezembro de 2026.',
     },
-    soon: {
+    unavailable: {
       es: 'La inscripción en línea no está disponible.',
       en: 'Online sign-up is unavailable.',
       pt: 'A inscrição online está indisponível.',
     },
+    failed: {es: 'No se pudo consultar la inscripción.', en: 'Could not load sign-up options.', pt: 'Não foi possível carregar as opções de inscrição.'},
   };
   // The Spanish text is the team's; any other language the page cannot show reads as it.
   const language = (value) => (Object.hasOwn(TITLES, value) ? value : 'es');
@@ -32,30 +25,66 @@
     document.title = TITLES[language(document.documentElement.lang)];
   }
 
-  function render(config) {
-    const state = config && typeof config === 'object' ? config.state : null;
-    // The page offers both ways to pay, so it sends people on only while both are on sale; one link alone reads as soon.
-    const offered = new Set((Array.isArray(config?.options) ? config.options : []).map((option) => option?.id));
-    if (state === 'open' && config?.checkout === true && config?.paused !== true && offered.has('once') && offered.has('installments')) {
-      document.querySelectorAll('[data-fund-state]').forEach((slot) => { slot.hidden = true; });
-      document.querySelectorAll('[data-fund-join]').forEach((link) => { link.hidden = false; });
-      return;
+  const all = selector => document.querySelectorAll(selector);
+  const display = (selector, show) => all(selector).forEach(el => { el.hidden = !show; });
+  const contactUrl = config => {
+    const email = typeof config?.contact?.email === 'string' ? config.contact.email.trim() : '';
+    return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) ? 'mailto:' + email.replace(/%/g, '%25') : '#contact';
+  };
+
+  function render(config, failed = false) {
+    const methods = new Set();
+    if (config?.state === 'open' && config.checkout === true && config.paused !== true &&
+        config.offer?.version === 'FUNDADORES-2027-v1' && contactUrl(config) !== '#contact' && Array.isArray(config.options)) {
+      for (const option of config.options) {
+        if (option?.id === 'once' && option.amount) methods.add('once');
+        if (option?.id === 'installments' && option.amount && option.each) methods.add('installments');
+      }
     }
-    document.querySelectorAll('[data-fund-join]').forEach((link) => link.remove());
-    if (state === 'ended') document.documentElement.dataset.fundEnded = '';
-    const lines = LINES[state === 'ended' ? 'ended' : 'soon'];
-    document.querySelectorAll('[data-fund-state]').forEach((slot) => {
-      slot.textContent = lines[language(slot.dataset.fundState)];
-      slot.hidden = false;
+    const open = methods.size > 0;
+    const ended = config?.state === 'ended';
+    if (ended) document.documentElement.dataset.fundEnded = '';
+    else delete document.documentElement.dataset.fundEnded;
+    display('[data-fund-join]',open);
+    display('[data-fund-prices]',open);
+    display('[data-fund-full]',methods.size === 2);
+    display('[data-fund-partial]',methods.size === 1);
+    all('[data-fund-option]').forEach(row => { row.hidden = !methods.has(row.dataset.fundOption); });
+    display('[data-fund-retry]',failed);
+    all('[data-fund-contact]').forEach(link => {
+      link.hidden = open;
+      link.href = contactUrl(config);
+    });
+    const lines = LINES[ended ? 'ended' : failed ? 'failed' : 'unavailable'];
+    all('[data-fund-state]').forEach(slot => {
+      slot.hidden = open;
+      slot.textContent = open ? '' : lines[language(slot.dataset.fundState)];
     });
   }
 
-  nameTab();
-  // i18n.js sets <html lang> before it tells its subscribers, on a click and on a page restored from the cache.
-  window.nodalI18n?.onChange(nameTab);
+  let loading = false;
+  async function load(trigger) {
+    if (loading) return;
+    loading = true;
+    all('[data-fund-retry]').forEach(button => { button.disabled = true; });
+    try {
+      const res = await fetch('/api/billing/config', { headers: { Accept: 'application/json' }, ...(typeof AbortSignal !== 'undefined' && AbortSignal.timeout ? {signal: AbortSignal.timeout(15000)} : {}) });
+      if (!res.ok) throw new Error();
+      const config = await res.json();
+      render(config, !config?.state);
+    } catch { render(null, true); }
+    finally {
+      loading = false;
+      all('[data-fund-retry]').forEach(button => { button.disabled = false; });
+      if (trigger?.hidden && trigger === document.activeElement) {
+        const link = trigger.parentElement.querySelector('[data-fund-join]:not([hidden]), [data-fund-contact]:not([hidden])');
+        link?.focus();
+      }
+    }
+  }
 
-  fetch('/api/billing/config', { headers: { Accept: 'application/json' } })
-    .then((res) => (res.ok ? res.json() : null))
-    .catch(() => null)
-    .then(render);
+  nameTab();
+  window.nodalI18n?.onChange(nameTab);
+  all('[data-fund-retry]').forEach(button => button.addEventListener('click', () => load(button)));
+  load();
 })();

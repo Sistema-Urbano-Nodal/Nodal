@@ -18,14 +18,14 @@ test('real application protects pilot pages, disables checkout, exports and eras
   const module=(await store.find('modules',{courseId:course.id,kind:'session'}))[0];
   const member=createUser(db,{fullName:'Participant',email:'participant@example.test',passwordHash:'unused'});
   const cookie=createSession(db,member.id).cookie.split(';')[0];
-  // A membership clock before the Founder Membership offer ends, so the closed pilot redirects /payments.html on any date.
+  // Keep the Founder offer in its published period, with no payment options configured.
   const server=createApp({db,pilotMode:true,billingEnv:{MERCADOPAGO_CHECKOUT_ENABLED:'true'},now:()=>Date.parse('2026-10-21T15:00:00.000Z')});server.listen(0,'127.0.0.1');await once(server,'listening');t.after(()=>server.close());
   const base=`http://127.0.0.1:${server.address().port}`;
   const call=(path,method='GET',body)=>fetch(base+path,{method,redirect:'manual',headers:{Cookie:cookie,Origin:base,'Content-Type':'application/json'},body:body===undefined?undefined:JSON.stringify(body)});
   assert.deepEqual(await(await fetch(base+'/api/config')).json(),{pilotMode:true});
   for(const page of ['course','courses','teaching'])assert.equal((await fetch(base+`/${page}.html`,{redirect:'manual'})).status,302);
   assert.equal((await call('/teaching.html')).status,403);
-  assert.equal((await call('/payments.html')).headers.get('location'),'/courses.html');
+  assert.equal((await call('/payments.html')).status,200);
   assert.equal((await call('/api/checkout','POST',{})).status,409);
   await call(`/api/courses/${course.id}/enroll`,'POST',{});
   await call(`/api/courses/${course.id}/intake`,'PUT',{fullName:'Participant',profession:'Planner',city:'Lima',motivation:'Learn',experience:'Some',expectations:'Practice',caseStudy:'Station',digitalFamiliarity:'Comfortable'});

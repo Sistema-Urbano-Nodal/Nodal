@@ -569,7 +569,7 @@ seller come from the terms version in `server/membership-offer.js`
 (`FUNDADORES-2027-v1`), never from settings: a price change is a new terms
 version.
 
-Mercado Pago checkout is paused for the MVP. Keep `MERCADOPAGO_CHECKOUT_ENABLED` unset or false. To reopen on request, set it to `true` in Production and redeploy. The dates, contact and payment-link checks still apply. [Payment operations](docs/supporter-payments.md)
+Set `MERCADOPAGO_CHECKOUT_ENABLED=true` in Vercel Production and redeploy to open sales. Set it to `false` and redeploy to pause sales. The offer dates, contact address and merchant links determine which options members can buy. [Payment operations](docs/supporter-payments.md)
 
 `GET /api/billing/config` answers `state`:
 
@@ -772,25 +772,14 @@ npm start
 10. Confirm `/dashboard.html` redirects unauthenticated users to `/login.html`.
 11. Confirm profile edits persist after refresh.
 12. Confirm the dormant Stripe route stays shut: `POST /api/checkout` answers 409 while `PILOT_MODE=true`.
-13. Confirm the membership state matches the Mercado Pago and contact settings.
-    In every state the landing card shows the Membresía Fundador (Founder
-    Membership), the line "Apoyo al crecimiento de la comunidad" ("Supporting
-    the community's growth"), its benefits and its button "Únete a Nodal
-    Fundadores" to the public join page `/fundadores.html`, and never a price.
-    The join page (served signed out, from the CDN) carries the team's text,
-    the two ways to pay with their amounts, and the link to the commercial
-    terms. With no `MERCADOPAGO_LINK_*`, or without
-    `MEMBERSHIP_CONTACT_EMAIL`,
-    `/api/billing/config` returns `"state": "soon"`, `"checkout": false` and
-    no options, the card says "Las inscripciones abren pronto", the join page has
-    no button and says the same, and in the pilot `/payments.html` redirects
-    to `/courses.html`. With a link and the contact set, from 21 Oct 2026
-    (Lima) it returns `"state": "open"`, `"checkout": true` and S/ 499 (no link
-    in the answer), the join page shows its button to the payments page
-    ("Quiero ser parte de Nodal"), and `/payments.html` opens; before that date
-    it stays `"soon"`. From 1 Jan 2027 (Lima) it returns `"state": "ended"`,
-    the card says "Oferta cerrada" ("Offer closed"), and the join page has no
-    button and says the offer closed on 31 December 2026.
+13. Follow the membership button from the homepage to `/fundadores.html`. Check
+    the payment options shown against `/api/billing/config`. With checkout open,
+    the join button leads to `/payments.html`. A signed-out visitor returns
+    there after signing in. Check the displayed price for each available method
+    and verify that continuing requires a choice and all three authorizations.
+    With checkout closed, the payment page shows availability. From 1 Jan 2027
+    (Lima) the offer is marked ended. Staff verify payment approval in Mercado
+    Pago before granting benefits.
 14. Confirm `/api/news` returns 200, and that `/fiiu-qr.html`,
     `/fiiu-admin.html`, `/admin.html`, `/teaching.html` and `/admin-home.html`
     show "Organisers only" (status 403) to a member account and the real pages
@@ -1108,13 +1097,10 @@ the session, sets no cookie and is cached by the CDN for 5 minutes
   under `nodal.lang` and carries into the console, the member profile and the
   membership page. A saved choice takes precedence over `?lang=en|es|pt`;
   the URL language is used when the visitor has not saved a preference.
-- Membership **prices** are the terms version's (`server/membership-offer.js`:
-  S/ 499, or 2 × S/ 275), the same in every language, and are shown only on the
-  payments page, next to an option whose Mercado Pago link can take the payment,
-  and on the join page (`/fundadores.html`), which explains them before sign-ups
-  open (tests/fundadores-page.test.js ties its amounts to the terms version);
-  the landing card never shows one. Until sign-ups open, the payments page says
-  so in each language ("Las inscripciones abren pronto").
+- Membership prices come from `server/membership-offer.js` and are the same in all
+  three languages. Compare the join and payment pages against the options in
+  `/api/billing/config`. The one-time payment is S/ 499. The two-payment plan is
+  S/ 275 per charge, S/ 550 in total.
 
 ## Error reports (optional)
 

@@ -1,8 +1,6 @@
 # Founder Membership payments (Mercado Pago links)
 
-**MVP launch hold, 28 November 2026.** New Mercado Pago purchases through NODAL are paused. The server requires an explicit `MERCADOPAGO_CHECKOUT_ENABLED=true` before it can record a new acceptance or release a payment link. Leave the flag unset or false until the team requests reopening. Both merchant links can stay configured. Previously distributed links and existing subscriptions are managed in the seller's Mercado Pago account.
-
-At reopening, confirm the offer is still within its published dates, set the production flag to `true` and redeploy. Check that the public billing configuration lists the intended options. To pause again, set the flag to `false` and redeploy.
+Set `MERCADOPAGO_CHECKOUT_ENABLED=true` in Vercel Production to open checkout during the offer period. Set it to `false` and redeploy to pause new purchases through NODAL. The seller manages previously shared links and existing subscriptions in Mercado Pago.
 
 The **Founder Membership 2027** (*Membresía Fundador 2027* in Spanish, *Membresia Fundador 2027* in Portuguese) is NODAL's paid annual membership. Its commercial terms are at `/terminos-fundadores.html` (version `FUNDADORES-2027-v1`, source text in [membership/terminos-fundadores-2027.md](membership/terminos-fundadores-2027.md)). This routine follows them. "Section 7" and the like are sections of the terms.
 
@@ -24,6 +22,7 @@ Members pay on Mercado Pago, through links Mariana creates in her own Mercado Pa
 
 | Variable | What it holds | Used for |
 |---|---|---|
+| `MERCADOPAGO_CHECKOUT_ENABLED` | `true` to open sales | checkout availability |
 | `MERCADOPAGO_LINK_ANNUAL` | the S/ 499 payment link | the *Pago único* option |
 | `MERCADOPAGO_LINK_INSTALLMENTS` | the 2-charge plan's link | the *Dos pagos* option |
 | `MEMBERSHIP_CONTACT_EMAIL` | the team's contact email | questions, non-renewal, changes and refund requests; shown on the payments page and the terms |
@@ -31,13 +30,13 @@ Members pay on Mercado Pago, through links Mariana creates in her own Mercado Pa
 
 Then redeploy so the settings take effect. `.env.example` lists the same settings for a local run.
 
-- **The buttons stay closed until the contact email is set.** With `MEMBERSHIP_CONTACT_EMAIL` missing or invalid, checkout stays closed whatever links are set: `/api/billing/config` answers `"state": "soon"`, and while the course pilot is on (`PILOT_MODE`, the default in production) `/payments.html` sends signed-in members to the courses page. Only with the pilot off does the payments page itself say "La inscripción en línea no está disponible." The terms page then says "pendiente de publicación" where the email and the Libro de Reclamaciones go. The email must be a valid address and the Libro an `https` address.
+- **Contact details.** Checkout requires a valid `MEMBERSHIP_CONTACT_EMAIL`. If sales are unavailable, the join page and the signed-in payment page show the current status. The course pilot uses the same checkout flow.
 - **The Libro de Reclamaciones link is optional to sell (the team's decision, 21 Oct 2026).** With the contact email set and no `MEMBERSHIP_COMPLAINTS_URL`, checkout opens; the payments page leaves the Libro line out and the terms page says "pendiente de publicación" for it. Peruvian consumer rules require a virtual Libro de Reclamaciones for online sales, so add Sistema Urbano's link as soon as it exists (and redeploy).
 - **Nothing opens before 21 October 2026 (Lima).** The terms apply to purchases from that date, so until 00:00 Lima on 21 October the offer stays "soon" in the same way, whatever is set.
 - **Prices are in the code, not in the settings.** They belong to the terms version (`server/membership-offer.js`). `SUBSCRIPTION_PRICE_ANNUAL_LABEL` and `SUBSCRIPTION_PRICE_INSTALLMENTS_LABEL` are no longer used and can be deleted. Changing a price means new terms: a new version of the terms page and the code, then new Mercado Pago links.
 - **Only real Mercado Pago links work.** An option appears only when its link is an `https` address on `mercadopago.com.pe` (or `mpago.la` / `mpago.li`). A link that isn't a Mercado Pago Peru address is named in the Vercel log and its option stays hidden.
 - **The links are never on the page.** NODAL gives a member the link for their option only after recording their acceptance. Anyone who already has a link can still pay with it in Mercado Pago, without accepting anything on NODAL (see *Add each payer*, step 2).
-- **Removing one link closes the join page.** `/fundadores.html` sends people on only while both options are on sale: with one link set it says "La inscripción en línea no está disponible" and shows no button, while the payments page still offers the remaining option to members who reach it another way (the console's Membership link, the Supporter course). To stop payments, first deactivate the payment link or pause the plan in Mercado Pago, then delete the setting and redeploy.
+- **Withdrawing a payment option.** The join page and checkout offer each available method independently. To stop selling a method, deactivate its payment link or close its plan to new subscribers in Mercado Pago, then remove its Vercel setting and redeploy. Use distinct destinations for the two prices.
 
 ## 3. Add each payer (team, the same day)
 

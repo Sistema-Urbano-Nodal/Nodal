@@ -27,8 +27,8 @@ const block = (html, lang) => html.match(new RegExp(`<article class="fund-copy" 
 /* What a reader reads, in order: headings, paragraphs, table cells and links. The page's own additions are marked and
    left out: the kicker over the title and the lines app state writes under the title and the closing heading. */
 const ELEMENTS = /<(h1|h2|h3|p|th|td|a)\b([^>]*)>([\s\S]*?)<\/\1>/g;
-const sequence = part => [...part.matchAll(ELEMENTS)]
-  .filter(([, , attributes]) => !/class="fund-kicker"|data-fund-state/.test(attributes))
+const sequence = part => [...part.replace(/<span data-fund-partial hidden>[^<]*<\/span>/g,'').matchAll(ELEMENTS)]
+  .filter(([, , attributes]) => !/class="fund-kicker"|data-fund-state|data-fund-contact/.test(attributes))
   .map(([, tag, , inner]) => [tag, plain(inner)]);
 
 // The team's text in its order, with the PDF's line wraps joined (the renewal paragraph runs from page 2 to page 3).
@@ -64,7 +64,7 @@ const TEXT = [
   ['p', 'Tu membresía anual estará vigente del 1 de enero al 31 de diciembre de 2027, además del acceso anticipado que recibes al sumarte en 2026.'],
   ['p', 'El curso y la masterclass incluidos se habilitan desde el primer pago: no necesitas completar el segundo para acceder a ellos. Las actividades se realizarán durante 2027, según programación y disponibilidad de cupos, y debes mantener tu membresía al día.'],
   ['h2', 'Trae tus ideas, tu experiencia y tus ganas de colaborar. Construyamos juntos nuevas posibilidades para nuestras ciudades.'],
-  ['a', 'Quiero ser parte de Nodal'],
+  ['a', 'Continuar a la inscripción'],
   ['p', 'Oferta disponible para quienes se inscriban y tengan su primer pago aprobado hasta el 31 de diciembre de 2026.'],
   ['p', 'Tu membresía tiene renovación automática el 1 de enero de 2028, salvo que solicites su no renovación antes de esa fecha. Mientras conserves activa tu condición de Fundador, tendrás 5% de descuento sobre la tarifa regular vigente de tu modalidad. Antes de la renovación te informaremos el precio y las fechas de cobro.'],
   ['a', 'Conoce los términos y condiciones de la Membresía Fundador'],
@@ -85,9 +85,9 @@ const CELLS = {
     'Pagamento dividido: S/550 no total', 'S/275 ao se inscrever e S/275 automaticamente dois meses-calendário após a aprovação do primeiro pagamento.', 'S/45.83 por mês'],
 };
 const LINKS = {
-  es: ['Quiero ser parte de Nodal', 'Conoce los términos y condiciones de la Membresía Fundador'],
-  en: ['I want to be part of Nodal', 'Read the Founder Membership terms and conditions (in Spanish)'],
-  pt: ['Quero fazer parte da Nodal', 'Conheça os termos e condições da Membresia Fundador (em espanhol)'],
+  es: ['Continuar a la inscripción', 'Conoce los términos y condiciones de la Membresía Fundador'],
+  en: ['Continue to sign-up', 'Read the Founder Membership terms and conditions (in Spanish)'],
+  pt: ['Continuar para a inscrição', 'Conheça os termos e condições da Membresia Fundador (em espanhol)'],
 };
 const TITLES = {es: 'Nodal Fundadores · Membresía Fundador 2027', en: 'Nodal Fundadores · Founder Membership 2027', pt: 'Nodal Fundadores · Membresia Fundador 2027'};
 const ENDED = {es: 'La oferta Membresía Fundador 2027 cerró el 31 de diciembre de 2026.', en: 'The Founder Membership 2027 offer closed on 31 December 2026.', pt: 'A oferta Membresia Fundador 2027 foi encerrada em 31 de dezembro de 2026.'};
@@ -188,11 +188,14 @@ async function run({lang = 'es', answer, i18n = true} = {}) {
   const joins = LANGS.map(() => node({}));
   // Per language: the line under the title (only for a closed offer) and the one in the closing band.
   const states = LANGS.flatMap(language => [0, 1].map(() => node({hidden:true, textContent:'', dataset:{fundState:language}})));
+  const others = Object.fromEntries(['retry','contact','prices','full','partial'].map(key => ['[data-fund-'+key+']',LANGS.map(()=>node({addEventListener(event,fn){this[event]=fn;}}))]));
+  const rows = LANGS.flatMap(()=>['once','installments'].map(method=>node({dataset:{fundOption:method}})));
+  others['[data-fund-option]'] = rows;
   const listeners = [], requests = [];
   const document = {
     documentElement: {lang, dataset: {}},
     title: '',
-    querySelectorAll: selector => (selector === '[data-fund-join]' ? joins.filter(link => !link.removed) : selector === '[data-fund-state]' ? states : []),
+    querySelectorAll: selector => (selector === '[data-fund-join]' ? joins.filter(link => !link.removed) : selector === '[data-fund-state]' ? states : others[selector] || []),
   };
   const context = {
     document,
@@ -202,7 +205,7 @@ async function run({lang = 'es', answer, i18n = true} = {}) {
   };
   vm.runInNewContext(read(SCRIPT), context, {filename: 'fundadores.js'});
   for (let i = 0; i < 10; i += 1) await new Promise(resolve => setImmediate(resolve));
-  return {joins, states, document, listeners, requests};
+  return {joins, states, document, listeners, requests,rows, others};
 }
 const json = payload => async () => ({ok: true, status: 200, async json() { return payload; }});
 const NOW = Date.parse('2026-10-22T15:00:00.000Z'), AFTER = Date.parse('2027-01-01T05:00:00.000Z');
@@ -224,7 +227,7 @@ test('while sign-ups are open the button to the payments page appears, and nothi
 
 test('once the offer has ended there is no button, each language says when it closed, and the page is marked ended', async () => {
   const page = await run({answer: json(SERVER.ended)});
-  for (const link of page.joins) assert.equal(link.removed, true);
+  for (const link of page.joins) assert.equal(link.hidden, true);
   assert.equal(page.states.length, LANGS.length * 2);
   for (const slot of page.states) { assert.equal(slot.textContent, ENDED[slot.dataset.fundState]); assert.equal(slot.hidden, false); }
   // <html data-fund-ended>: fundadores.css then hides the sections that still sell the 2026 offer.
@@ -240,29 +243,36 @@ test('once the offer has ended the stylesheet hides early access, prices and the
   for (const lang of LANGS) for (const name of ['fund-early', 'fund-price', 'fund-year']) assert.match(block(html, lang), new RegExp(`<section class="fund-band ${name}"`), `${lang} ${name}`);
 });
 
-test('without an open offer the page reports sign-ups unavailable', async () => {
-  const answers = {
-    soon: json(SERVER.soon),
-    refused: async () => ({ok: false, status: 500, async json() { return SERVER.open; }}),
-    offline: async () => { throw new TypeError('Failed to fetch'); },
-    notJson: async () => ({ok: true, status: 200, async json() { throw new SyntaxError('Unexpected token <'); }}),
-    // An older server said only whether checkout ran; the page reads the state.
-    legacy: json({checkout: true, annual: {amount: 'S/ 240', per: '/ year'}}),
-    // The page offers both ways to pay: with one link set, the other could not be bought, so it waits for both.
-    onceOnly: json({...SERVER.open, options: SERVER.open.options.filter((option) => option.id === 'once')}),
-    installmentsOnly: json({...SERVER.open, options: SERVER.open.options.filter((option) => option.id === 'installments')}),
-    empty: json(null),
-  };
-  for (const [name, answer] of Object.entries(answers)) {
-    const page = await run({answer});
-    for (const link of page.joins) assert.equal(link.removed, true, `${name}: a closed checkout leads nowhere`);
-    // "Sign-ups open soon" belongs where the button would be; the line under the title waits for a closed offer.
-    for (const slot of page.states) {
-      assert.equal(slot.textContent, SOON[slot.dataset.fundState], `${name} ${slot.dataset.fundState}`);
-      assert.equal(slot.hidden, false, name);
-    }
-    assert.equal('fundEnded' in page.document.documentElement.dataset, false, `${name}: nothing has ended`);
+test('both single-option configurations show their own price only and lead to payment', async () => {
+  for (const id of ['once','installments']){
+    const page=await run({answer:json({...SERVER.open,options:SERVER.open.options.filter(option=>option.id===id)})});
+    assert.ok(page.joins.every(link=>!link.hidden));
+    assert.ok(page.others['[data-fund-prices]'].every(section=>!section.hidden));
+    assert.ok(page.others['[data-fund-full]'].every(line=>line.hidden));
+    assert.ok(page.others['[data-fund-partial]'].every(line=>!line.hidden));
+    assert.ok(page.rows.every(row=>row.hidden===(row.dataset.fundOption!==id)));
+    assert.ok(page.states.every(line=>line.hidden));
   }
+});
+
+test('unavailable offers show contacts, and an unreadable offer can be retried', async () => {
+  const offline = {es:'No se pudo consultar la inscripción.',en:'Could not load sign-up options.',pt:'Não foi possível carregar as opções de inscrição.'};
+  const paused = {...SERVER.open,paused:true};
+  for(const [config,expected,retry] of [[SERVER.soon,SOON,false],[paused,SOON,false],[null,offline,true]]){
+    const page=await run({answer: json(config)});
+    assert.ok(page.joins.every(link=>link.hidden));
+    assert.ok(page.rows.every(row=>row.hidden));
+    for(const slot of page.states)assert.equal(slot.textContent,expected[slot.dataset.fundState]);
+    assert.ok(page.others['[data-fund-retry]'].every(button=>button.hidden===!retry));
+    assert.ok(page.others['[data-fund-contact]'].every(link=>!link.hidden&&link.href===(config?.contact?.email?'mailto:'+config.contact.email:'#contact')));
+  }
+  let available=false;
+  const page=await run({answer:()=>available?json(SERVER.open)():Promise.reject(new Error('offline'))});
+  available=true;
+  await page.others['[data-fund-retry]'][0].click();
+  assert.equal(page.requests.length,2);
+  assert.ok(page.joins.every(link=>!link.hidden));
+  assert.ok(page.others['[data-fund-retry]'].every(button=>button.hidden));
 });
 
 test('while availability loads, the status and payment button stay hidden', async () => {
@@ -315,11 +325,11 @@ test('the page works under the strict CSP: no inline script, style or handler, a
   assert.doesNotMatch(html, /<style\b|\sstyle="|\son[a-z]+=|javascript:/i);
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)];
   const i18n = read('web/pages/index.html').match(/src="i18n\.js\?v=([^"]+)"/)[1];
-  assert.deepEqual(scripts.map(([, attributes]) => attributes.trim()), ['src="locale.js?v=20261009a"', 'defer src="nav.js?v=20261116a"', `defer src="i18n.js?v=${i18n}"`, 'defer src="fundadores.js?v=20261130a"', 'defer src="overview-return.js?v=20261123h"', 'defer src="visit.js?v=20261114b"']);
+  assert.deepEqual(scripts.map(([, attributes]) => attributes.trim()), ['src="locale.js?v=20261009a"', 'defer src="nav.js?v=20261116a"', `defer src="i18n.js?v=${i18n}"`, 'defer src="fundadores.js?v=20261130b"', 'defer src="overview-return.js?v=20261123h"', 'defer src="visit.js?v=20261114b"']);
   assert.ok(scripts.every(([, , body]) => body === ''), 'no inline script');
   assert.ok(html.lastIndexOf('<script') < html.indexOf('</head>'));
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=20261130a', 'fundadores.css?v=20261029a', 'public-pages.css?v=20261128public']);
+  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=20261130b', 'fundadores.css?v=20261130b', 'public-pages.css?v=20261128public']);
 });
 
 test('the page has a description, the NODAL icon, and the site’s header and footer', () => {

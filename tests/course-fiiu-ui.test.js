@@ -70,7 +70,7 @@ test('anyone else sees the closed perk course is for members of the Founder Memb
  const h=harness(member(()=>preview('supporters')));h.run('courses');await flush();
  for(const key of ['supportersOnly','supportersNote'])assert.ok(keys(h.body).includes(key),key);
  for(const key of ['enroll','joinCourse','fiiuIncluded','closed','closedNote','switchAccount'])assert.equal(keys(h.body).includes(key),false,key);
- assert.deepEqual(descendants(h.body).filter(n=>n.tagName==='a').map(n=>n.href),['courses.html']);
+ assert.deepEqual(descendants(h.body).filter(n=>n.tagName==='a').map(n=>n.href),['courses.html','fundadores.html']);
  assert.match(content(h.body),/For members of the Founder Membership/);// The course is a 2026 one: members join it during their early access, and it is not the course the membership includes in 2027 (terms, sections 4 and 15).
  assert.match(content(h.body),/This course is part of the Founder Membership’s 2026 early access\. The 2027 course place is separate\. Enrolled participants keep access\./);assert.match(content(h.body),/1\. Published session/);
  h.lang('es');assert.match(content(h.body),/Para miembros de la Membresía Fundador/);assert.match(content(h.body),/Este curso forma parte del acceso anticipado de la Membresía Fundador en 2026\. El cupo de 2027 es independiente\. Quienes ya se inscribieron conservan el acceso\./);
@@ -79,12 +79,12 @@ test('anyone else sees the closed perk course is for members of the Founder Memb
  assert.equal(h.requests.some(r=>r.method||r.path.includes('/modules/')),false);
 });
 
-test('after the Founder Membership 2027 offer closed, the note says so and links nowhere',async()=>{
+test('after the Founder Membership 2027 offer closed, the note links to the membership details',async()=>{
  const ended={checkout:false,provider:null,state:'ended',offer:{name:'Membresía Fundador 2027',version:'FUNDADORES-2027-v1'},annual:{amount:'Soon',per:''},options:[],contact:null};
  const h=harness(member(path=>path==='/api/billing/config'?ended:preview('supporters')));h.run('courses');await flush();
  for(const key of ['supportersOnly','supportersNoteEnded'])assert.ok(keys(h.body).includes(key),key);
  for(const key of ['supportersNote','supportersNoteOpen','becomeSupporter'])assert.equal(keys(h.body).includes(key),false,key);
- assert.deepEqual(descendants(h.body).filter(n=>n.tagName==='a').map(n=>n.href),['courses.html']);
+ assert.deepEqual(descendants(h.body).filter(n=>n.tagName==='a').map(n=>n.href),['courses.html','fundadores.html']);
  assert.match(content(h.body),/Early access to this course through the Founder Membership ended on 31 December 2026\. The 2027 course place is separate\. Enrolled participants keep access\./);
  h.lang('es');assert.match(content(h.body),/El acceso anticipado a este curso con la Membresía Fundador terminó el 31 de diciembre de 2026\. El cupo de 2027 es independiente\. Quienes ya se inscribieron conservan el acceso\./);
  h.lang('pt');assert.match(content(h.body),/O acesso antecipado da Membresia Fundador a este curso terminou em 31 de dezembro de 2026\. A vaga de 2027 é separada\. Quem já se inscreveu mantém o acesso\./);

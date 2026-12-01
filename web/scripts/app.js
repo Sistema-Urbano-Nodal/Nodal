@@ -14,38 +14,33 @@
   const I18N = window.nodalI18n;
   const t = (key, fallback) => I18N?.t(key) ?? fallback;
 
-  let billing = null, billingRead = false;
+  // The public details link stays usable during a slow request, offline or after the offer closes.
+  let membershipStatus = null;
   function renderMembershipNote() {
     const note = document.querySelector('[data-billing-state]');
-    if (!note || !billingRead) return;
-    const available = billing?.state !== 'ended' && billing?.paused !== true && billing?.checkout === true;
-    const key = billing?.state === 'ended' ? 'mem.fund.ended' : available ? '' : 'mem.fund.soon';
-    const link = document.querySelector('[data-billing-cta]');
-    if (link) {
-      link.hidden = !available;
-      // The public Founder page opens sign-up only when both payment options are offered.
-      const options = Array.isArray(billing?.options) ? billing.options : [];
-      const canJoin = billing?.state === 'open' && ['once', 'installments'].every((id) => options.some((option) => option?.id === id));
-      if (available && !canJoin) {
-        link.dataset.i18n = 'res.link';
-        link.textContent = t('res.link', 'Explore membership');
-      }
-    }
-    note.textContent = key ? t(key, billing?.state === 'ended' ? 'Offer closed' : 'Online sign-up is unavailable.') : '';
-    note.hidden = !key;
+    if (!note || membershipStatus === null) return;
+    const copy = {
+      ended: ['mem.fund.ended', 'Offer closed'],
+      unavailable: ['mem.fund.offline', 'Online sign-up is unavailable.'],
+      failed: ['mem.fund.checkFailed', 'Could not check sign-up availability.'],
+    }[membershipStatus];
+    note.textContent = copy ? t(...copy) : '';
+    note.hidden = !copy;
   }
 
   async function loadLandingBillingConfig() {
     if (!document.querySelector('[data-billing-state]')) return;
     try {
       const res = await fetch('/api/billing/config', { headers: { Accept: 'application/json' } });
-      if (res.ok) billing = await res.json();
-    } catch {
-      // No configuration is available on static previews.
-    }
-    billingRead = true;
-    // Once the offer has ended the card says so, and no longer invites anyone to join.
-    if (billing?.state === 'ended') document.querySelector('[data-billing-cta]')?.remove();
+      if (!res.ok) throw new Error();
+      const config = await res.json();
+      if (config?.state === 'ended') membershipStatus = 'ended';
+      else if (!config?.state) membershipStatus = 'failed';
+      else {
+        const offered = Array.isArray(config.options) && config.options.some(option => ['once','installments'].includes(option?.id));
+        membershipStatus = config.state === 'open' && config.checkout === true && config.paused !== true && offered ? 'open' : 'unavailable';
+      }
+    } catch { membershipStatus = 'failed'; }
     renderMembershipNote();
   }
 

@@ -91,7 +91,7 @@ html[data-fund-ended] :is(.fund-early, .fund-price, .fund-year) { display: none;
 
 /* the closing line and the one action, on the landing's green band (.cta-band) */
 .fund-join h2 { max-width: 30ch; margin: 0 auto; font-size: clamp(26px, 3.1vw, 42px); line-height: 1.15; letter-spacing: -.015em; }
-.fund-action { display: flex; justify-content: center; margin-top: 36px; }
+.fund-action { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; margin-top: 36px; }
 .fund-join .fund-state { margin: 0; font-size: 18px; font-weight: 600; line-height: 1.5; color: var(--ink); }
 
 /* the conditions of the offer, small and last */
@@ -118,7 +118,6 @@ html[data-fund-ended] :is(.fund-early, .fund-price, .fund-year) { display: none;
   .fund-table td::before { content: attr(data-label); content: attr(data-label) / ""; display: block; margin-bottom: 4px;
     font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
   .fund-intro p, .fund-prose p, .fund-benefit-list p { font-size: 16.5px; }
-  .fund-action .btn { max-width: 100%; white-space: normal; line-height: 1.25; text-align: center; }
 }
 
 @media print {
@@ -127,3 +126,6 @@ html[data-fund-ended] :is(.fund-early, .fund-price, .fund-year) { display: none;
   .fund-badge { box-shadow: none; }
   .fund-table tr { break-inside: avoid; }
 }
+
+.fund-copy [hidden] { display: none !important; }
+.fund-action .btn { max-width: 100%; white-space: normal; line-height: 1.25; text-align: center; }
