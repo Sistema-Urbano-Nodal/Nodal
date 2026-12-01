@@ -31,7 +31,13 @@ export function createFounderAdmissions({ db, admin }) {
       return await insert({id:randomUUID(),email,reason,applicant_id:id,status:'pending',created_at:at}) || await read('applicant_id',id);
     },
     async invite(email, codeHash, at) {
-      return insert({id:randomUUID(),email,status:'approved',code_hash:codeHash,created_at:at});
+      const row=await insert({id:randomUUID(),email,status:'approved',code_hash:codeHash,created_at:at});
+      if (row) return row;
+      /* The email is already listed: until an account claims it, the desk can undo a decline or replace a lost code. The new
+         hash overwrites the old one, so the old code stops working; claimed_by IS NULL in the same statement keeps a claim
+         that lands meanwhile. */
+      if (db) return db.prepare(`UPDATE founder_admissions SET status='approved',code_hash=? WHERE email=? AND claimed_by IS NULL RETURNING ${fields}`).get(codeHash,email);
+      return (await admin.rest('founder_admissions',{method:'PATCH',query:{email:'eq.'+email,claimed_by:'is.null',select:fields},headers:{Prefer:'return=representation'},body:{status:'approved',code_hash:codeHash}}))[0];
     },
     async listPending() {
       if (db) return db.prepare(`SELECT ${fields} FROM founder_admissions WHERE status='pending' ORDER BY created_at,id LIMIT 100`).all();

@@ -10,6 +10,7 @@ import { createRepository } from '../server/repository.js';
 import { createSupabaseRepository } from '../server/supabase.js';
 import { FIIU_COURSE_PERK } from '../server/course-perks.js';
 import { FUNDADORES_2027 } from '../server/membership-offer.js';
+import { createFounderAdmissions, hashInvitation } from '../server/founder-admissions.js';
 
 /* The Founder Membership 2027 (docs/superpowers/specs/2026-12-01-nodal-fundadores-design.md). Every app here gets its own
    billing settings and clock: Vercel runs the suite with the production environment, and on any date. */
@@ -115,6 +116,85 @@ test('Founder admission binds a reviewed application or a one-time invitation to
   at=ENDS;
   assert.equal((await call(route,ana))[1].open,false);
   assert.equal((await call(desk,staff,{action:'invite',email:'late@example.test'}))[0],410);
+});
+
+test('the desk re-invites an unclaimed email: a decline is undone and a lost code replaced, a claimed invitation stays as it is', async t => {
+  const verified=new Map();
+  const {db,base,member}=await boot(t,{admitted:false,verifiedMembershipEmail:id=>verified.get(id) ?? null});
+  const ana=member(), guest=member('Guest','guest@example.test'), third=member('Third','third@example.test');
+  const staff=member('Organizer','staff@example.test','admin');
+  const route='/api/membership/admission', desk='/api/admin/membership/admissions';
+  const call=async(path,who,body)=>{
+    const res=await fetch(base+path,{method:body?'POST':'GET',headers:{Origin:base,Cookie:who.cookie,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+    return [res.status,await res.json()];
+  };
+  await call(route,ana,{action:'apply',reason:'Urban mobility'});
+  const [application]=(await call(desk,staff))[1].applications;
+  assert.deepEqual(await call(desk,staff,{action:'decline',id:application.id}),[200,{status:'declined'}]);
+  const [status,undo]=await call(desk,staff,{action:'invite',email:' ANA@example.test '});
+  assert.equal(status,200);assert.deepEqual(Object.keys(undo).sort(),['code','email','status']);
+  assert.equal(undo.status,'approved');assert.equal(undo.email,ana.user.email);assert.match(undo.code,/^[A-F0-9]{32}$/);
+  assert.deepEqual(await call(route,ana),[200,{open:true,eligible:false,application:'approved'}]);
+  assert.equal((await call(route,guest,{action:'verify',code:undo.code}))[0],403,'the applicant\'s code is still theirs alone');
+  verified.set(ana.user.id,ana.user.email);
+  assert.deepEqual(await call(route,ana,{action:'verify'}),[200,{eligible:true}]);
+  const [,lost]=await call(desk,staff,{action:'invite',email:'lost@example.test'});
+  const [again,replaced]=await call(desk,staff,{action:'invite',email:'lost@example.test'});
+  assert.equal(again,200);assert.equal(replaced.status,'approved');assert.notEqual(replaced.code,lost.code);
+  assert.equal((await call(route,guest,{action:'verify',code:lost.code}))[0],403,'the lost code stops working');
+  assert.deepEqual(await call(route,guest,{action:'verify',code:replaced.code}),[200,{eligible:true}]);
+  for (const email of ['lost@example.test',ana.user.email]) {
+    const before=db.prepare('SELECT status,code_hash,claimed_by FROM founder_admissions WHERE email=?').get(email);
+    assert.deepEqual(await call(desk,staff,{action:'invite',email}),[409,{code:'admission_conflict'}],email);
+    assert.deepEqual(db.prepare('SELECT status,code_hash,claimed_by FROM founder_admissions WHERE email=?').get(email),before,email);
+  }
+  assert.equal((await call(route,third,{action:'verify',code:replaced.code}))[0],403);
+});
+
+/* A PostgREST stand-in for founder_admissions: the UNIQUE columns, eq/is.null filters and the or() the claim sends. */
+function admissionsPostgrest() {
+  const rows=[], patches=[], unique=['id','email','applicant_id','claimed_by','code_hash'];
+  const leaf=(row,key,expr)=>expr==='is.null'?row[key]==null:expr.startsWith('eq.')?row[key]!=null&&String(row[key])===expr.slice(3):assert.fail('unsupported '+expr);
+  const matches=(row,query)=>Object.entries(query).every(([key,expr])=>['select','order','limit'].includes(key)||
+    (key==='or'?expr.slice(1,-1).split(',').some(part=>{const [k,...e]=part.split('.');return leaf(row,k,e.join('.'));}):leaf(row,key,expr)));
+  const clash=(row,others)=>unique.some(key=>row[key]!=null&&others.some(other=>other[key]===row[key]));
+  const pick=(row,select)=>Object.fromEntries(select.split(',').map(key=>[key,row[key] ?? null]));
+  const duplicate=()=>Object.assign(Error('duplicate key value violates unique constraint'),{code:'23505'});
+  return {rows,patches,admin:{async rest(table,{method='GET',query={},body}={}) {
+    assert.equal(table,'founder_admissions');
+    if (method==='GET') return rows.filter(row=>matches(row,query)).slice(0,query.limit ?? Infinity).map(row=>pick(row,query.select));
+    if (method==='POST') { if (clash(body,rows)) throw duplicate(); rows.push({...body}); return [pick(body,query.select)]; }
+    assert.equal(method,'PATCH');patches.push({query,body});
+    const hit=rows.filter(row=>matches(row,query));
+    for (const row of hit) { const next={...row,...body}; if (clash(next,rows.filter(other=>other!==row))) throw duplicate(); Object.assign(row,next); }
+    return hit.map(row=>pick(row,query.select));
+  }}};
+}
+test('re-inviting works the same on SQLite and through PostgREST: only an unclaimed row is re-issued, with the new code alone', async t => {
+  const db=createDatabase({filename:':memory:'});t.after(()=>db.close());
+  const user=createUser(db,{fullName:'Ana',email:'ana@example.test',passwordHash:'unused'}), other=createUser(db,{fullName:'Bea',email:'bea@example.test',passwordHash:'unused'});
+  const fake=admissionsPostgrest();
+  for (const store of [createFounderAdmissions({db}),createFounderAdmissions({admin:fake.admin})]) {
+    const at='2026-12-02T15:00:00.000Z';
+    const applied=await store.apply(user.id,'ana@example.test','Urban mobility',at);
+    assert.equal((await store.review(applied.id,'declined',null)).status,'declined');
+    const undone=await store.invite('ana@example.test',hashInvitation('A'.repeat(32)),at);
+    assert.equal(undone.status,'approved');assert.equal(undone.email,'ana@example.test');
+    assert.equal((await store.application(user.id)).status,'approved');
+    const first=await store.invite('lost@example.test',hashInvitation('B'.repeat(32)),at);
+    const second=await store.invite('lost@example.test',hashInvitation('C'.repeat(32)),at);
+    assert.equal(second.id,first.id);assert.equal(second.status,'approved');
+    assert.equal(await store.claim(other.id,{codeHash:hashInvitation('B'.repeat(32))}),false,'the replaced code is refused');
+    assert.equal(await store.claim(other.id,{codeHash:hashInvitation('C'.repeat(32))}),true);
+    assert.ok(!await store.invite('lost@example.test',hashInvitation('D'.repeat(32)),at),'a claimed invitation is not re-issued');
+    assert.equal((await store.claimed(other.id)).email,'lost@example.test');
+    assert.equal(await store.claim(user.id,{verifiedEmail:'ana@example.test'}),true);
+  }
+  assert.equal(fake.rows.find(row=>row.email==='lost@example.test').code_hash,null);
+  // One conditional PATCH, so a claim landing between the desk's two requests is never overwritten.
+  const reissues=fake.patches.filter(({query,body})=>query.email&&!('claimed_by' in body));
+  assert.equal(reissues.length,3);
+  for (const {query,body} of reissues) {assert.equal(query.claimed_by,'is.null');assert.deepEqual(Object.keys(body).sort(),['code_hash','status']);}
 });
 test('the offer in code is the terms version FUNDADORES-2027-v2, frozen', () => {
   assert.equal(FUNDADORES_2027.version, VERSION);
