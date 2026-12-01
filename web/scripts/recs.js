@@ -46,6 +46,18 @@
 
   const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 
+  const interestLabels = new Map([
+    ['mobility', 'home.mobility'], ['movilidad', 'home.mobility'], ['mobilidade', 'home.mobility'],
+    ['public space', 'home.publicSpace'], ['espacio público', 'home.publicSpace'], ['espaço público', 'home.publicSpace'],
+    ['urban data', 'home.urbanData'], ['urban data & tech', 'home.urbanData'],
+    ['datos urbanos', 'home.urbanData'], ['dados urbanos', 'home.urbanData'],
+  ]);
+  function interestLabel(interest) {
+    const key = interestLabels.get(interest.trim().toLowerCase());
+    const translated = key && t(key);
+    return translated && translated !== key ? translated : cap(interest);
+  }
+
   function show(p) {
     messageMode = '';
     card.setAttribute('data-state', 'member');
@@ -56,10 +68,10 @@
     els.role.textContent = [p.role === 'Member' ? '' : p.role, p.city].filter(Boolean).join(' · ');
     els.tags.replaceChildren(...p.interests.slice(0, 3).map((i) => {
       const span = document.createElement('span');
-      span.textContent = cap(i);
+      span.textContent = interestLabel(i);
       return span;
     }));
-    const shared = (p.reasons?.sharedInterests || []).slice(0, 2).map(cap).join(' · ');
+    const shared = (p.reasons?.sharedInterests || []).slice(0, 2).map(interestLabel).join(' · ');
     const mutuals = Number(p.reasons?.mutualConnections || 0);
     const extras = [];
     if (p.reasons?.sameCity) extras.push(t('recs.sameCity'));
@@ -177,6 +189,14 @@
     else if (messageMode) showState(messageMode);
   });
 
-  stack.hidden = false;
-  startLoad();
+  const disclosure = stack.closest?.('details');
+  let initialized = false;
+  function openDeck() {
+    if (initialized || (disclosure && !disclosure.open)) return;
+    initialized = true;
+    stack.hidden = false;
+    startLoad();
+  }
+  disclosure?.addEventListener('toggle', openDeck);
+  openDeck();
 })();

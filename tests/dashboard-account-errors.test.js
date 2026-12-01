@@ -114,7 +114,7 @@ test('P1 and P2/P3: the payments routine follows up deleted accounts and remedie
   assert.match(doc, /`account_deleted`/);
   assert.match(doc, /\*\*A payer who deleted their NODAL account[^*]*\*\*[^\n]*section 12/);
   // P2: from 1 January 2027 the payments page answers 410, so the remedy is a written acceptance from the contact email.
-  assert.match(doc, /From 1 January 2027[^\n]*in writing[^\n]*`FUNDADORES-2027-v1`/);
+  assert.match(doc, /From 12 January 2027[^\n]*in writing[^\n]*`FUNDADORES-2027-v2`/);
   assert.match(doc, /dated after the payment[^\n]*expected/);
   // Staff can retire a single method without taking the remaining one off sale.
   assert.match(doc, /offer each available method independently/);

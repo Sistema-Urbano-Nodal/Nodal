@@ -10,7 +10,7 @@ import {Node} from './helpers/fiiu-ui-harness.js';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const script=read('web/scripts/payments.js'),html=read('web/pages/payments.html');
 const flush=async()=>{for(let i=0;i<10;i++)await new Promise(resolve=>setImmediate(resolve));};
-const VERSION='FUNDADORES-2027-v1';
+const VERSION='FUNDADORES-2027-v2';
 const OFFER={name:'Membresía Fundador 2027',version:VERSION,effectiveFrom:'2026-10-21',endsAt:'2027-01-01T05:00:00.000Z',earlyAccessUntil:'2026-12-31',membershipFrom:'2027-01-01',membershipTo:'2027-12-31',renewalFrom:'2028-01-01',
  seller:{name:'Sistema Urbano',ruc:'20605878815',address:'Calle General Varela 154 A, Miraflores'}};
 const CONTACT={email:'membresia@sistemaurbano.org',complaintsUrl:'https://reclamos.sistemaurbano.org/nodal'};
@@ -40,7 +40,7 @@ function elements(){
 // config: the /api/billing/config answer (or a function of the request count, or a promise of it); answers: what each acceptance
 // POST gets, in turn; restored: the ids of the inputs a browser ticks again from its saved form state before the page script runs;
 // abortSignal: the page's AbortSignal (by default it has none, as Safari before 16 has no AbortSignal.timeout).
-async function page({config=OPEN,me={user:{email:'ana@example.test'}},answers=[CREATED],i18n:dictionary,restored=[],abortSignal,historyState=null,referrer='',search=''}={}){
+async function page({admitted=true,config=OPEN,me={user:{email:'ana@example.test'}},answers=[CREATED],i18n:dictionary,restored=[],abortSignal,historyState=null,referrer='',search=''}={}){
  const nodes=elements(),requests=[],assigned=[],listeners=[],windowListeners={},documentListeners={},timers=[],focused=[];let configs=0;
  for(const id of restored)nodes[id].checked=true;
  for(const node of Object.values(nodes))node.focus=()=>focused.push(node.id);
@@ -48,7 +48,7 @@ async function page({config=OPEN,me={user:{email:'ana@example.test'}},answers=[C
  const i18n=dictionary??fake;
  const queue=[...answers];
   const history={state:historyState,replaceState(value,title,url){this.state=value;this.url=url;}};
- const context={window:{history,nodalI18n:i18n,addEventListener:(type,listener)=>(windowListeners[type]??=[]).push(listener)},URL,URLSearchParams,JSON,...(abortSignal?{AbortSignal:abortSignal}:{}),
+ const context={window:{history,nodalFounderAdmission:{eligible:admitted},nodalI18n:i18n,addEventListener:(type,listener)=>(windowListeners[type]??=[]).push(listener)},URL,URLSearchParams,JSON,...(abortSignal?{AbortSignal:abortSignal}:{}),
   location:{pathname:'/payments.html',search,assign:url=>assigned.push(url),reload:()=>assigned.push('reload')},
   document:{referrer,getElementById:id=>nodes[id]??null,createElement:tag=>new Node(tag),visibilityState:'visible',
    addEventListener:(type,listener)=>(documentListeners[type]??=[]).push(listener),removeEventListener:(type,listener)=>{documentListeners[type]=(documentListeners[type]||[]).filter(other=>other!==listener);}},
@@ -164,7 +164,7 @@ test('only an https link from the answer is followed; anything else is an error 
 });
 
 test('changed terms reload the configuration, clear every tick and say so',async()=>{
- const p=await page({answers:[{status:409,data:{code:'terms_changed',version:'FUNDADORES-2027-v2'}}]});
+ const p=await page({answers:[{status:409,data:{code:'terms_changed',version:'FUNDADORES-2027-v3'}}]});
  p.choose('installments');p.tickAll();await p.submit();await flush();
  assert.equal(p.requests.filter(request=>request.path==='/api/billing/config').length,2,'the configuration is read again');
  assert.deepEqual([...Object.values(p.radios),...p.boxes].map(input=>input.checked),[false,false,false,false,false],'nothing accepted before stands');
@@ -172,7 +172,7 @@ test('changed terms reload the configuration, clear every tick and say so',async
  // The button the member pressed is off, so focus moves to the message that says why, not to the page body.
  assert.equal(p.focused(),'payStatus');
  // A server on terms this page does not carry is not sold from it: the member reloads the page to read them.
- const newer=await page({config:count=>count===1?OPEN:{...OPEN,offer:{...OFFER,version:'FUNDADORES-2027-v2'}},answers:[{status:409,data:{code:'terms_changed',version:'FUNDADORES-2027-v2'}}]});
+ const newer=await page({config:count=>count===1?OPEN:{...OPEN,offer:{...OFFER,version:'FUNDADORES-2027-v3'}},answers:[{status:409,data:{code:'terms_changed',version:'FUNDADORES-2027-v3'}}]});
  newer.choose('once');newer.tickAll();await newer.submit();await flush();
  assert.equal(newer.nodes.payPurchase.hidden,true);assert.equal(newer.nodes.modalidad.hidden,true);
  assert.equal(newer.nodes.payClosed.hidden,false);assert.equal(newer.nodes.payClosed.textContent,'en:y.fund.outdated');
@@ -212,7 +212,7 @@ test('before sign-ups open, after the offer closed, and without an answer, there
   // The shape before the Founder Membership, and an open answer missing what the page needs, read as opening soon.
   [{checkout:true,provider:'mercadopago',annual:{amount:'S/ 240',per:'/ year'},options:[{id:'once',url:MP,amount:'S/ 240'}]},'y.fund.loadError'],[{...OPEN,contact:null},'y.fund.offline'],[{...OPEN,options:[]},'y.fund.offline'],
   [{...OPEN,contact:{email:'not an email',complaintsUrl:CONTACT.complaintsUrl}},'y.fund.offline'],
-  [{...OPEN,offer:{...OFFER,version:'FUNDADORES-2027-v2'}},'y.fund.outdated']]){
+  [{...OPEN,offer:{...OFFER,version:'FUNDADORES-2027-v3'}},'y.fund.outdated']]){
   const p=await page({config}),label=JSON.stringify(config)?.slice(0,80);
   assert.equal(p.nodes.payPurchase.hidden,true,label);assert.equal(p.nodes.modalidad.hidden,true,label);
   assert.equal(p.nodes.payClosed.hidden,false,label);assert.equal(p.nodes.payClosed.textContent,'en:'+key,label);
@@ -337,18 +337,18 @@ test('in Spanish the authorizations read as the terms’ section 3 with the amou
  p.choose('once');assert.equal(n.payPaymentText.textContent,'Autorizo el cobro de S/\u00a0499, incluido IGV, por mi Membresía Fundador 2027.');
  p.choose('installments');
  assert.equal(n.payPaymentText.textContent,'Autorizo dos cobros de S/\u00a0275 cada uno, por un total de S/\u00a0550, incluido IGV: el primero al inscribirme y el segundo automáticamente dos meses calendario después de la fecha de aprobación del primer pago. Si el mes de destino no tiene el día correspondiente, el segundo pago vencerá el último día de ese mes.');
- for(const [key,es] of [['y.fund.offline','La inscripción en línea no está disponible.'],['y.fund.ended','La oferta Membresía Fundador 2027 cerró el 31 de diciembre de 2026.'],['y.fund.continue','Continuar a Mercado Pago'],
+ for(const [key,es] of [['y.fund.offline','La inscripción en línea no está disponible.'],['y.fund.ended','La oferta Membresía Fundador 2027 cerró el 11 de enero de 2027.'],['y.fund.continue','Continuar a Mercado Pago'],
   // What happens after paying: the benefits count from approval (terms §4 and §8), with no other deadline.
   ['y.fund.next','Tus beneficios cuentan desde la aprobación de tu pago. El equipo de NODAL activa tu membresía y te escribe al correo de tu cuenta de NODAL.'],
   // Mercado Pago's notice is not a SUNAT comprobante: the seller issues the boleta for each sale.
   ['y.fund.a4','Mercado Pago te envía por correo la constancia de cada pago, y Sistema Urbano emite la boleta de venta electrónica correspondiente. Si necesitas factura, escribe al correo de atención con tu RUC.'],
-  ['y.fund.authRenew','Autorizo la renovación automática de mi membresía a partir del 1 de enero de 2028, y posteriormente cada 1 de enero, salvo que solicite su no renovación antes del inicio del siguiente período. Entiendo que se aplicará la tarifa regular vigente correspondiente a mi modalidad, con un 5% de descuento mientras conserve activa mi condición de Fundador, y que el precio y las fechas de cobro se me comunicarán antes de la renovación.']])
+  ['y.fund.authRenew','Autorizo la renovación automática de mi membresía a partir del 1 de marzo de 2028, y posteriormente cada 1 de marzo, salvo que solicite su no renovación antes del inicio del siguiente período. Entiendo que se aplicará la tarifa regular vigente correspondiente a mi modalidad, con un 5% de descuento mientras conserve activa mi condición de Fundador, y que el precio y las fechas de cobro se me comunicarán antes de la renovación.']])
   assert.equal(i18n.t(key),es,key);
  assert.equal([i18n.t('y.fund.acceptPre'),i18n.t('y.fund.termsLink'),i18n.t('y.fund.acceptPost')].join(''),'He leído y acepto los Términos comerciales de la Membresía Fundador, incluidos los beneficios de la membresía, su vigencia, el precio total, el calendario de pagos y las condiciones de renovación automática.');
 });
 
 test('the markup is a real form: a labelled radio group, three unticked checkboxes bound to their text, and a button off until JavaScript turns it on',()=>{
- const form=html.slice(html.indexOf('<form'),html.indexOf('</form>'));assert.match(form,/<form class="[^"]*" id="fundForm" novalidate autocomplete="off">/);
+ const form=html.match(/<form\b[^>]*id="fundForm"[^>]*>[\s\S]*?<\/form>/)[0];assert.match(form,/<form class="[^"]*" id="fundForm" novalidate autocomplete="off">/);
  const group=form.slice(form.indexOf('<fieldset'),form.indexOf('</fieldset>'));
  assert.match(group,/<legend>[\s\S]*data-i18n="y\.fund\.chooseTitle"/,'the group is named by its legend');
  for(const [id,value] of [['payOptionOnce','once'],['payOptionInstallments','installments']])assert.match(group,new RegExp(`<label class="pay-choice" id="payChoice\\w+">\\s*<input type="radio" id="${id}" name="option" value="${value}" />`),id);
@@ -415,11 +415,11 @@ test('the button is described by the "tick the three boxes" hint only while that
  p.tick(p.boxes[0],false);assert.equal(n.payContinue.getAttribute('aria-describedby'),'payHint');
 });
 
-test('with the contact email alone the purchase opens and the Libro de Reclamaciones line is left out until its link is set',async()=>{
+test('with the contact email alone the purchase opens and the Libro de Reclamaciones shows its availability until the link is set',async()=>{
  for(const complaintsUrl of [null,'','http://reclamos.example']){
   const p=await page({config:{...OPEN,contact:{email:CONTACT.email,complaintsUrl}}}),n=p.nodes,label=String(complaintsUrl);
   assert.equal(n.payPurchase.hidden,false,label);assert.equal(n.payContactEmail.hidden,false,label);assert.equal(n.payContactEmail.href,'mailto:membresia@sistemaurbano.org',label);
-  assert.equal(n.payComplaintsRow.hidden,true,label);
+  assert.equal(n.payComplaintsRow.hidden,false,label);assert.equal(n.payComplaintsPending.hidden,false,label);assert.equal(n.payComplaints.hidden,true,label);
   p.choose('once');p.tickAll();assert.equal(n.payContinue.disabled,false,label);
  }
  // With the link, and while nothing is open, the line is there.
@@ -530,7 +530,7 @@ test('a single payment option shows its actual price and applicable conditions',
  const paused=await page({config:{...OPEN,paused:true}});
  assert.equal(paused.nodes.payPurchase.hidden,true);
  assert.equal(paused.nodes.payHelp.href,'mailto:'+CONTACT.email);
- const newer=await page({config:{...OPEN,offer:{...OFFER,version:'FUNDADORES-2027-v2'}}});
+ const newer=await page({config:{...OPEN,offer:{...OFFER,version:'FUNDADORES-2027-v3'}}});
  assert.equal(newer.nodes.payReload.hidden,false);
  newer.nodes.payReload.listeners.click();
  assert.deepEqual(newer.assigned,['reload']);
@@ -557,4 +557,10 @@ test('missing payment conditions leave the checkout closed with reload and conta
  assert.equal(p.nodes.payReload.hidden,false);
  assert.equal(p.nodes.payHelp.href,'#contact');
  assert.equal(p.posts().length,0);
+});
+
+test('checkout choices and consent submission stay unavailable until an invitation is verified',async()=>{
+ const p=await page({admitted:false});
+ assert.equal(p.nodes.payPurchase.hidden,true);assert.equal(p.nodes.modalidad.hidden,true);
+ assert.equal(p.nodes.payContinue.disabled,true);
 });

@@ -53,7 +53,7 @@
   /* A calendar day (a date, or a day stored as a UTC boundary) reads the same everywhere. An instant set on the desk
      (a deadline, a start) reads in Lima, the business clock, so no visitor sees another day; with time, as in the
      detail, it also gives the hour and its offset. */
-  function dateText(value, { civil = false, time = false } = {}) {
+  function dateText(value, { civil = false, time = false, deadline = false } = {}) {
     if (!value) return t('catalog.noDeadline');
     const date = new Date(value);
     if (Number.isNaN(date.getTime())) return t('catalog.noDeadline');
@@ -61,7 +61,9 @@
     const utcCivilBoundary = /^\d{4}-\d{2}-\d{2}T(?:00:00:00(?:\.000)?|23:59:59\.999)Z$/.test(value);
     const lang = I18N?.lang || 'en';
     if (civil || dateOnly || utcCivilBoundary) return new Intl.DateTimeFormat(lang, { dateStyle: 'medium', timeZone: 'UTC' }).format(date);
-    return new Intl.DateTimeFormat(lang, time
+    // A deadline known only to the day is stored at the last millisecond of that day in Lima.
+    const endOfLimaDay = deadline && /T04:59:59\.999Z$/.test(value);
+    return new Intl.DateTimeFormat(lang, time && !endOfLimaDay
       ? { day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Lima', timeZoneName: 'short' }
       : { dateStyle: 'medium', timeZone: 'America/Lima' }).format(date);
   }
@@ -96,6 +98,13 @@
     return anchor;
   }
 
+  function founderLink() {
+    const labels = { en:'Founder membership', es:'Membresía Fundador', pt:'Adesão Fundador' };
+    const anchor = create('a', 'catalog-text-link', labels[I18N?.lang] || labels.en);
+    anchor.href = '/fundadores.html';
+    return anchor;
+  }
+
   function renderDispatch(item, onSelect) {
     const row = create('article', `dispatch-row${item.isClosed ? ' is-closed' : ''}`);
     const rail = create('div', 'dispatch-rail');
@@ -116,6 +125,11 @@
     main.append(meta);
 
     const source = create('div', 'dispatch-source');
+    if (item.locked) {
+      source.append(founderLink());
+      row.append(rail, main, source);
+      return row;
+    }
     source.append(sourceAnchor(item),
       create('span', 'source-date', dateText(item.sourceVerifiedAt, { civil: true })));
     const action = item.actionMode === 'external' ? officialAnchor(item, true) : null;
@@ -246,7 +260,7 @@
     addMeta(box, t('catalog.location'), item.location);
     if (item.subtype) addMeta(box, t('catalog.subtype'), t(`catalog.subtype.${item.subtype}`));
     if (item.startsAt) addMeta(box, t('catalog.startsAt'), dateText(item.startsAt, { time: true }));
-    if (item.deadlineAt) addMeta(box, t('catalog.deadline'), dateText(item.deadlineAt, { time: true }));
+    if (item.deadlineAt) addMeta(box, t('catalog.deadline'), dateText(item.deadlineAt, { time: true, deadline: true }));
     if (item.endDate) addMeta(box, t('catalog.endDate'), dateText(item.endDate));
     if (item.sourceVerifiedAt) addMeta(box, t('catalog.sourceVerified'), dateText(item.sourceVerifiedAt, { civil: true }));
     if (item.topics?.length) addMeta(box, t('catalog.topics'), item.topics.join(' · '));
@@ -297,6 +311,7 @@
     detailMeta(item);
     const actions = byId('catalogDetailActions');
     clear(actions);
+    if (item.locked) actions.append(founderLink());
     const sourceHref = safeHttps(item.sourceUrl);
     if (sourceHref) {
       const source = create('a', 'catalog-text-link', item.sourceLabel || t('catalog.openSource'));

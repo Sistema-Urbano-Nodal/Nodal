@@ -11,15 +11,22 @@
     inactive: ['Inactive', 'Inactivo', 'Inativo'],
     activate: ['Activate verified membership', 'Activar membresía verificada', 'Ativar membresia verificada'],
     suspend: ['Suspend training benefits', 'Suspender beneficios de formación', 'Suspender benefícios de formação'],
+    verifyCurrent: ['Have you checked the accepted terms and verified the first payment by 11 January 2027?', '¿Comprobaste las condiciones aceptadas y verificaste el primer pago hasta el 11 de enero de 2027?', 'Conferiu os termos aceitos e verificou o primeiro pagamento até 11 de janeiro de 2027?'],
     verifyActive: ['Have you verified that this member accepted the terms and their first payment was approved by December 31, 2026?', '¿Verificaste que esta persona aceptó las condiciones y que su primer pago se aprobó a más tardar el 31 de diciembre de 2026?', 'Você verificou que esta pessoa aceitou os termos e que o primeiro pagamento foi aprovado até 31 de dezembro de 2026?'],
     verifySuspended: ['Have you verified that access has ended, including any applicable grace period?', '¿Verificaste que terminó el derecho de acceso, incluido el plazo de gracia aplicable?', 'Você verificou o encerramento do direito de acesso, incluindo o prazo de carência aplicável?'],
     managed: ['Members enroll through the 2027 training catalog. Verify payments for additional reservations in Course setup.', 'Los miembros se inscriben en el catálogo de formación 2027. Los pagos de reservas adicionales se verifican en la configuración de la actividad.', 'Os membros se inscrevem no catálogo de formação 2027. Verifique os pagamentos das reservas adicionais na configuração da atividade.'],
     settings: ['2027 training and reservations', 'Formación 2027 y reservas', 'Formação 2027 e reservas'],
-    dateHint: ['Set the activity start date in 2027 to configure its training benefits.', 'Define una fecha de inicio en 2027 para configurar los beneficios de esta actividad.', 'Defina uma data de início em 2027 para configurar os benefícios desta atividade.'],
+    dateHint: ['Set a start date between January 2027 and February 2028.', 'Define una fecha de inicio entre enero de 2027 y febrero de 2028.', 'Defina uma data de início entre janeiro de 2027 e fevereiro de 2028.'],
     kind: ['Activity type', 'Tipo de actividad', 'Tipo de atividade'],
     course: ['Course', 'Curso', 'Curso'],
+    termsVersion: ['Terms accepted by the payer','Condiciones aceptadas por quien pagó','Condições aceitas por quem pagou'],
+    programSlot: ['Included course in the new Founder programme','Curso incluido en el nuevo programa Fundador','Curso incluído no novo programa Fundador'],
+    outside: ['Outside the three-course programme','Fuera del programa de tres cursos','Fora do programa de três cursos'],
+    public_space: ['Public space · March','Espacio público · marzo','Espaço público · março'],
+    mobility: ['Mobility · July','Movilidad · julio','Mobilidade · julho'],
+    climate: ['Climate · September','Clima · septiembre','Clima · setembro'],
     masterclass: ['Masterclass', 'Masterclass', 'Masterclass'],
-    included: ['Eligible for an included Founder place', 'Elegible para una plaza incluida de Fundador', 'Elegível para uma vaga incluída de Fundador'],
+    included: ['Included for members with v1 terms', 'Incluida para miembros con condiciones v1', 'Incluída para membros com termos v1'],
     regular: ['General fee (S/)', 'Tarifa general (S/)', 'Tarifa geral (S/)'],
     promo: ['Promotional fee (S/, optional)', 'Tarifa promocional (S/, opcional)', 'Tarifa promocional (S/, opcional)'],
     capacity: ['Places', 'Cupos', 'Vagas'],
@@ -95,19 +102,26 @@
     const msg = line(), settings = element('div');
     const path = '/api/admin/training/membership';
     let busy = false;
-    function show(member, status) {
+    function show(member, term) {
+      const status=term.status;
       settings.replaceChildren();
       const state = element('p');
       state.append(element('span', 'termStatus'), document.createTextNode(' · '), element('strong', ['active', 'suspended'].includes(status) ? status : 'inactive'));
       const next = status === 'active' ? 'suspended' : 'active';
+      const version=field(settings,'termsVersion','select');
+      for(const value of ['FUNDADORES-2027-v2','FUNDADORES-2027-v1']){
+        const option=element('option');option.value=value;option.textContent=value;version.append(option);
+      }
+      version.value=term.activatedAt ? term.version : 'FUNDADORES-2027-v2';
+      version.disabled=Boolean(term.activatedAt);
       const save = button(next === 'active' ? 'activate' : 'suspend', 'admin-button admin-button-accent');
       save.addEventListener('click', async () => {
         if (busy || email.value.trim() !== member) return;
-        if (!window.confirm(member + '\n' + staffText(next === 'active' ? 'verifyActive' : 'verifySuspended'))) return;
+        if (!window.confirm(member + '\n' + staffText(next === 'active' ? (version.value === 'FUNDADORES-2027-v2' ? 'verifyCurrent' : 'verifyActive') : 'verifySuspended'))) return;
         busy = true; lookup.disabled = save.disabled = email.disabled = true;
         try {
-          const { term } = await request(path, 'PUT', { email: member, status: next, verified: true });
-          show(member, term.status);
+          const { term } = await request(path, 'PUT', { email: member, status: next, verified: true, version:version.value });
+          show(member, term);
         } catch (err) { failure(msg, err); }
         finally { busy = false; lookup.disabled = save.disabled = email.disabled = false; }
       });
@@ -122,7 +136,7 @@
       settings.replaceChildren();
       try {
         const { term } = await request(path + '/lookup', 'POST', { email: member });
-        show(member, term.status);
+        show(member, term);
       } catch (err) { failure(msg, err); }
       finally { busy = false; lookup.disabled = email.disabled = false; }
     });
@@ -146,6 +160,11 @@
         const option = element('option', key); option.value = key; kind.append(option);
       }
       kind.value = config?.kind || 'course';
+      const slot=field(form,'programSlot','select');
+      for(const key of ['outside','public_space','mobility','climate']){
+        const option=element('option',key);option.value=key==='outside'?'':key;slot.append(option);
+      }
+      slot.value=config?.programSlot || '';
       const included = field(form, 'included', 'checkbox');
       included.checked = config?.includedEligible ?? true;
       const centsField = (key, cents) => {
@@ -166,7 +185,7 @@
       form.addEventListener('submit', async e => {
         e.preventDefault();
         if (save.disabled) return;
-        const offering = { kind: kind.value, includedEligible: included.checked,
+        const offering = { kind: kind.value, includedEligible: included.checked, programSlot:slot.value||null,
           regularCents: Math.round(regular.valueAsNumber * 100),
           promoCents: promo.value === '' ? null : Math.round(promo.valueAsNumber * 100),
           capacity: capacity.valueAsNumber };
@@ -217,7 +236,7 @@
     }
     async function load() {
       if (loaded || loading || !details.open) return;
-      if (!String(course.startsOn).startsWith('2027-')) {
+      if (!course.startsOn || course.startsOn < '2027-01-01' || course.startsOn > '2028-02-29') {
         labelText(notice, 'dateHint'); reload.hidden = true; return;
       }
       loading = true; reload.hidden = true;

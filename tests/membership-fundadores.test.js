@@ -11,7 +11,7 @@ import { createSupabaseRepository } from '../server/supabase.js';
 import { FIIU_COURSE_PERK } from '../server/course-perks.js';
 import { FUNDADORES_2027 } from '../server/membership-offer.js';
 
-/* The Founder Membership 2027 (docs/superpowers/specs/2026-10-21-nodal-fundadores-design.md). Every app here gets its own
+/* The Founder Membership 2027 (docs/superpowers/specs/2026-12-01-nodal-fundadores-design.md). Every app here gets its own
    billing settings and clock: Vercel runs the suite with the production environment, and on any date. */
 const ROOT = path.resolve(import.meta.dirname, '..');
 const ONCE = 'https://link.mercadopago.com.pe/nodal-fundadores';
@@ -19,13 +19,13 @@ const TWICE = 'https://www.mercadopago.com.pe/subscriptions/checkout?preapproval
 const ENABLED = { MERCADOPAGO_CHECKOUT_ENABLED: 'true' };
 const ENABLED_WITH_CONTACT = { ...ENABLED, MEMBERSHIP_CONTACT_EMAIL: 'membresias@nodal.example', MEMBERSHIP_COMPLAINTS_URL: 'https://reclamos.example/nodal' };
 const OPEN = { MERCADOPAGO_LINK_ANNUAL: ONCE, MERCADOPAGO_LINK_INSTALLMENTS: TWICE, ...ENABLED_WITH_CONTACT };
-const BEFORE = Date.parse('2026-10-21T15:00:00.000Z');
-const STARTS = Date.parse('2026-10-21T05:00:00.000Z');
-const ENDS = Date.parse('2027-01-01T05:00:00.000Z');
-const VERSION = 'FUNDADORES-2027-v1';
+const BEFORE = Date.parse('2026-12-01T15:00:00.000Z');
+const STARTS = Date.parse('2026-12-01T05:00:00.000Z');
+const ENDS = Date.parse('2027-01-12T05:00:00.000Z');
+const VERSION = 'FUNDADORES-2027-v2';
 const OFFER = {
-  name: 'Membresía Fundador 2027', version: VERSION, effectiveFrom: '2026-10-21', endsAt: '2027-01-01T05:00:00.000Z',
-  earlyAccessUntil: '2026-12-31', membershipFrom: '2027-01-01', membershipTo: '2027-12-31', renewalFrom: '2028-01-01',
+  name: 'Membresía Fundador 2027', version: VERSION, effectiveFrom: '2026-12-01', endsAt: '2027-01-12T05:00:00.000Z',
+  earlyAccessUntil: '2027-02-28', membershipFrom: '2027-03-01', membershipTo: '2028-02-29', renewalFrom: '2028-03-01',
   seller: { name: 'Sistema Urbano', ruc: '20605878815', address: 'Calle General Varela 154 A, Miraflores' },
 };
 const OPTION_ONCE = { id: 'once', amount: 'S/ 499' };
@@ -33,16 +33,22 @@ const OPTION_TWICE = { id: 'installments', amount: 'S/ 550', each: 'S/ 275', cou
 const CONTACT_VIEW = { email: 'membresias@nodal.example', complaintsUrl: 'https://reclamos.example/nodal' };
 const closed = (state, contact = null) => ({ checkout: false, state, offer: OFFER, options: [], contact });
 
-async function boot(t, { billingEnv = OPEN, now = () => BEFORE, pilotMode = false, ...options } = {}) {
+function seedAdmission(db,user) {
+  db.prepare("INSERT INTO founder_admissions(id,email,status,claimed_by,created_at) VALUES(?,?,'approved',?,?)").run(user.id,user.email,user.id,new Date(BEFORE).toISOString());
+}
+async function boot(t, { billingEnv = OPEN, now = () => BEFORE, pilotMode = false, admitted = true, verifiedMembershipEmail, ...options } = {}) {
   const db = createDatabase({ filename: ':memory:' });
   t.after(() => db.close());
-  const server = createProductionApp({ db, billingEnv, now, pilotMode, citySearch: { search: async () => ({ cities: [] }) }, ...options });
+  const repository=createRepository({db});
+  if (verifiedMembershipEmail) repository.verifiedMembershipEmail=verifiedMembershipEmail;
+  const server = createProductionApp({ db, repository, billingEnv, now, pilotMode, citySearch: { search: async () => ({ cities: [] }) }, ...options });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
   const member = (fullName = 'Ana Fundadora', email = 'ana@example.test', role = 'member') => {
     const user = createUser(db, { fullName, email, passwordHash: 'unused', role });
+    if (admitted) seedAdmission(db,user);
     return { user, cookie: createSession(db, user.id).cookie.split(';')[0] };
   };
   return { db, base, member };
@@ -55,9 +61,64 @@ const accept = (base, cookie, body, headers = {}) => fetch(`${base}/api/membersh
 });
 const rows = (db) => db.prepare('SELECT * FROM membership_acceptances ORDER BY accepted_at ASC, rowid ASC').all().map((row) => ({ ...row }));
 
-test('the offer in code is the terms version FUNDADORES-2027-v1, frozen', () => {
+test('Founder admission binds a reviewed application or a one-time invitation to the account before checkout', async t => {
+  let at=BEFORE;
+  const verified=new Map();
+  const {db,base,member}=await boot(t,{admitted:false,now:()=>at,verifiedMembershipEmail:id=>verified.get(id) ?? null});
+  const ana=member(), guest=member('Guest','guest@example.test'), third=member('Third','third@example.test');
+  const staff=member('Organizer','staff@example.test','admin');
+  const route='/api/membership/admission', desk='/api/admin/membership/admissions';
+  const call=async(path,who,body,origin=base)=>{
+    const res=await fetch(base+path,{method:body?'POST':'GET',headers:{Origin:origin,...(who?{Cookie:who.cookie}:{}),'Content-Type':'application/json'},
+      ...(body?{body:JSON.stringify(body)}:{})});
+    return [res.status,await res.json()];
+  };
+  assert.equal((await call(route,null))[0],401);
+  assert.equal((await call(desk,ana))[0],403);
+  assert.equal((await call(route,ana,{action:'apply',reason:'Urban mobility'},'https://wrong.example'))[0],403);
+  assert.equal((await call('/api/membership/acceptances',ana,valid()))[0],403);
+  assert.equal(rows(db).length,0);
+  assert.deepEqual(await call(route,ana),[200,{open:true,eligible:false,application:null}]);
+  assert.deepEqual(await call(route,ana,{action:'apply',reason:'  Urban mobility  ',email:guest.user.email}),[200,{status:'pending'}]);
+  assert.deepEqual(await call(route,ana,{action:'apply',reason:'Second submission'}),[200,{status:'pending'}]);
+  const [application]=(await call(desk,staff))[1].applications;
+  assert.equal(application.email,ana.user.email);
+  assert.equal(application.reason,'Urban mobility');
+  const [,approval]=await call(desk,staff,{action:'approve',id:application.id});
+  assert.match(approval.code,/^[A-F0-9]{32}$/);
+  assert.equal(db.prepare('SELECT length(code_hash) AS n FROM founder_admissions').get().n,64);
+  assert.deepEqual(await call(route,ana),[200,{open:true,eligible:false,application:'approved'}]);
+  assert.equal((await call(desk,staff,{action:'decline',id:application.id}))[0],409);
+  assert.equal((await call(route,ana,{action:'verify',email:ana.user.email}))[0],403,'the address supplied in the request cannot verify itself');
+  verified.set(ana.user.id,ana.user.email);
+  assert.deepEqual(await call(route,ana,{action:'verify'}),[200,{eligible:true}]);
+  assert.equal(db.prepare('SELECT code_hash FROM founder_admissions WHERE id=?').get(application.id).code_hash,null);
+  assert.equal((await call(route,guest,{action:'verify',code:approval.code}))[0],403);
+  assert.equal((await call('/api/membership/acceptances',ana,{...valid(),version:'FUNDADORES-2027-v1'}))[0],409);
+  const [accepted,receipt]=await call('/api/membership/acceptances',ana,valid());
+  assert.equal(accepted,201);assert.equal(receipt.url,ONCE);
+  assert.equal(rows(db)[0].terms_version,VERSION);
+  assert.equal(db.prepare('SELECT founder_since FROM users WHERE id=?').get(ana.user.id).founder_since,null);
+  const [,invite]=await call(desk,staff,{action:'invite',email:'invited@example.test'});
+  assert.match(invite.code,/^[A-F0-9]{32}$/);
+  const verify=who=>call(route,who,{action:'verify',code:invite.code.toLowerCase()});
+  const race=await Promise.all([verify(guest),verify(third)]);
+  assert.deepEqual(race.map(([status])=>status).sort(),[200,403]);
+  const [winner,loser]=race[0][0]===200?[guest,third]:[third,guest];
+  assert.deepEqual(await verify(winner),[200,{eligible:true}]);
+  assert.equal((await verify(loser))[0],403);
+  assert.deepEqual(await call(route,loser,{action:'apply',reason:'Learning network'}),[200,{status:'pending'}]);
+  const waiting=(await call(desk,staff))[1].applications[0];
+  assert.deepEqual(await call(desk,staff,{action:'decline',id:waiting.id}),[200,{status:'declined'}]);
+  assert.equal((await call(route,loser))[1].application,'declined');
+  assert.equal((await call(route,loser,{action:'apply',reason:'Again'}))[1].status,'declined');
+  at=ENDS;
+  assert.equal((await call(route,ana))[1].open,false);
+  assert.equal((await call(desk,staff,{action:'invite',email:'late@example.test'}))[0],410);
+});
+test('the offer in code is the terms version FUNDADORES-2027-v2, frozen', () => {
   assert.equal(FUNDADORES_2027.version, VERSION);
-  assert.equal(FUNDADORES_2027.endsAt, '2027-01-01T05:00:00.000Z', '31 Dec 2026, 23:59:59 in Lima is the last moment');
+  assert.equal(FUNDADORES_2027.endsAt, '2027-01-12T05:00:00.000Z', '11 Jan 2027, 23:59:59 in Lima is the last moment');
   assert.equal(FUNDADORES_2027.effectiveFromAt, `${FUNDADORES_2027.effectiveFrom}T05:00:00.000Z`, '00:00 in Lima on the day the terms take effect');
   assert.deepEqual(FUNDADORES_2027.options, { once: { amount: 'S/ 499' }, installments: { each: 'S/ 275', total: 'S/ 550', count: 2, monthsApart: 2 } });
   assert.deepEqual(FUNDADORES_2027.seller, OFFER.seller);
@@ -118,7 +179,7 @@ test('billing config stays "soon" until an option and the contact email are set;
   const withoutBook = publicBillingConfig({ ...OPEN, MEMBERSHIP_COMPLAINTS_URL: '' }, BEFORE);
   assert.equal(withoutBook.state, 'open', 'no complaints book yet');assert.equal(withoutBook.checkout, true);
   assert.deepEqual(withoutBook.contact, { email: CONTACT_VIEW.email, complaintsUrl: null });
-  assert.deepEqual(publicBillingConfig({ ...OPEN, MEMBERSHIP_CONTACT_EMAIL: '  ' }, BEFORE), closed('soon'), 'no contact email');
+  assert.deepEqual(publicBillingConfig({ ...OPEN, MEMBERSHIP_CONTACT_EMAIL: '  ' }, BEFORE), closed('soon',{...CONTACT_VIEW,email:null}), 'no contact email');
   assert.deepEqual(publicBillingConfig(ENABLED_WITH_CONTACT, BEFORE), closed('soon', CONTACT_VIEW), 'a contact without links');
   assert.deepEqual(publicBillingConfig({ ...ENABLED_WITH_CONTACT, MERCADOPAGO_LINK_ANNUAL: 'https://evil.example/pay', MERCADOPAGO_LINK_INSTALLMENTS: 'http://link.mercadopago.com.pe/x' }, BEFORE), closed('soon', CONTACT_VIEW), 'only bad links');
   // The default clock is the real one.
@@ -127,7 +188,7 @@ test('billing config stays "soon" until an option and the contact email are set;
 
 test('billing config stays "soon" before the terms take effect (21 Oct 2026, 00:00 Lima), whatever is configured', () => {
   assert.deepEqual(publicBillingConfig(OPEN, STARTS - 1), closed('soon', CONTACT_VIEW), 'the last millisecond of 20 Oct 2026 in Lima');
-  assert.deepEqual(publicBillingConfig(OPEN, Date.parse('2026-10-20T15:00:00.000Z')), closed('soon', CONTACT_VIEW), 'the day before');
+  assert.deepEqual(publicBillingConfig(OPEN, Date.parse('2026-11-30T15:00:00.000Z')), closed('soon', CONTACT_VIEW), 'the day before');
   assert.equal(publicBillingConfig(OPEN, STARTS).state, 'open', 'exactly when the terms take effect');
 });
 
@@ -184,7 +245,7 @@ test('a contact email that is not a plain address keeps the membership closed, a
   t.after(() => { console.warn = original; });
   for (const email of ['not-an-email', 'a@b', 'membresias@nodal', 'two@@nodal.example', 'with space@nodal.example', 'x@nodal.example?subject=hi',
     '<membresias@nodal.example>', 'mailto:membresias@nodal.example', 'membresias@nodal.example,other@nodal.example', `${'a'.repeat(250)}@nodal.example`]) {
-    assert.deepEqual(publicBillingConfig({ ...OPEN, MEMBERSHIP_CONTACT_EMAIL: email }, BEFORE), closed('soon'), email);
+    assert.deepEqual(publicBillingConfig({ ...OPEN, MEMBERSHIP_CONTACT_EMAIL: email }, BEFORE), closed('soon',{...CONTACT_VIEW,email:null}), email);
   }
   for (const url of ['http://reclamos.example/nodal', 'https://user:pass@reclamos.example/nodal', 'https://user@reclamos.example/nodal', 'javascript:alert(1)',
     'not a url', '//reclamos.example/nodal', 'ftp://reclamos.example/nodal', 'data:text/html,hi']) {
@@ -219,7 +280,7 @@ test('an acceptance needs a signed-in, same-origin request with exactly true fla
     assert.equal(res.status, 400, JSON.stringify(body));
     assert.deepEqual(await res.json(), { code: 'acceptance_invalid' });
   }
-  for (const version of ['FUNDADORES-2027-v0', 'fundadores-2027-v1', '', undefined, 1]) {
+  for (const version of ['FUNDADORES-2027-v0', 'fundadores-2027-v2','FUNDADORES-2027-v1', '', undefined, 1]) {
     const res = await accept(base, cookie, { ...valid(), version });
     assert.equal(res.status, 409, String(version));
     assert.deepEqual(await res.json(), { code: 'terms_changed', version: VERSION });
@@ -295,7 +356,7 @@ test('an acceptance stores who accepted what and when, and answers the Mercado P
   const once = await first.json();
   assert.equal(once.url, ONCE);
   assert.match(once.acceptance.id, /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
-  assert.deepEqual(once.acceptance, { id: once.acceptance.id, option: 'once', version: VERSION, acceptedAt: '2026-10-21T15:00:00.000Z' });
+  assert.deepEqual(once.acceptance, { id: once.acceptance.id, option: 'once', version: VERSION, acceptedAt: '2026-12-01T15:00:00.000Z' });
   at += 60000;
   const second = await accept(base, cookie, valid('installments'));
   assert.equal(second.status, 201);
@@ -304,8 +365,8 @@ test('an acceptance stores who accepted what and when, and answers the Mercado P
   assert.equal(twice.acceptance.option, 'installments');
   const authorizations = JSON.stringify({ terms: true, payment: true, renewal: true });
   assert.deepEqual(rows(db), [
-    { id: once.acceptance.id, user_id: user.id, email: 'ana@example.test', full_name: 'Ana Fundadora', option: 'once', terms_version: VERSION, amount_text: 'S/ 499', authorizations, accepted_at: '2026-10-21T15:00:00.000Z' },
-    { id: twice.acceptance.id, user_id: user.id, email: 'ana@example.test', full_name: 'Ana Fundadora', option: 'installments', terms_version: VERSION, amount_text: '2 × S/ 275 (S/ 550)', authorizations, accepted_at: '2026-10-21T15:01:00.000Z' },
+    { id: once.acceptance.id, user_id: user.id, email: 'ana@example.test', full_name: 'Ana Fundadora', option: 'once', terms_version: VERSION, amount_text: 'S/ 499', authorizations, accepted_at: '2026-12-01T15:00:00.000Z' },
+    { id: twice.acceptance.id, user_id: user.id, email: 'ana@example.test', full_name: 'Ana Fundadora', option: 'installments', terms_version: VERSION, amount_text: '2 × S/ 275 (S/ 550)', authorizations, accepted_at: '2026-12-01T15:01:00.000Z' },
   ]);
 });
 
@@ -321,6 +382,7 @@ test('a storage failure is answered 503 and reported; a deliberate refusal is no
   t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
   const user = createUser(db, { fullName: 'Ana', email: 'ana@example.test', passwordHash: 'unused' });
+  seedAdmission(db,user);
   const cookie = createSession(db, user.id).cookie.split(';')[0];
   assert.equal((await accept(base, cookie, valid('installments'))).status, 503, 'not offered');
   assert.deepEqual(reports, [], 'a closed option is not an error');
@@ -360,8 +422,8 @@ test('the acceptances CSV is for platform admins, newest first, with Lima time b
   assert.deepEqual(bytes.subarray(3).toString('utf8').split('\r\n'), [
     '"accepted_at","accepted_at_lima","full_name","email","option","amount","terms_version","account_deleted"',
     `"2027-01-01T02:10:00.000Z","2026-12-31 21:10","Carla","carla@example.test","once","S/ 499","${VERSION}",""`,
-    `"2026-10-21T15:01:00.000Z","2026-10-21 10:01","Beatriz","beatriz@example.test","installments","2 × S/ 275 (S/ 550)","${VERSION}",""`,
-    `"2026-10-21T15:00:00.000Z","2026-10-21 10:00","'=HYPERLINK(""https://evil.example"",""x"")","hostile@example.test","once","S/ 499","${VERSION}",""`,
+    `"2026-12-01T15:01:00.000Z","2026-12-01 10:01","Beatriz","beatriz@example.test","installments","2 × S/ 275 (S/ 550)","${VERSION}",""`,
+    `"2026-12-01T15:00:00.000Z","2026-12-01 10:00","'=HYPERLINK(""https://evil.example"",""x"")","hostile@example.test","once","S/ 499","${VERSION}",""`,
   ]);
   assert.equal((await fetch(csvUrl, { method: 'POST', headers: { Cookie: admin.cookie, Origin: base } })).status, 404, 'read only');
 });
@@ -375,7 +437,7 @@ test('a member\'s export includes their acceptances, and deleting the account ke
   const { data } = await (await fetch(`${base}/api/me/export`, { headers: { Cookie: ana.cookie } })).json();
   assert.deepEqual(data.membershipAcceptances, [{
     id: acceptance.id, option: 'installments', termsVersion: VERSION, amountText: '2 × S/ 275 (S/ 550)',
-    authorizations: { terms: true, payment: true, renewal: true }, email: 'ana@example.test', fullName: 'Ana Fundadora', acceptedAt: '2026-10-21T15:00:00.000Z',
+    authorizations: { terms: true, payment: true, renewal: true }, email: 'ana@example.test', fullName: 'Ana Fundadora', acceptedAt: '2026-12-01T15:00:00.000Z',
   }]);
   const deleted = await fetch(`${base}/api/me`, { method: 'DELETE', headers: { Cookie: ana.cookie, Origin: base, 'Content-Type': 'application/json' }, body: JSON.stringify({ confirmEmail: 'ana@example.test' }) });
   assert.equal(deleted.status, 200);
@@ -439,11 +501,11 @@ const SUPABASE_ENV = { NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co', 
 const USER_ID = '00000000-0000-0000-0000-000000000001';
 const ROW = {
   id: '11111111-1111-4111-8111-111111111111', user_id: USER_ID, email: 'ana@example.test', full_name: 'Ana Fundadora', option: 'once',
-  terms_version: VERSION, amount_text: 'S/ 499', authorizations: { terms: true, payment: true, renewal: true }, accepted_at: '2026-10-21T15:00:00+00:00',
+  terms_version: VERSION, amount_text: 'S/ 499', authorizations: { terms: true, payment: true, renewal: true }, accepted_at: '2026-12-01T15:00:00+00:00',
 };
 const RECORD = {
   id: ROW.id, userId: USER_ID, email: 'ana@example.test', fullName: 'Ana Fundadora', option: 'once', termsVersion: VERSION,
-  amountText: 'S/ 499', authorizations: { terms: true, payment: true, renewal: true }, acceptedAt: '2026-10-21T15:00:00.000Z',
+  amountText: 'S/ 499', authorizations: { terms: true, payment: true, renewal: true }, acceptedAt: '2026-12-01T15:00:00.000Z',
 };
 function supabaseFake(acceptanceRows = [ROW]) {
   const calls = [];
@@ -463,6 +525,17 @@ function supabaseFake(acceptanceRows = [ROW]) {
   return { calls, repository: createSupabaseRepository({ env: SUPABASE_ENV, fetchImpl }) };
 }
 
+test('only the confirmed, active GoTrue email on the same account verifies an invitation',async()=>{
+  const user={id:USER_ID,email:'Ana@Example.Test',email_confirmed_at:'2026-12-01T05:00:00Z'};
+  for(const [data,expected] of [[user,'ana@example.test'],[{...user,email_confirmed_at:null},null],
+      [{...user,id:'another'},null],[{...user,is_anonymous:true},null],[{...user,banned_until:'2099-01-01T00:00:00Z'},null]]){
+    const repository=createSupabaseRepository({env:SUPABASE_ENV,fetchImpl:async raw=>{
+      assert.equal(new URL(raw).pathname,'/auth/v1/admin/users/'+USER_ID);
+      return Response.json(data);
+    }});
+    assert.equal(await repository.verifiedMembershipEmail(USER_ID),expected);
+  }
+});
 test('Supabase stores an acceptance with the service role in one insert and answers the record', async () => {
   const { calls, repository } = supabaseFake();
   assert.deepEqual(await repository.recordMembershipAcceptance(RECORD), RECORD);
@@ -471,15 +544,15 @@ test('Supabase stores an acceptance with the service role in one insert and answ
   assert.equal(calls[0].url.pathname, '/rest/v1/membership_acceptances');
   assert.equal(calls[0].headers.Prefer, 'return=minimal');
   assert.equal(calls[0].headers.Authorization, 'Bearer test-server-key');
-  assert.deepEqual(calls[0].body, [{ ...ROW, accepted_at: '2026-10-21T15:00:00.000Z' }]);
+  assert.deepEqual(calls[0].body, [{ ...ROW, accepted_at: '2026-12-01T15:00:00.000Z' }]);
 });
 
 test('Supabase lists acceptances newest first, page by page up to the limit, and exports a member\'s own', async () => {
-  const many = Array.from({ length: 5 }, (_, i) => ({ ...ROW, id: `${i}1111111-1111-4111-8111-111111111111`, accepted_at: `2026-10-2${5 - i}T15:00:00+00:00` }));
+  const many = Array.from({ length: 5 }, (_, i) => ({ ...ROW, id: `${i}1111111-1111-4111-8111-111111111111`, accepted_at: `2026-12-0${5 - i}T15:00:00+00:00` }));
   const { calls, repository } = supabaseFake(many);
   const listed = await repository.listMembershipAcceptances();
-  assert.deepEqual(listed.map((row) => row.acceptedAt), ['2026-10-25T15:00:00.000Z', '2026-10-24T15:00:00.000Z', '2026-10-23T15:00:00.000Z', '2026-10-22T15:00:00.000Z', '2026-10-21T15:00:00.000Z']);
-  assert.deepEqual(listed[0], { ...RECORD, id: many[0].id, acceptedAt: '2026-10-25T15:00:00.000Z' });
+  assert.deepEqual(listed.map((row) => row.acceptedAt), ['2026-12-05T15:00:00.000Z', '2026-12-04T15:00:00.000Z', '2026-12-03T15:00:00.000Z', '2026-12-02T15:00:00.000Z', '2026-12-01T15:00:00.000Z']);
+  assert.deepEqual(listed[0], { ...RECORD, id: many[0].id, acceptedAt: '2026-12-05T15:00:00.000Z' });
   for (const call of calls) {
     assert.equal(call.url.searchParams.get('order'), 'accepted_at.desc,id.desc');
     assert.ok(Number(call.url.searchParams.get('limit')) <= 500);
@@ -487,7 +560,7 @@ test('Supabase lists acceptances newest first, page by page up to the limit, and
   assert.deepEqual((await supabaseFake(many).repository.listMembershipAcceptances({ limit: 3 })).length, 3);
   const exporting = supabaseFake();
   const exported = await exporting.repository.exportUserData(USER_ID);
-  assert.deepEqual(exported.membershipAcceptances, [{ id: ROW.id, option: 'once', termsVersion: VERSION, amountText: 'S/ 499', authorizations: RECORD.authorizations, email: 'ana@example.test', fullName: 'Ana Fundadora', acceptedAt: '2026-10-21T15:00:00.000Z' }]);
+  assert.deepEqual(exported.membershipAcceptances, [{ id: ROW.id, option: 'once', termsVersion: VERSION, amountText: 'S/ 499', authorizations: RECORD.authorizations, email: 'ana@example.test', fullName: 'Ana Fundadora', acceptedAt: '2026-12-01T15:00:00.000Z' }]);
   const scoped = exporting.calls.filter((call) => call.url.pathname === '/rest/v1/membership_acceptances');
   assert.ok(scoped.length > 0 && scoped.every((call) => call.url.searchParams.get('user_id') === `eq.${USER_ID}`), 'only the member\'s own records');
 });

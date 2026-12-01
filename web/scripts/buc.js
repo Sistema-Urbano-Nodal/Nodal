@@ -45,7 +45,7 @@
   {terms:['metodología','metodologías','methodology','methodologies','method','methods','método','métodos'],category:4,q:'metodología',label:['methods','metodologías','metodologias']},
   {terms:['inclusión','inclusão','diversidad','diversity','diversidade'],category:8,q:'inclusión',label:['inclusion','inclusión','inclusão']},
  ];
- const LANGS=['en','es','pt'],CONTEXTS=['console','knowledge','session','course','chat'],BLOCK=/^[a-z0-9-]{1,60}$/,HOME='https://buc.sistemaurbano.org/';
+ const LANGS=['en','es','pt'],CONTEXTS=['console','knowledge','resources','session','course','chat'],BLOCK=/^[a-z0-9-]{1,60}$/,HOME='https://buc.sistemaurbano.org/';
  const lang=()=>window.nodalI18n?.lang||document.documentElement?.lang||'en';
  const say=(key,words='')=>(rows[key]?.[Math.max(0,LANGS.indexOf(lang()))]||key).replace('{words}',words);
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};

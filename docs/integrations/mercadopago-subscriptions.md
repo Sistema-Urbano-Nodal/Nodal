@@ -1,6 +1,12 @@
 # Mercado Pago subscriptions: notes for the full integration
 
-Researched 19-20 Oct 2026 from the Peru developer docs (`mercadopago.com.pe/developers`, `.md` exports) and the official Node SDK source (`mercadopago/sdk-nodejs`, v3.6.1). None of Mercado Pago's pages carries a date, so re-check before building. Until then, NODAL sells the Supporting membership through payment links ([supporter-payments.md](../supporter-payments.md)).
+Researched 19-20 Oct 2026 from the Peru developer docs (`mercadopago.com.pe/developers`, `.md` exports) and the official Node SDK source (`mercadopago/sdk-nodejs`, v3.6.1). None of Mercado Pago's pages carries a date, so re-check before building. Until then, NODAL sells the Founder membership through payment links ([supporter-payments.md](../supporter-payments.md)).
+
+## December 2026 checkout review
+
+The 2027 offer has two separate payment flows. A hosted Card Payment Brick could collect the single S/499 charge on NODAL. The installment option needs an authorised subscription for S/275 every two calendar months, capped at two charges. An invitation and a terms acceptance identify a member; payment confirmation must come from the seller’s Mercado Pago account.
+
+The current deployment has hosted seller links. Embedding payments would require the seller’s application credentials, a test buyer and seller, payment-result notifications with verified signatures, deduplication and reconciliation before activating paid access. The link-based checkout remains usable while those arrangements are made. Validate both paths with test accounts before switching a payment method. [Card Payment Brick](https://www.mercadopago.com.pe/developers/en/docs/checkout-bricks/card-payment-brick/payment-submission) · [Subscription plans](https://www.mercadopago.com.pe/developers/en/reference/online-payments/subscriptions/get-preapproval-plan/get) · [Webhook verification](https://www.mercadopago.com.pe/developers/en/docs/checkout-bricks/additional-content/your-integrations/notifications/webhooks)
 
 ## Accounts and credentials
 

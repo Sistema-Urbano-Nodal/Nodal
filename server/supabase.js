@@ -1,3 +1,4 @@
+import {createFounderAdmissions} from './founder-admissions.js';
 import {catalogColumns, catalogCoverUpdate, catalogCoverView, postgresJpeg} from './publication-cover.js';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { parseCookies, sessionCookie, validateEmail, validatePassword } from './auth.js';
@@ -513,7 +514,7 @@ function catalogListQuery(query = {}, viewer = null, { offset = 0, batchSize = 2
   const limit = Math.min(Math.max(Number(query.limit) || 24, 1), 24);
   const out = {
     select: CATALOG_SELECT,
-    order: 'featured.desc,deadline_at.asc.nullslast,published_at.desc.nullslast,id.asc',
+    order: query.sort === 'recent' ? 'featured.desc,published_at.desc.nullslast,id.asc' : 'featured.desc,deadline_at.asc.nullslast,published_at.desc.nullslast,id.asc',
     limit: batchSize,
     offset,
   };
@@ -841,6 +842,12 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
 
   return {
     kind: 'supabase',
+    admissions: createFounderAdmissions({admin}),
+    async verifiedMembershipEmail(id) {
+      const result = await admin.auth('/admin/users/' + encodeURIComponent(id), {signal: AbortSignal.timeout(15000)});
+      const user = result?.user || result;
+      return user?.id === id && confirmedCourseUser(user) && !bannedCourseUser(user) ? courseEmail(user.email) : null;
+    },
     async findCourseAccount(value) {
       const email = checkedCourseEmail(value);
       // Anchored, escaped regex gives case-insensitive equality. ILIKE treats
@@ -1435,7 +1442,7 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
       let nextCursor = null;
       if (items.length > page.length) nextCursor = encodeCatalogCursor(catalogSortTuple(page.at(-1)));
       else if (rows.length === batchSize && lastRead) nextCursor = encodeCatalogCursor(lastRead);
-      return { items: page, nextCursor };
+      return { items: page, nextCursor: query.sort === 'recent' ? null : nextCursor };
     },
     async getCatalogItem(id, viewer = null) {
       // catalog_items.id is a uuid: a guessed slug is missing, without a provider call PostgREST would refuse (22P02).

@@ -116,7 +116,7 @@ export const BLOCK_TO_BUC=Object.freeze(Object.fromEntries(Object.entries({
 }).map(([id,categories])=>[id,Object.freeze(categories)])));
 export const isBucBlock=id=>typeof id==='string'&&Object.hasOwn(BLOCK_TO_BUC,id);
 
-export const READINGS_CONTEXTS=Object.freeze(['console','knowledge','session','course','chat']);
+export const READINGS_CONTEXTS=Object.freeze(['console','knowledge','resources','session','course','chat']);
 
 const MAX_LINKS=4;
 export function bucSearchUrl({category=null,words='',context}={}){
@@ -338,7 +338,7 @@ export function parseReadingsQuery(params){
   if(limit!==null&&!/^(?:[1-9]|1[0-2])$/.test(limit))throw refuse();
   const context=one('context');
   if(context!==null&&!READINGS_CONTEXTS.includes(context))throw refuse();
-  if(!topics.length&&!categories.length&&block===null&&q===null&&context!=='knowledge'&&context!=='session')throw refuse();
+  if(!topics.length&&!categories.length&&block===null&&q===null&&context!=='knowledge'&&context!=='resources'&&context!=='session')throw refuse();
   return {topics,categories,block:block===GENERAL_SPACE.id?null:block,q:entry?.q??'',limit:limit===null?4:Number(limit),context:context??undefined};
 }
 

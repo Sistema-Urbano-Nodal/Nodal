@@ -820,10 +820,12 @@ export function listCatalogItems(db, query = {}, viewer = null) {
     .map(catalogItemFromRow)
     .filter((item) => visibleCatalogItem(item, viewer))
     .filter((item) => matchesCatalogQuery(item, query))
-    .sort((left, right) => compareCatalogTuples(catalogSortTuple(left), catalogSortTuple(right)))
+    .sort((left, right) => query.sort === 'recent'
+      ? Number(right.featured) - Number(left.featured) || (right.publishedAt || '').localeCompare(left.publishedAt || '') || left.id.localeCompare(right.id)
+      : compareCatalogTuples(catalogSortTuple(left), catalogSortTuple(right)))
     .filter((item) => !cursor || compareCatalogTuples(catalogSortTuple(item), cursor) > 0);
   const page = items.slice(0, limit);
-  return { items: page, nextCursor: items.length > page.length ? encodeCatalogCursor(catalogSortTuple(page.at(-1))) : null };
+  return { items: page, nextCursor: query.sort !== 'recent' && items.length > page.length ? encodeCatalogCursor(catalogSortTuple(page.at(-1))) : null };
 }
 
 export function getCatalogItem(db, id, viewer = null) {

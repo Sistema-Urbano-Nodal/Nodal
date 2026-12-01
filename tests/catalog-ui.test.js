@@ -360,21 +360,19 @@ function dictionaryKeys(source, name) {
   return new Set(Object.keys(vm.runInNewContext(`(${match[1]})`)));
 }
 
-test('homepage leads with membership choices and retains the network story and festival archive', () => {
+test('the homepage explains the benefits and shows the dated count before describing membership', () => {
   const html = index();
-  assert.match(html, /<body data-page="home">/);
-  assert.match(html, /data-i18n="hero\.building">A living network</);
-  assert.match(html, /data-i18n="hero\.infra">for Latin America's</);
-  assert.match(html, /data-i18n="hero\.collabMark">urban transformation</);
   const order = [...html.matchAll(/<section\b[^>]*\bid="([^"]+)"/g)].map((match) => match[1]);
-  assert.deepEqual(order, ['home', 'membership', 'about', 'urbanismo', 'platform', 'profile', 'resources', 'fiiu']);
-  for (const id of ['about', 'problem', 'insight', 'knowledge', 'partners', 'leaderRow']) {
-    assert.equal(html.split(`id="${id}"`).length, 2, `#${id} still points to one destination`);
+  assert.deepEqual(order,['home','resources','community-count','about','membership','profile','questions','join']);
+  for(const id of ['problem','insight','knowledge','partners','leaderRow','urbanismo','platform']){
+    assert.equal(html.split('id="'+id+'"').length,2,id);
   }
-  for (const href of ['courses.html', 'opportunities.html?kind=resource,case_study', 'opportunities.html?kind=opportunity']) {
-    assert.ok(html.includes(`href="${href}"`), href);
-  }
-  assert.doesNotMatch(html, /(?:src|href)="(?:catalog|courses|pilot(?:-i18n)?)\.(?:js|css)/);
+  assert.ok(html.includes('<strong>525</strong>'));
+  assert.match(html,/NODAL registration records, 14 November 2026. Includes team accounts/);
+  assert.match(html,/href="resources\.html#opportunities" data-i18n="home\.benefitOpps"/);
+  assert.match(html,/href="knowledge\.html" data-i18n="home\.benefitLearn"/);
+  assert.doesNotMatch(html,/href="opportunities\.html\?kind=/);
+  assert.doesNotMatch(html,/href="payments\.html"/);
 });
 
 test('catalog head and shared graph accessibility labels follow EN, ES, and PT', () => {
@@ -1588,6 +1586,9 @@ test('the landing match deck makes one request and a signed-out 401 shows the si
   card.querySelector = (selector) => parts[selector] ?? null;
   const stack = fake('matchStack');
   stack.querySelector = () => card;
+  let toggle;
+  const disclosure={open:false,addEventListener(event,handler){assert.equal(event,'toggle');toggle=handler;}};
+  stack.closest = () => disclosure;
   const requests = [];
   const context = {
     document: { getElementById: (id) => (id === 'matchStack' ? stack : null), createElement: (tag) => fake(tag) },
@@ -1597,6 +1598,8 @@ test('the landing match deck makes one request and a signed-out 401 shows the si
     setTimeout, requestAnimationFrame: () => {},
   };
   vm.runInNewContext(read('web', 'scripts', 'recs.js'), context, { filename: 'recs.js' });
+  assert.deepEqual(requests,[], 'visiting the public example requires no personal data');
+  disclosure.open=true;toggle();disclosure.open=false;toggle();disclosure.open=true;toggle();
   for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
   assert.deepEqual(requests, ['/api/recommendations/me'], 'no separate /api/auth/state round trip');
   assert.equal(parts['.match-name'].textContent, 'recs.auth.title');
@@ -1911,6 +1914,7 @@ test('desk lists NODAL news with pagination and creates a post idempotently with
   const set = (id, value) => { h.ids.get(id).value = value; };
   set('adminNewsTitle', '  Course closed  ');
   set('adminNewsByline', '  Redacción NODAL  ');
+  set('adminNewsCategory', 'case');
   set('adminNewsBody', 'The first course is full.\nThe next one opens in November.');
   set('adminNewsUrl', 'https://nodal.example/courses');
   h.ids.get('adminNewsPinned').checked = true;
@@ -1923,7 +1927,7 @@ test('desk lists NODAL news with pagination and creates a post idempotently with
   const [first, second] = posts.map((request) => JSON.parse(request.options.body));
   assert.match(first.id, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
   assert.equal(second.id, first.id, 'a retry reuses the client id so the server can answer with the stored post');
-  assert.deepEqual(second, { id: first.id, title: 'Course closed', body: 'The first course is full.\nThe next one opens in November.', publicByline: 'Redacción NODAL', url: 'https://nodal.example/courses', pinned: true, status: 'published' });
+  assert.deepEqual(second, { id: first.id, title: 'Course closed', category: 'case', body: 'The first course is full.\nThe next one opens in November.', publicByline: 'Redacción NODAL', url: 'https://nodal.example/courses', pinned: true, status: 'published' });
   assert.equal(posts[1].options.headers['Content-Type'], 'application/json');
   assert.equal(h.api.news.items[0].id, first.id, 'the new post leads the list');
   assert.equal(h.api.news.current.id, first.id);
@@ -1982,7 +1986,7 @@ test('a new post whose lost save reached the server is never reported as publish
   await h.ids.get('adminNewsConflictOverwrite').listeners.get('click')();
   assert.equal(requests.at(-1).options.method, 'PATCH');
   assert.equal(requests.at(-1).url, `/api/admin/news/${second}`);
-  assert.deepEqual(requests.at(-1).body, { version: 1, title: 'New title', body: '', publicByline: '', url: '', pinned: false, status: 'published' });
+  assert.deepEqual(requests.at(-1).body, { version: 1, title: 'New title', category: 'news', body: '', publicByline: '', url: '', pinned: false, status: 'published' });
   assert.equal(h.ids.get('adminNewsStatus').textContent, 'Published. Members see it now.');
   assert.equal(h.api.news.current.version, 2);
 
@@ -2054,7 +2058,7 @@ test('desk news edits send the version, survive conflicts and deletions elsewher
   assert.equal(await h.api.saveNews('published'), false);
   assert.equal(requests[0].url, '/api/admin/news/n1');
   assert.equal(requests[0].options.method, 'PATCH');
-  assert.deepEqual(requests[0].body, { version: 4, title: 'Mine', body: 'Body', publicByline: 'Ana Silva', url: '', pinned: false, status: 'published' });
+  assert.deepEqual(requests[0].body, { version: 4, title: 'Mine', category: 'news', body: 'Body', publicByline: 'Ana Silva', url: '', pinned: false, status: 'published' });
   assert.equal(h.ids.get('adminNewsConflict').hidden, false);
   assert.equal(h.ids.get('adminNewsTitle').value, 'Mine', 'a conflict keeps the editor text');
   assert.equal(h.ids.get('adminNewsStatus').textContent, 'Not saved: someone else changed this post.');

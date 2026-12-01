@@ -21,6 +21,22 @@ test('PostgreSQL keeps Founder Membership acceptances server-only, insert-only f
  // Supabase's default privileges give the browser roles everything on a new table; the migration must take it back.
  await sql('ALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT ALL ON TABLES TO anon,authenticated,service_role;');
  await execute('psql',[...args,'-f',new URL('../supabase/migrations/20261021000000_membership_acceptances.sql',import.meta.url).pathname]);
+ await execute('psql',[...args,'-f',new URL('../supabase/migrations/20261201205650_founder_admissions.sql',import.meta.url).pathname]);
+ assert.equal(await sql("SELECT relrowsecurity FROM pg_class WHERE oid='public.founder_admissions'::regclass"),'t');
+ for(const role of ['anon','authenticated']){
+   assert.equal(await sql(`SELECT has_table_privilege('${role}','public.founder_admissions','SELECT,INSERT,UPDATE,DELETE,TRUNCATE')`),'f');
+ }
+ assert.equal(await sql("SELECT has_column_privilege('service_role','founder_admissions','code_hash','UPDATE')"),'t');
+ assert.equal(await sql("SELECT has_column_privilege('service_role','founder_admissions','email','UPDATE')"),'f');
+ const first='33333333-3333-4333-8333-333333333333',second='44444444-4444-4444-8444-444444444444';
+ await sql(`INSERT INTO profiles VALUES('${first}'),('${second}'); SET ROLE service_role;
+ INSERT INTO founder_admissions(id,email,status,code_hash,created_at) VALUES(gen_random_uuid(),'invitation@example.test','approved',repeat('a',64),now());`);
+ const consumes=await Promise.all([first,second].map(id=>sql(`SET ROLE service_role; UPDATE founder_admissions SET claimed_by='${id}',code_hash=NULL
+ WHERE code_hash=repeat('a',64) AND status='approved' AND claimed_by IS NULL AND (applicant_id IS NULL OR applicant_id='${id}') RETURNING id;`)));
+ assert.equal(consumes.filter(Boolean).length,1);
+ assert.equal(await sql("SELECT count(*) FROM founder_admissions WHERE code_hash IS NULL AND claimed_by IS NOT NULL"),'1');
+ await sql(`DELETE FROM profiles WHERE id IN ('${first}','${second}')`);
+ assert.equal(await sql('SELECT count(*) FROM founder_admissions'),'0');
  assert.equal(await sql(`SELECT relrowsecurity FROM pg_class WHERE oid='public.membership_acceptances'::regclass`),'t');
  for(const role of ['anon','authenticated'])for(const privilege of ['SELECT','INSERT','UPDATE','DELETE','TRUNCATE'])assert.equal(await sql(`SELECT has_table_privilege('${role}','public.membership_acceptances','${privilege}')`),'f',`${role} ${privilege}`);
  for(const [privilege,held] of [['SELECT','t'],['INSERT','t'],['UPDATE','f'],['DELETE','f'],['TRUNCATE','f']])assert.equal(await sql(`SELECT has_table_privilege('service_role','public.membership_acceptances','${privilege}')`),held,`service_role ${privilege}`);

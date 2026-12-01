@@ -23,6 +23,11 @@
     es: { missing: 'Esta publicación ya no está disponible.', error: 'No se pudo cargar esta publicación. Recarga la página para intentarlo de nuevo.' },
     pt: { missing: 'Esta publicação não está mais disponível.', error: 'Não foi possível carregar esta publicação. Recarregue a página para tentar novamente.' },
   };
+  const cardWords = {
+    en: {types:{news:'Urban news',policy:'Policy',case:'Case study',funding:'Funding',network:'Network news'}, source:'Open source', read:'Read more', close:'Read less', empty:'No stories have been published yet.', retry:'Reload news', failed:'The news could not be loaded.'},
+    es: {types:{news:'Noticia urbana',policy:'Normativa',case:'Caso de estudio',funding:'Financiamiento',network:'Noticias de la red'}, source:'Ver fuente', read:'Leer más', close:'Leer menos', empty:'Aún no hay noticias publicadas.', retry:'Volver a cargar las noticias', failed:'No se pudieron cargar las noticias.'},
+    pt: {types:{news:'Notícia urbana',policy:'Legislação',case:'Estudo de caso',funding:'Financiamento',network:'Notícias da rede'}, source:'Ver fonte', read:'Ler mais', close:'Ler menos', empty:'Ainda não há notícias publicadas.', retry:'Carregar as notícias novamente', failed:'Não foi possível carregar as notícias.'},
+  };
   const formats = new Map();
   function dateText(value) {
     const date = typeof value === 'string' && value ? new Date(value) : null;
@@ -56,7 +61,9 @@
     const limit = Math.min(Math.max(Number.parseInt(host.dataset.nodalNewsLimit, 10) || 5, 1), 20);
     const heading = /^h[2-6]$/.test(host.dataset.nodalNewsHeading || '') ? host.dataset.nodalNewsHeading : 'h3';
     const allHref = host.dataset.nodalNewsAll || '';
-    const state = { items: [], cursor: null, loading: false, settled: false };
+    const cards = 'nodalNewsCards' in host.dataset;
+    const state = { items: [], cursor: null, loading: false, settled: false, failed: false };
+    const expanded = new Map();
     const linkedId = host.id === 'nodal-news' ? new URLSearchParams(window.location?.search).get('news') : null;
     let linkedPost = null, linkedMessage = '', readingLinked = Boolean(linkedId);
     const list = el('div', 'f-news nodal-news-list');
@@ -69,9 +76,24 @@
     if (all) all.href = allHref;
     host.append(list, ...[more, all].filter(Boolean));
 
-    function post(item) {
+    function post(item, index) {
+      const words = cardWords[language()];
       const article = el('article', 'f-news-item');
+      if (cards) {
+        article.className += ' community-story' + (item.pinned && index === 0 ? ' is-featured' : '');
+        const uploaded = /^\/api\/publication-covers\/news\/[a-f0-9-]{36}\/[a-f0-9]{64}\.jpg$/.test(item.coverUrl || '');
+        if (uploaded || (item.pinned && index === 0)) {
+          const photo = el('img','community-story-photo');
+          photo.src = uploaded ? item.coverUrl : '/assets/email/nodal-network-map-v1.png';
+          photo.alt = uploaded ? (item.coverAlt || '') : '';
+          if (!uploaded) photo.className += ' is-illustration';
+          photo.loading = index < 2 ? 'eager' : 'lazy';
+          article.append(photo);
+          article.className += ' has-cover';
+        }
+      }
       const meta = el('p', 'f-news-meta');
+      if (cards) meta.append(el('span', 'story-type', words.types[item.category] || words.types.news));
       if (item.pinned === true) meta.append(el('span', 'f-news-pinned', t('news.pinned')));
       const when = dateText(item.publishedAt);
       if (when) {
@@ -81,16 +103,33 @@
       }
       if (meta.children.length) article.append(meta);
       article.append(el(heading, 'f-news-title', item.title));
-      if (typeof item.body === 'string' && item.body.trim()) article.append(el('p', 'f-news-body', item.body));
+      const hasBody = typeof item.body === 'string' && item.body.trim();
+      const detail = cards ? el('details','community-story-detail') : article;
+      if (cards) {
+        if (hasBody) article.append(el('p','community-preview',item.body));
+        detail.open = expanded.get(item.id) ?? (item.id === linkedId);
+        const summary = el('summary', 'f-text-link', detail.open ? words.close : words.read);
+        summary.setAttribute('aria-label',summary.textContent+' · '+item.title);
+        detail.append(summary);
+        detail.addEventListener('toggle', () => {
+          expanded.set(item.id,detail.open);
+          summary.textContent = detail.open ? words.close : words.read;
+          summary.setAttribute('aria-label',summary.textContent+' · '+item.title);
+        });
+        if (item.publicByline) detail.append(el('p', 'community-byline', item.publicByline));
+      }
+      if (hasBody) detail.append(el('p', 'f-news-body', item.body));
       const url = httpsUrl(item.url);
       if (url) {
-        const link = el('a', 'f-text-link', t('news.open'));
+        const label = cards ? words.source : t('news.open');
+        const link = el('a', 'f-text-link', label);
         link.href = url;
         link.target = '_blank';
         link.rel = 'noopener noreferrer';
-        link.setAttribute('aria-label', `${t('news.open')}: ${item.title} (${t('news.newTab')})`);
-        article.append(link);
+        link.setAttribute('aria-label', `${label}: ${item.title} (${t('news.newTab')})`);
+        detail.append(link);
       }
+      if (cards && (hasBody || url)) article.append(detail);
       return article;
     }
 
@@ -98,12 +137,22 @@
       const rows = ordered(state.items);
       const selected = linkedPost || rows.find(item => item.id === linkedId);
       const displayed = selected ? [selected, ...rows.filter(item => item.id !== selected.id)] : rows;
+      if (cards) list.className = 'f-news nodal-news-list' + (displayed.length >= 3 && displayed[0].pinned ? ' has-feature' : '');
       const notice = linkedMessage && !selected ? el('p', 'f-status', unavailable[language()][linkedMessage]) : null;
       list.replaceChildren(...(notice ? [notice] : []), ...displayed.map(post));
-      host.hidden = !notice && displayed.length === 0;
+      host.hidden = !cards && !notice && displayed.length === 0;
+      if (cards && !state.loading && !readingLinked) {
+        if (!notice && !displayed.length && !state.failed) list.append(el('p','community-news-empty',cardWords[language()].empty));
+        if (state.failed) {
+          const message = el('p','community-news-error',cardWords[language()].failed);
+          const retry = el('button','f-text-link',cardWords[language()].retry);
+          retry.type = 'button'; retry.addEventListener('click', () => load(state.cursor));
+          list.append(message, retry);
+        }
+      }
       if (more) {
         more.textContent = t('news.more');
-        more.hidden = !state.cursor;
+        more.hidden = !state.cursor || (cards && state.failed);
         more.disabled = state.loading;
       }
       if (all) all.textContent = t('news.all');
@@ -138,7 +187,7 @@
 
     async function load(cursor = null) {
       if (state.loading) return;
-      state.loading = true;
+      state.loading = true; state.failed = false;
       if (more) more.disabled = true;
       try {
         const params = new URLSearchParams({ limit: String(limit) });
@@ -151,7 +200,7 @@
         state.items = cursor ? [...state.items, ...items.filter((item) => !seen.has(item.id))] : items;
         state.cursor = typeof data.nextCursor === 'string' && data.nextCursor ? data.nextCursor : null;
       } catch {
-        // No API (static hosting) or a failed page: keep what is already shown.
+        state.failed = true;
       } finally {
         state.loading = false;
         render();
@@ -165,24 +214,33 @@
   for (const section of document.querySelectorAll('[data-news-email]')) {
     const [heading, description, button, status] = section.children;
     const copy = {
-      en: { heading: 'Email updates', description: 'Get NODAL news and featured public opportunities by email.', subscribe: 'Subscribe', unsubscribe: 'Unsubscribe', on: 'Subscribed.', off: 'Subscription off.', error: 'We could not confirm your preference.', retry: 'Try again', login: 'Sign in to manage email updates' },
-      es: { heading: 'Novedades por correo', description: 'Recibe noticias de NODAL y oportunidades públicas destacadas por correo.', subscribe: 'Suscribirme', unsubscribe: 'Darme de baja', on: 'Suscripción activa.', off: 'Suscripción desactivada.', error: 'No pudimos confirmar tu preferencia.', retry: 'Volver a intentar', login: 'Iniciar sesión para gestionar los avisos' },
-      pt: { heading: 'Novidades por e-mail', description: 'Receba notícias da NODAL e oportunidades públicas em destaque por e-mail.', subscribe: 'Inscrever-me', unsubscribe: 'Cancelar inscrição', on: 'Inscrição ativa.', off: 'Inscrição desativada.', error: 'Não foi possível confirmar sua preferência.', retry: 'Tentar novamente', login: 'Entrar para gerenciar os avisos' },
+      en: { heading: 'Email updates', description: 'Get NODAL news and featured public opportunities by email.', manage:'Manage alerts', subscribe: 'Subscribe', unsubscribe: 'Unsubscribe', on: 'Subscribed.', off: 'Subscription off.', error: 'We could not confirm your preference.', retry: 'Try again', login: 'Sign in to manage email updates' },
+      es: { heading: 'Novedades por correo', description: 'Recibe noticias de NODAL y oportunidades públicas destacadas por correo.', manage:'Gestionar avisos', subscribe: 'Suscríbete', unsubscribe: 'Darme de baja', on: 'Suscripción activa.', off: 'Suscripción desactivada.', error: 'No pudimos confirmar tu preferencia.', retry: 'Volver a intentar', login: 'Iniciar sesión para gestionar los avisos' },
+      pt: { heading: 'Novidades por e-mail', description: 'Receba notícias da NODAL e oportunidades públicas em destaque por e-mail.', manage:'Gerenciar avisos', subscribe: 'Inscreva-se', unsubscribe: 'Cancelar inscrição', on: 'Inscrição ativa.', off: 'Inscrição desativada.', error: 'Não foi possível confirmar sua preferência.', retry: 'Tentar novamente', login: 'Entrar para gerenciar os avisos' },
     };
-    const login = el('a', 'f-text-link');
-    section.append(login);
+    const login = el('a', 'f-button');
+    const manage = el('button','community-manage');
+    manage.type = 'button';
+    let managing = false;
+    manage.addEventListener('click', () => { managing = !managing; render(); });
+    section.append(login,manage);
     let enabled = false, view = 'loading';
     const render = () => {
       if (view === 'loading') return;
       const words = copy[language()];
       heading.textContent = words.heading;
       description.textContent = words.description;
-      button.hidden = view === 'guest';
+      manage.hidden = view !== 'ready' || !enabled;
+      manage.textContent = words.manage;
+      manage.setAttribute('aria-expanded',String(managing && !manage.hidden));
+      button.hidden = view === 'guest' || (view === 'ready' && enabled && !managing);
+      button.className = view === 'ready' && enabled ? 'community-manage' : 'f-button';
       button.textContent = view === 'error' ? words.retry : enabled ? words.unsubscribe : words.subscribe;
       status.textContent = view === 'error' ? words.error : view === 'guest' ? '' : enabled ? words.on : words.off;
       login.hidden = view !== 'guest';
       login.href = '/login.html?' + new URLSearchParams({ next: '/community.html#news-email', lang: language() });
-      login.textContent = words.login;
+      login.textContent = words.subscribe;
+      login.setAttribute('aria-label',words.subscribe+' · '+words.login);
       const wasHidden = section.hidden;
       section.hidden = false;
       if (wasHidden && window.location?.hash === '#news-email') section.scrollIntoView({ block: 'start' });
@@ -196,6 +254,7 @@
         const data = await response.json();
         if (typeof data.enabled !== 'boolean') throw Error('invalid preference');
         enabled = data.enabled;
+        managing = false;
         view = 'ready';
       } catch {
         view = 'error';

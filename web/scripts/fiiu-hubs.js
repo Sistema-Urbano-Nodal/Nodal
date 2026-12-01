@@ -2,24 +2,77 @@
  'use strict';
  const {el,tr,link,button,source,api,status,dateNode,timeNode,contentCards,badges,countLabel,nextFor,underway,festivalOver,contactLine,limaDate,newTabNote,hoursLine,pulse,talkLink,checkinActivities,checkinState}=window.Fiiu;
  const hub=document.getElementById('fiiuHub'),widget=document.getElementById('fiiuDashboardBody'),message=document.getElementById('fiiuStatus');
- function destination(titleKey, href, featured = false) {
-  const anchor = el('a', featured ? 'hub-destination hub-destination-featured' : 'hub-destination');
-  anchor.href = href;
-  anchor.append(tr('span', titleKey, 'hub-link-title'));
-  return anchor;
+ function communityActivity(){
+  const project=document.getElementById('communityProjectFeature'),chela=document.getElementById('communityChelaFeature');
+  const schedule=document.getElementById('communitySchedule');
+  if(schedule&&limaDate()>'2027-01-15')schedule.replaceWith(tr('span','communitySchedulePast'));
+  if(!project||!chela)return;
+  let generation=0;
+  const render=async()=>{
+   const current=++generation,lang=window.nodalI18n?.lang||'en';
+   const [projects,meetups]=await Promise.allSettled([
+    api('/api/catalog?kind=project&sort=recent&state=all&limit=1&lang='+lang),
+    api('/api/catalog?kind=learning_circle&q=Chela&sort=recent&state=all&limit=16&lang='+lang),
+   ]);
+   if(current!==generation)return;
+   const first=projects.value?.items?.[0];
+   const dated=(meetups.value?.items||[]).filter(item=>/\bchelas?\b/i.test(item.title)&&Number.isFinite(Date.parse(item.startsAt))).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
+   const today=limaDate(),next=dated.find(item=>item.startsAt.slice(0,10)>=today)||dated[dated.length-1];
+   const feature=(host,item)=>{
+    const anchor=el('a','community-feature',item.title);
+    anchor.href='opportunities.html?id='+encodeURIComponent(item.id);
+    host.replaceChildren(anchor);
+    if(item.publicByline||item.organization)host.append(el('p','community-byline',item.publicByline||item.organization));
+   };
+   if(first)feature(project,first);else project.replaceChildren();
+   if(next){feature(chela,next);chela.append(dateNode(next.startsAt.slice(0,10),'time','short'));}
+   else chela.replaceChildren(tr('p','communityChelaInfo'));
+  };
+  render();window.nodalI18n?.onChange(render);
  }
- async function showNews(section, list) {
-  try {
-   const {content} = await api('/api/fiiu?kind=news');
-   list.replaceChildren();
-   section.hidden = content.length === 0;
-   if (section.hidden) return;
-   contentCards(list, content.slice(0,5));
-   list.append(link('allNews','fiiu.html#news','f-text-link'));
-  } catch {
-   section.hidden = false;
-   list.replaceChildren(tr('p','loadError'),button('retry',()=>showNews(section,list)));
+ function communityProposal(){
+  const section=document.getElementById('proposals');
+  if(!section)return;
+  const kind=new URLSearchParams(window.location?.search).get('propose');
+  if(!['chela','news','resource','mentoring'].includes(kind))return;
+  const heading=document.getElementById('proposalHeading'),gate=document.getElementById('proposalGate'),form=document.getElementById('communityProposalForm'),feedback=document.getElementById('proposalStatus');
+  const subject=form.elements.subject,details=form.elements.message,submit=form.querySelector('button');
+  heading.replaceChildren(tr('span',kind+'Proposal'));
+  let state='loading';
+  const draw=()=>{
+   gate.replaceChildren();form.hidden=state!=='ready';section.hidden=false;
+   if(state==='loading')gate.append(tr('p','loading'));
+   if(state==='guest'){
+    const params=new URLSearchParams({next:'/community.html?propose='+kind+'#proposals',lang:window.nodalI18n?.lang||'en'});
+    gate.append(link('proposalInvite','login.html?'+params,'f-button'));
+   }
+   if(state==='restricted')gate.append(tr('p','proposalFounder'),link('communityFounder','fundadores.html','f-text-link'));
+   if(state==='error')gate.append(tr('p','loadError'),button('retry',check));
+   if(state==='sent')gate.append(button('proposalAgain',()=>{state='ready';feedback.replaceChildren();draw();subject.focus();},'f-text-link'));
+  };
+  async function check(){
+   state='loading';draw();
+   try{
+    const {eligible}=await api('/api/community/proposals?kind='+kind);
+    if(typeof eligible!=='boolean')throw Error('missing eligibility');
+    state=eligible?'ready':'restricted';
+   }catch(error){state=error.status===401?'guest':'error';}
+   draw();
   }
+  form.addEventListener('submit',async event=>{
+   event.preventDefault();if(submit.disabled||state!=='ready')return;
+   submit.disabled=true;feedback.replaceChildren();
+   try{
+    await api('/api/community/proposals',{kind,title:subject.value,message:details.value,language:window.nodalI18n?.lang||'en'});
+    state='sent';form.reset();feedback.replaceChildren(tr('span','proposalSent'));
+   }catch(error){
+    if(error.status===401)state='guest';
+    else if(error.code==='founder_required')state='restricted';
+    else feedback.replaceChildren(tr('span',error.status===429?'rate':'proposalFailure'));
+   }finally{submit.disabled=false;draw();}
+  });
+  check();window.nodalI18n?.onChange(draw);
+  if(window.location?.hash==='#proposals')section.scrollIntoView({block:'start'});
  }
  if(hub){
   const page=hub.dataset.hub;
@@ -33,51 +86,9 @@
    hub.append(intro);
   }
   if(page==='community'){
-   const grid = el('div','f-hub-grid');
-   hub.append(grid);
-   const festival = el('article','f-hub-card featured');
-   const register = link('register','fiiu.html#registration');
-   const intro = tr('p','intro');
-   const actions = el('div','f-actions');
-   actions.append(link('viewProgramme','fiiu.html#programme'),link('website','https://fiiu.sistemaurbano.org/'));
-   festival.append(el('p','f-festival-name','FIIU Fest 11'),tr('span','spanishContent','content-language'),tr('h2','dates'),intro,actions);
-   const community = el('article','f-hub-card');
-   const paths = el('div','f-actions');
-   paths.append(link('circles','opportunities.html?kind=learning_circle'),link('organize','index.html#contact'),link('people','dashboard.html#network'));
-   community.append(tr('h2','communityPaths'),paths);
-   grid.append(festival,community);
-   api('/api/fiiu?kind=news').then(data=>{
-    if(data.config?.registrationOpen===true)actions.prepend(register);
-    if(festivalOver(data.event))intro.replaceWith(tr('p','introPast'));
-   }).catch(()=>{});
+   communityActivity();communityProposal();
   }else{
-   const layout = el('div','hub-layout');
-   const destinations = el('nav','hub-destinations');
-   destinations.setAttribute('aria-labelledby', 'hub-title');
-   hub.append(layout);
-   layout.append(destinations);
-   const resources = destination('hubResources', 'opportunities.html?kind=resource,case_study');
-   if (page === 'knowledge') {
-    destinations.append(
-     destination('hubTraining', 'courses.html', true),
-     resources,
-     destination('hubRecordings', 'fiiu.html#materials')
-    );
-    const library = el('section', 'hub-collection f-buc');
-    const libraryHeading = [tr('h2','bucLibrary'), tr('p','bucLibraryHint')];
-    library.hidden = true;
-    library.append(...libraryHeading);
-    layout.append(library);
-    window.Buc?.mount(library, {context:'knowledge', limit:6, heading:libraryHeading});
-   } else {
-    destinations.append(destination('hubOpportunities', 'opportunities.html?kind=opportunity', true), resources);
-    const updates = el('section', 'hub-collection f-updates');
-    const list = el('div', 'f-news');
-    updates.hidden = true;
-    updates.append(tr('h2','news'), list);
-    layout.append(updates);
-    showNews(updates,list);
-   }
+   window.renderProgrammeHub?.(hub,page);
   }
   hub.append(newTabNote());status(message,'');
  }

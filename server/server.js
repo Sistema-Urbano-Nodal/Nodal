@@ -1,3 +1,4 @@
+import {hashInvitation, issueInvitation} from './founder-admissions.js';
 /* NODAL server: static site + authenticated API.
    Run with `node server/server.js` (PORT, DATABASE_PATH, REDIS_URL optional). */
 
@@ -79,7 +80,7 @@ const MAX_BODY = 32 * 1024;
 // /api/fiiu/checkin still requires a session.
 const PRIVATE_PAGES = new Set(['/fiiu-admin.html', '/fiiu-qr.html', '/dashboard.html', '/messages.html', '/profile.html', '/payments.html', '/admin.html', '/courses.html', '/course.html', '/teaching.html', '/admin-home.html']);
 const STATIC_PAGES = new Set(['fiiu.html', 'fiiu-admin.html', 'fiiu-qr.html', 'fiiu-checkin.html', 'fiiu-talk.html', 'fiiu-session.html', 'organisers-only.html', 'community.html', 'resources.html', 'knowledge.html', 'index.html', 'login.html', 'reset-password.html', 'accept-invitation.html', 'dashboard.html', 'messages.html', 'profile.html', 'payments.html', 'opportunities.html', 'privacy.html', 'terminos-fundadores.html', 'fundadores.html', 'admin.html', 'courses.html', 'course.html', 'teaching.html', 'admin-home.html']);
-const STATIC_SCRIPTS = new Set(['fiiu-ui.js', 'fiiu-live.js', 'fiiu.js', 'fiiu-admin.js', 'fiiu-hubs.js', 'fiiu-checkin.js', 'fiiu-qr.js', 'fiiu-talk.js', 'news-feed.js', 'overview-return.js', 'buc.js', 'admin.js', 'app.js', 'auth.js', 'password-recovery.js', 'recovery-i18n.js', 'accept-invitation.js', 'invitation-i18n.js', 'catalog.js', 'coastline.js', 'dashboard.js', 'messages.js', 'messages-i18n.js', 'workspace-notifications.js', 'globe.js', 'globe-geo.js', 'i18n.js', 'i18n-dashboard.js', 'locale.js', 'nav.js', 'payments.js', 'profile.js', 'recs.js', 'script.js', 'hero-network.js', 'courses.js', 'training.js', 'training-admin.js', 'teaching.js', 'pilot.js', 'pilot-i18n.js', 'location-check.js', 'location-i18n.js', 'privacy.js', 'membership-terms.js', 'fundadores.js', 'node-request.js', 'visit.js', 'admin-nav.js', 'admin-home.js']);
+const STATIC_SCRIPTS = new Set(['fiiu-ui.js', 'fiiu-live.js', 'fiiu.js', 'fiiu-admin.js', 'fiiu-hubs.js', 'programme-hubs.js', 'fiiu-checkin.js', 'fiiu-qr.js', 'fiiu-talk.js', 'news-feed.js', 'overview-return.js', 'buc.js', 'admin.js', 'app.js', 'auth.js', 'password-recovery.js', 'recovery-i18n.js', 'accept-invitation.js', 'invitation-i18n.js', 'catalog.js', 'coastline.js', 'dashboard.js', 'messages.js', 'messages-i18n.js', 'workspace-notifications.js', 'globe.js', 'globe-geo.js', 'i18n.js', 'i18n-dashboard.js', 'locale.js', 'nav.js', 'payments.js', 'profile.js', 'recs.js', 'script.js', 'hero-network.js', 'courses.js', 'training.js', 'training-admin.js', 'teaching.js', 'pilot.js', 'pilot-i18n.js', 'location-check.js', 'location-i18n.js', 'privacy.js', 'membership-terms.js', 'fundadores.js', 'founder-admission.js', 'node-request.js', 'visit.js', 'admin-nav.js', 'admin-home.js']);
 /* /admin is the short address of the administrators' front door, the metrics home. */
 const ADMIN_ALIASES = new Set(['/admin']);
 /* The check-in screen shows <host>/checkin for phones that cannot scan. Typed by hand it may come in any case, without
@@ -468,7 +469,7 @@ function membershipContact(env) {
   const complaints = complaintsUrl(env.MEMBERSHIP_COMPLAINTS_URL, 'MEMBERSHIP_COMPLAINTS_URL');
   // 21 Oct 2026, the user's decision: sales open with the contact email alone; the Libro de Reclamaciones link joins
   // the pages once Sistema Urbano's book exists (null until then).
-  return email ? { email, complaintsUrl: complaints } : null;
+  return email || complaints ? { email, complaintsUrl: complaints } : null;
 }
 // Retain the merchant links while sales are paused. Reading the offer and accepting it share this gate.
 function membershipState(env, at) {
@@ -476,7 +477,7 @@ function membershipState(env, at) {
   if (at >= OFFER_ENDS_AT) return { state: 'ended', contact, options: [] };
   if (env.MERCADOPAGO_CHECKOUT_ENABLED !== 'true') return { state: 'paused', contact, options: [] };
   const options = paymentOptions(env);
-  const state = at >= OFFER_STARTS_AT && options.length && contact ? 'open' : 'soon';
+  const state = at >= OFFER_STARTS_AT && options.length && contact?.email ? 'open' : 'soon';
   return { state, contact, options: state === 'open' ? options : [] };
 }
 
@@ -899,13 +900,17 @@ function boundedQueryText(params, name, max) {
 }
 
 function catalogQueryFromUrl(params, { admin = false } = {}) {
-  const allowed = new Set(['lang', 'kind', 'subtype', 'q', 'topic', 'location', 'featured', 'state', 'cursor', 'limit', ...(admin ? ['status'] : [])]);
+  const allowed = new Set(['lang', 'kind', 'subtype', 'q', 'topic', 'location', 'featured', 'state', 'cursor', 'limit', ...(admin ? ['status'] : ['sort'])]);
   if ([...params.keys()].some((key) => !allowed.has(key))) throw badRequest('catalog query is invalid');
   const lang = oneQueryValue(params, 'lang');
   if (lang === '') throw badRequest('lang is invalid');
   const resolvedLang = lang || 'en';
   if (!['en', 'es', 'pt'].includes(resolvedLang)) throw badRequest('lang is invalid');
   const query = { lang: resolvedLang };
+  if (params.has('sort')) {
+    if (oneQueryValue(params, 'sort') !== 'recent' || params.has('cursor')) throw badRequest('sort is invalid');
+    query.sort = 'recent';
+  }
   const kind = boundedQueryText(params, 'kind', 160);
   if (kind !== undefined) {
     const kinds = kind.split(',').map((part) => part.trim());
@@ -961,12 +966,17 @@ function catalogPublicViewer(user) {
   return user ? { id: user.id, permission: 'member' } : null;
 }
 
-function catalogPublicProjection(item, lang, { interestStatus, historical = false } = {}) {
+function catalogPublicProjection(item, lang, { interestStatus, historical = false, founder = false } = {}) {
   const localized = localizeCatalogItem(item, lang, { fallback: historical });
+  const cover = item.coverUrl && item.status === 'published' && item.visibility === 'public' ? {coverUrl:item.coverUrl, coverAlt:item.coverAlt} : {};
+  if (item.kind === 'opportunity' && !founder) {
+    return {id:item.id, kind:item.kind, subtype:item.subtype, title:localized.title, organization:item.organization, ...cover,
+      deadlineAt:item.deadlineAt, featured:Boolean(item.featured), locked:true, isClosed:isCatalogItemClosed(item)};
+  }
   return {
     ...localized,
     publicByline: item.publicByline,
-    ...(item.coverUrl && item.status === 'published' && item.visibility === 'public' ? {coverUrl:item.coverUrl, coverAlt:item.coverAlt} : {}),
+    ...cover,
     organization: item.organization,
     location: item.location,
     topics: item.topics,
@@ -1428,7 +1438,8 @@ export function createApp({
   const nodeRequestEmailLimiter=createWindowRateLimiter({windowMs:24*60*60*1000,limit:nodeRequestLimit.perEmail});
   const nodeRequestEmailKey=email=>`node-request-email:${createHash('sha256').update(email).digest('hex')}`;
   const nodeRequestWriteLimiter=createWindowRateLimiter({windowMs:60000,limit:30});
-  const nodeRequestApi=nodeRequestStore?createNodeRequestApi({store:nodeRequestStore,notify:nodeRequestNotice,sameOrigin,send,now,
+  const hasFounderAccess = async id => Boolean((await trainingStore?.getTerm(id, new Date(now()).toISOString()))?.active);
+  const nodeRequestApi=nodeRequestStore?createNodeRequestApi({store:nodeRequestStore,notify:nodeRequestNotice,hasFounderAccess,sameOrigin,send,now,
     ipAllowed:(req,res)=>throttle(nodeRequestIpLimiter,res,req,null,'node-request'),
     emailAllowed:(email,res)=>{
       const rate=nodeRequestEmailLimiter.take(nodeRequestEmailKey(email));
@@ -1652,8 +1663,9 @@ export function createApp({
         const query = catalogQueryFromUrl(url.searchParams);
         if (!throttle(catalogReadLimiter, res, req, sessionUser, 'catalog-read')) return;
         const result = await repository.listCatalogItems(query, catalogPublicViewer(sessionUser));
+        const founder = sessionUser && result.items.some(item => item.kind === 'opportunity') && await hasFounderAccess(sessionUser.id);
         const payload = {
-          items: result.items.map((item) => catalogPublicProjection(item, query.lang)),
+          items: result.items.map((item) => catalogPublicProjection(item, query.lang, {founder})),
           nextCursor: result.nextCursor,
         };
         if (catalogReadIsPrivate) { send(res, 200, payload); return; }
@@ -1681,7 +1693,8 @@ export function createApp({
         if (sessionUser) {
           interestStatus = (await repository.getCatalogInterest(item.id, sessionUser.id))?.status ?? null;
         }
-        const payload = { item: catalogPublicProjection(item, lang, sessionUser ? { interestStatus } : {}) };
+        const founder = sessionUser && item.kind === 'opportunity' && await hasFounderAccess(sessionUser.id);
+        const payload = { item: catalogPublicProjection(item, lang, {interestStatus, founder}) };
         if (catalogReadIsPrivate) { send(res, 200, payload); return; }
         const serialized = JSON.stringify(payload);
         const etag = entityTag(serialized);
@@ -1702,6 +1715,9 @@ export function createApp({
         const itemId = catalogMatch[1];
         if (req.method === 'PUT') {
           const item = await repository.getCatalogItem(itemId, catalogPublicViewer(sessionUser));
+          if (item?.kind === 'opportunity' && !await hasFounderAccess(sessionUser.id)) {
+            send(res, 403, { error: 'Founder membership required', code: 'founder_required' }); return;
+          }
           if (!item || item.actionMode !== 'interest' || isCatalogItemClosed(item)) {
             send(res, 404, { error: 'catalog item does not accept interest' });
             return;
@@ -1739,13 +1755,14 @@ export function createApp({
         const result = await repository.listCatalogInterestsForUser(sessionUser.id, {
           limit: limit === undefined ? undefined : Number(limit), cursor,
         });
+        const founder = result.interests.some(row => row.item?.kind === 'opportunity') && await hasFounderAccess(sessionUser.id);
         send(res, 200, {
           interests: result.interests.map((interest) => ({
             itemId: interest.itemId,
             status: interest.status,
             message: interest.message,
             item: interest.item?.status === 'published'
-              ? { ...catalogPublicProjection(interest.item, lang, { historical: true }), status: interest.item.status }
+              ? { ...catalogPublicProjection(interest.item, lang, { historical: true, founder }), status: interest.item.status }
               : null,
           })),
           nextCursor: result.nextCursor,
@@ -1833,6 +1850,62 @@ export function createApp({
         return;
       }
 
+      const admissionRoute = pathname === '/api/membership/admission';
+      const deskRoute = pathname === '/api/admin/membership/admissions';
+      if (useDb && (admissionRoute || deskRoute) && ['GET','POST'].includes(req.method)) {
+        if (!(deskRoute ? requireAdmin : requireAuth)(res, sessionUser)) return;
+        const isWrite = req.method === 'POST';
+        if (isWrite && !sameOrigin(req)) { send(res,403,{code:'cross_origin'});return; }
+        if (!throttle(isWrite ? writeLimiter : readLimiter,res,req,sessionUser,'founder-admission')) return;
+        const store = repository.admissions, account = repository.toApiUser(sessionUser);
+        if (!store) { send(res,503,{code:'admission_unavailable'});return; }
+        try {
+          if (!isWrite) {
+            if (deskRoute) {
+              const rows=await store.listPending();
+              send(res,200,{open:now()<OFFER_ENDS_AT,applications:rows.map(({id,email,reason,created_at})=>({id,email,reason,createdAt:created_at}))});
+            } else {
+              const claimed=await store.claimed(account.id);
+              const application=claimed ? null : await store.application(account.id);
+              send(res,200,{open:now()<OFFER_ENDS_AT,eligible:Boolean(claimed),application:application?.status || null});
+            }
+            return;
+          }
+          if (now() >= OFFER_ENDS_AT) {send(res,410,{code:'offer_ended'});return;}
+          const body=await readJsonBody(req,8192);
+          if (!body || typeof body !== 'object' || Array.isArray(body)) {send(res,400,{code:'admission_invalid'});return;}
+          if (deskRoute) {
+            const code=issueInvitation();
+            let row;
+            if (body.action === 'invite') {
+              const email=typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
+              if (email.length>254 || !CONTACT_EMAIL.test(email)) {send(res,400,{code:'invalid_email'});return;}
+              row=await store.invite(email,hashInvitation(code),new Date(now()).toISOString());
+            } else if (['approve','decline'].includes(body.action) && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.id || '')) {
+              row=await store.review(body.id,body.action==='approve'?'approved':'declined',body.action==='approve'?hashInvitation(code):null);
+            } else {send(res,400,{code:'admission_invalid'});return;}
+            if (!row) {send(res,409,{code:'admission_conflict'});return;}
+            send(res,200,body.action==='decline'?{status:'declined'}:{status:'approved',email:row.email,code});return;
+          }
+          if (body.action === 'apply') {
+            const reason=typeof body.reason==='string' ? body.reason.trim() : '';
+            if (!reason || reason.length>1000) {send(res,400,{code:'admission_invalid'});return;}
+            const application=await store.apply(account.id,account.email.trim().toLowerCase(),reason,new Date(now()).toISOString());
+            if (!application) {send(res,409,{code:'verify_invitation'});return;}
+            send(res,200,{status:application.status});return;
+          }
+          if(body.action !== 'verify' || (body.code != null && typeof body.code!=='string')) {send(res,400,{code:'admission_invalid'});return;}
+          const code=(body.code||'').trim().toUpperCase();
+          if(code && !/^[A-F0-9]{32}$/.test(code)) {send(res,403,{code:'invitation_invalid'});return;}
+          const verifiedEmail=code?null:await repository.verifiedMembershipEmail(account.id);
+          const eligible=await store.claim(account.id,{codeHash:code?hashInvitation(code):null,verifiedEmail});
+          send(res,eligible?200:403,eligible?{eligible:true}:{code:'invitation_invalid'});return;
+        } catch(error) {
+          if(error.status && error.status <500 && error.expose !== false) throw error;
+          await reportAnswer(req,503,error);send(res,503,{code:'admission_unavailable'});return;
+        }
+      }
+
       /* A Founder Membership purchase starts here. The member's three acceptances for the option they chose are recorded
          as contract evidence (who, which option and amount, which terms, when) before that option's Mercado Pago link
          is handed out. The email and name are the account's at that moment; the record outlives the account. */
@@ -1848,6 +1921,9 @@ export function createApp({
         if (membership.state === 'ended') { send(res, 410, { code: 'offer_ended' }); return; }
         const offered = membership.options.find((entry) => entry.id === option);
         if (!offered) { send(res, 503, { code: 'membership_unavailable' }); return; }
+        try {
+          if (!repository.admissions || !await repository.admissions.claimed(sessionUser.id)) {send(res,403,{code:'invitation_required'});return;}
+        } catch(error) {await reportAnswer(req,503,error);send(res,503,{code:'membership_unavailable'});return;}
         // Only an acceptance that would be stored spends the hourly budget, and one that fails to be gives it back.
         if (!throttle(membershipAcceptanceLimiter, res, req, sessionUser, 'membership-acceptance')) return;
         const account = repository.toApiUser(sessionUser);
@@ -2146,6 +2222,10 @@ export function createApp({
         if (!requireAuth(res, sessionUser)) return;
         if (!throttle(costlyLimiter, res, req, sessionUser, 'export')) return;
         const data=await repository.exportUserData(sessionUser.id);
+        if (repository.admissions) {
+          const [application, invitation]=await Promise.all([repository.admissions.application(sessionUser.id),repository.admissions.claimed(sessionUser.id)]);
+          data.founderAdmission={eligible:Boolean(invitation),application:application?{email:application.email,reason:application.reason,status:application.status,createdAt:application.created_at}:null};
+        }
         if (data.user?.photoUrl) {
           const jpeg = await repository.readProfilePhoto(sessionUser.id, sessionUser.id);
           if (jpeg) data.profilePhoto = { contentType: 'image/jpeg', data: jpeg.toString('base64') };

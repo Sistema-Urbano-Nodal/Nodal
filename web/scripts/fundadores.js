@@ -7,16 +7,16 @@
   };
   const LINES = {
     ended: {
-      es: 'La oferta Membresía Fundador 2027 cerró el 31 de diciembre de 2026.',
-      en: 'The Founder Membership 2027 offer closed on 31 December 2026.',
-      pt: 'A oferta Membresia Fundador 2027 foi encerrada em 31 de dezembro de 2026.',
+      es: 'La oferta Membresía Fundador 2027 cerró el 11 de enero de 2027.',
+      en: 'The Founder Membership 2027 offer closed on 11 January 2027.',
+      pt: 'A oferta Membresia Fundador 2027 foi encerrada em 11 de janeiro de 2027.',
     },
     unavailable: {
-      es: 'La inscripción en línea no está disponible.',
-      en: 'Online sign-up is unavailable.',
-      pt: 'A inscrição online está indisponível.',
+      es: 'El pago en línea no está disponible.',
+      en: 'Online payment is unavailable.',
+      pt: 'O pagamento online está indisponível.',
     },
-    failed: {es: 'No se pudo consultar la inscripción.', en: 'Could not load sign-up options.', pt: 'Não foi possível carregar as opções de inscrição.'},
+    failed: {es: 'No se pudieron cargar las opciones de pago.', en: 'Could not load payment options.', pt: 'Não foi possível carregar as opções de pagamento.'},
   };
   // The Spanish text is the team's; any other language the page cannot show reads as it.
   const language = (value) => (Object.hasOwn(TITLES, value) ? value : 'es');
@@ -32,10 +32,18 @@
     return /^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$/.test(email) ? 'mailto:' + email.replace(/%/g, '%25') : '#contact';
   };
 
+  function complaintsUrl(value) {
+    if (typeof value !== 'string' || !value.startsWith('https://')) return null;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && url.hostname && !url.username && !url.password ? url.href : null;
+    } catch { return null; }
+  }
+
   function render(config, failed = false) {
     const methods = new Set();
     if (config?.state === 'open' && config.checkout === true && config.paused !== true &&
-        config.offer?.version === 'FUNDADORES-2027-v1' && contactUrl(config) !== '#contact' && Array.isArray(config.options)) {
+        config.offer?.version === 'FUNDADORES-2027-v2' && contactUrl(config) !== '#contact' && Array.isArray(config.options)) {
       for (const option of config.options) {
         if (option?.id === 'once' && option.amount) methods.add('once');
         if (option?.id === 'installments' && option.amount && option.each) methods.add('installments');
@@ -45,7 +53,11 @@
     const ended = config?.state === 'ended';
     if (ended) document.documentElement.dataset.fundEnded = '';
     else delete document.documentElement.dataset.fundEnded;
-    display('[data-fund-join]',open);
+    // Applications remain available while payment is paused or its configuration is loading.
+    display('[data-fund-join]', !ended);
+    const splitOnly = methods.size === 1 && methods.has('installments');
+    display('[data-fund-annual]', !splitOnly && !ended);
+    display('[data-fund-split]', splitOnly && !ended);
     display('[data-fund-prices]',open);
     display('[data-fund-full]',methods.size === 2);
     display('[data-fund-partial]',methods.size === 1);
@@ -54,6 +66,12 @@
     all('[data-fund-contact]').forEach(link => {
       link.hidden = open;
       link.href = contactUrl(config);
+    });
+    const book = complaintsUrl(config?.contact?.complaintsUrl);
+    all('[data-fund-complaints]').forEach(link => {
+      link.hidden = !book;
+      if (book) link.href = book;
+      else link.removeAttribute('href');
     });
     const lines = LINES[ended ? 'ended' : failed ? 'failed' : 'unavailable'];
     all('[data-fund-state]').forEach(slot => {

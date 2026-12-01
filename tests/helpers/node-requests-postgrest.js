@@ -36,8 +36,10 @@ export function nodeRequestsPostgrest(){
    const row=structuredClone(options.body);
    if(rows.some(r=>r.id===row.id))throw error('23505','duplicate key value violates unique constraint');
    // PostgreSQL's defaults for the columns an older insert leaves out, then its CHECKs.
-   row.kind??='node';row.community??=null;row.memberships??=null;
-   if(!['new','contacted','closed'].includes(row.status)||!['node','sponsorship'].includes(row.kind))throw error('23514','violates check constraint');
+   row.kind??='node';row.subject??=null;row.community??=null;row.memberships??=null;
+   if(!['new','contacted','closed'].includes(row.status)||!['node','sponsorship','chela','news','resource','mentoring'].includes(row.kind))throw error('23514','violates check constraint');
+   const organization=['node','sponsorship'].includes(row.kind);
+   if(organization?(!row.organization||row.subject!==null):(!row.subject||row.organization!==null))throw error('23514','violates request subject constraint');
    rows.push(row);return [pg(row,query.select)];
   }
   const hit=rows.filter(row=>matches(row,query));

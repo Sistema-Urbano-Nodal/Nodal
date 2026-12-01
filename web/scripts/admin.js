@@ -73,6 +73,7 @@
     newsEditorTitle: byId('adminNewsEditorTitle'),
     newsState: byId('adminNewsState'),
     newsTitle: byId('adminNewsTitle'),
+    newsCategory: byId('adminNewsCategory'),
     newsTitleError: byId('adminNewsTitleError'),
     newsBody: byId('adminNewsBody'),
     newsBodyCount: byId('adminNewsBodyCount'),
@@ -893,11 +894,11 @@
   const nodeRequestPath = (nodeRequest) => `/api/admin/node-requests/${encodeURIComponent(nodeRequest.id)}`;
   // The server's range codes, to the desk's words (ops.nodes.m1 … mUnsure).
   const NODE_RANGES = { '1-10': 'm1', '11-25': 'm2', '26-50': 'm3', '50+': 'm4', unsure: 'mUnsure' };
-  const nodeKind = (nodeRequest) => (nodeRequest.kind === 'sponsorship' ? 'sponsorship' : 'node');
+  const nodeKind = (nodeRequest) => (['sponsorship', 'chela', 'news', 'resource', 'mentoring'].includes(nodeRequest.kind) ? nodeRequest.kind : 'node');
 
   function renderNodeRequest(nodeRequest) {
     const article = create('article', 'admin-node');
-    const organization = text(nodeRequest.organization);
+    const organization = text(nodeRequest.subject || nodeRequest.organization);
     const who = create('div', 'admin-node-who');
     who.append(create('p', 'admin-node-kind', t(`ops.nodes.kind.${nodeKind(nodeRequest)}`)), create('h3', null, organization), create('p', 'admin-node-name', text(nodeRequest.name)));
     const address = text(nodeRequest.email);
@@ -1089,6 +1090,7 @@
   function readNews(status) {
     return {
       title: text(elements.newsTitle.value),
+      category: elements.newsCategory.value || 'news',
       body: text(elements.newsBody.value),
       publicByline: text(elements.newsByline.value),
       ...newsCover.fields(),
@@ -1187,6 +1189,7 @@
     news.conflict = null;
     elements.newsConflict.hidden = true;
     elements.newsTitle.value = item?.title || '';
+    elements.newsCategory.value = item?.category || 'news';
     elements.newsBody.value = item?.body || '';
     elements.newsByline.value = item?.publicByline || '';
     newsCover.reset(item);

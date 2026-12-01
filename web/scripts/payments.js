@@ -14,7 +14,7 @@
   };
 
   // The terms version this page's text describes. An answer on another version is not sold from it: the member reloads.
-  const TERMS = 'FUNDADORES-2027-v1';
+  const TERMS = 'FUNDADORES-2027-v2';
   const OPTIONS = ['once', 'installments'];
   const AUTHORIZATION = { once: 'y.fund.authOnce', installments: 'y.fund.authTwice' };
   // What the box says when there is nothing to buy. Until the offer is read it says only that it is loading.
@@ -79,7 +79,7 @@
     const valid = Boolean(data) && typeof data === 'object';
     const email = text(data?.contact?.email), complaints = httpsUrl(data?.contact?.complaintsUrl);
     // The contact email is required; the Libro de Reclamaciones link is optional until Sistema Urbano's book exists.
-    const contact = valid && EMAIL.test(email) ? { email, complaints } : null;
+    const contact = valid && (EMAIL.test(email) || complaints) ? { email:EMAIL.test(email)?email:null, complaints } : null;
     const offers = {};
     for (const option of valid && Array.isArray(data.options) ? data.options : []) {
       const amount = amountText(option?.amount), each = amountText(option?.each);
@@ -87,14 +87,16 @@
       if (option?.id === 'installments' && amount && each) offers.installments = { total: amount, each };
     }
     let state = !valid || !data.state ? 'failed' : data.state === 'ended' ? 'ended' : 'disabled';
-    if (valid && data.state === 'open' && data.checkout === true && data.paused !== true && contact && Object.keys(offers).length) state = data.offer?.version === TERMS ? 'open' : 'outdated';
+    if (valid && data.state === 'open' && data.checkout === true && data.paused !== true && contact?.email && Object.keys(offers).length) state = data.offer?.version === TERMS ? 'open' : 'outdated';
     return { state, offers: state === 'open' ? offers : {}, contact, seller: valid ? data.offer?.seller : null, version: valid ? data.offer?.version : null };
   }
 
   const chosen = () => OPTIONS.find((option) => radio[option].checked && !radio[option].disabled) ?? null;
 
+  const admitted = () => window.nodalFounderAdmission?.eligible === true;
+  window.addEventListener('nodal-founder-admission', () => render());
   function gate() {
-    const ready = offer.state === 'open' && Boolean(chosen()) && boxes.every((box) => box.checked);
+    const ready = admitted() && offer.state === 'open' && Boolean(chosen()) && boxes.every((box) => box.checked);
     els.submit.disabled = busy || !ready;
     els.hint.hidden = ready;
     // The hint describes the button only while it shows.
@@ -103,14 +105,14 @@
 
   function render() {
     const { state, offers, contact, seller } = offer, open = state === 'open';
-    els.choose.hidden = !open;
-    els.purchase.hidden = !open;
-    els.closed.hidden = open;
-    els.closed.textContent = open ? '' : t(CLOSED[state]);
+    els.choose.hidden = !open || !admitted();
+    els.purchase.hidden = !open || !admitted();
+    els.closed.hidden = open && admitted();
+    els.closed.textContent = open ? (admitted() ? '' : t('y.fund.verifyFirst')) : t(CLOSED[state]);
     els.retry.hidden = state !== 'failed';
     els.reload.hidden = state !== 'outdated';
     els.help.hidden = state === 'loading' || (open && !openedCheckout);
-    els.help.href = contact ? `mailto:${contact.email.replace(/%/g, '%25')}` : '#contact';
+    els.help.href = contact?.email ? `mailto:${contact.email.replace(/%/g, '%25')}` : '#contact';
     els.bothBenefits.hidden = !(offers.once && offers.installments);
     els.tax.hidden = !!(offers.once && offers.installments);
     els.splitNote.hidden = !offers.installments;
@@ -131,14 +133,14 @@
     els.paymentText.textContent = option ? t(AUTHORIZATION[option], offers[option]) : '';
     // The seller's details come with the offer; the markup's copy stands in on static hosting.
     for (const [el, value] of [[els.seller, seller?.name], [els.ruc, seller?.ruc], [els.address, seller?.address]]) if (text(value)) el.textContent = text(value);
-    els.contact.hidden = !contact;
-    els.contactPending.hidden = Boolean(contact);
-    // Without a link the line says pending while nothing is sold, and is left out once the contact is set.
-    els.complaintsRow.hidden = Boolean(contact && !contact.complaints);
+    els.contact.hidden = !contact?.email;
+    els.contactPending.hidden = Boolean(contact?.email);
+    // Keep the book visible even if the operator has not published its URL yet.
+    els.complaintsRow.hidden = false;
     els.complaints.hidden = !contact?.complaints;
-    els.complaintsPending.hidden = Boolean(contact);
+    els.complaintsPending.hidden = Boolean(contact?.complaints);
     // '%' is the only character EMAIL allows that a mailto: URL would read as an escape (RFC 6068).
-    if (contact) { els.contact.href = `mailto:${contact.email.replace(/%/g, '%25')}`; els.contact.textContent = contact.email; }
+    if (contact?.email) { els.contact.href = `mailto:${contact.email.replace(/%/g, '%25')}`; els.contact.textContent = contact.email; }
     if (contact?.complaints) els.complaints.href = contact.complaints;
     els.status.textContent = notice ? t(notice) : '';
     els.status.dataset.tone = ERRORS.has(notice) ? 'error' : '';

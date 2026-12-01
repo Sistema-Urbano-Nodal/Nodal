@@ -11,7 +11,7 @@ export const STATIC_PAGES = ['opportunities.html', 'privacy.html', 'terminos-fun
 // and runtime configuration. Validate them without copying them to the CDN.
 export const SERVER_PAGES = ['fiiu.html', 'fiiu-admin.html', 'fiiu-qr.html', 'fiiu-checkin.html', 'fiiu-talk.html', 'fiiu-session.html', 'organisers-only.html', 'community.html', 'resources.html', 'knowledge.html', 'index.html', 'login.html', 'reset-password.html', 'accept-invitation.html', 'dashboard.html', 'messages.html', 'profile.html', 'payments.html', 'admin.html', 'courses.html', 'course.html', 'teaching.html', 'admin-home.html'];
 const STATIC_SCRIPTS = [
-  'fiiu-ui.js', 'fiiu-live.js', 'fiiu.js', 'fiiu-admin.js', 'fiiu-hubs.js', 'fiiu-checkin.js', 'fiiu-qr.js', 'fiiu-talk.js',
+  'fiiu-ui.js', 'fiiu-live.js', 'fiiu.js', 'fiiu-admin.js', 'fiiu-hubs.js', 'programme-hubs.js', 'fiiu-checkin.js', 'fiiu-qr.js', 'fiiu-talk.js',
   'news-feed.js', 'overview-return.js',
   'buc.js',
   'admin.js',
@@ -43,6 +43,7 @@ const STATIC_SCRIPTS = [
   'privacy.js',
   'membership-terms.js',
   'fundadores.js',
+  'founder-admission.js',
   'recs.js',
   'script.js',
   'hero-network.js',

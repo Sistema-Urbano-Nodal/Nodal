@@ -401,7 +401,7 @@ test('M149: an organization request write keeps its own result on the band while
   control('select').value = 'contacted';
   await control('button', 'Update').listeners.get('click')();
   // Only what the write did: "the list shows its current status" would be untrue of the list the failed reload emptied.
-  assert.equal(status(), 'Someone else changed this request first, so nothing was saved. Organization requests are unavailable (503).');
+  assert.equal(status(), 'Someone else changed this request first, so nothing was saved. Requests are unavailable (503).');
   assert.equal(d.node('adminNodeList').children.length, 0, 'the list it could not read is emptied, as before');
   d.i18n.apply('pt');
   assert.equal(status(), `Outra pessoa mudou esta solicitação antes, então nada foi salvo. ${failed()}`, 'both parts follow a language switch');
@@ -415,7 +415,7 @@ test('M149: an organization request write keeps its own result on the band while
   listing = down;
   control('select').value = 'contacted';
   await control('button', 'Update').listeners.get('click')();
-  assert.equal(status(), 'Request status updated. Organization requests are unavailable (503).', 'no "active filter has been reapplied" over an empty list');
+  assert.equal(status(), 'Request status updated. Requests are unavailable (503).', 'no "active filter has been reapplied" over an empty list');
   d.i18n.apply('es');
   assert.equal(status(), `Estado actualizado. ${failed()}`);
   d.i18n.apply('pt');
@@ -427,7 +427,7 @@ test('M149: an organization request write keeps its own result on the band while
   write = () => response(null, 204);
   listing = down;
   await control('button', 'Delete request').listeners.get('click')();
-  assert.equal(status(), 'Request deleted. Organization requests are unavailable (503).');
+  assert.equal(status(), 'Request deleted. Requests are unavailable (503).');
 
   // While the list reloads, the line already says what the write did, and keeps saying it.
   await relist();
@@ -511,14 +511,14 @@ test('M69: the news fields and Topics are named by their label text alone; the l
   }
 });
 
-test('M67: the Organizations band names both kinds of request in its loading and failure lines, in every language', async () => {
+test('M67: the organizer inbox uses the general request label in its loading and failure lines, in every language', async () => {
   // The band lists Nodo and sponsorship requests (6e2bf37). The page's own line is replaced at once by ops.nodes.loading, so the
   // dictionary is what the screen shows; the markup is only the line before the script runs.
-  assert.match(adminPage(), /<p class="admin-live" id="adminNodeStatus" role="status" aria-live="polite" tabindex="-1">Loading organization requests…<\/p>/);
+  assert.match(adminPage(), /<p class="admin-live" id="adminNodeStatus" role="status" aria-live="polite" tabindex="-1">Loading requests…<\/p>/);
   for (const [lang, loading, failed, unavailable] of [
-    ['en', 'Loading organization requests…', 'Organization requests are unavailable (503).', 'Organization requests are unavailable.'],
-    ['es', 'Cargando solicitudes de organizaciones…', 'Las solicitudes de organizaciones no están disponibles (503).', 'Las solicitudes de organizaciones no están disponibles.'],
-    ['pt', 'Carregando solicitações de organizações…', 'As solicitações de organizações não estão disponíveis (503).', 'As solicitações de organizações não estão disponíveis.'],
+    ['en', 'Loading requests…', 'Requests are unavailable (503).', 'Requests are unavailable.'],
+    ['es', 'Cargando solicitudes…', 'Las solicitudes no están disponibles (503).', 'Las solicitudes no están disponibles.'],
+    ['pt', 'Carregando solicitações…', 'As solicitações não estão disponíveis (503).', 'As solicitações não estão disponíveis.'],
   ]) {
     const held = deferred();
     const d = desk({ lang, routes: { nodes: () => held.promise } });

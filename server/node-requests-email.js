@@ -17,14 +17,16 @@ const escapeHtml=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<
 // A sponsorship adds the community and the range after the phone, and its message is the topic the sponsor cares about.
 function noticeMessage(request,origin){
  const sponsorship=request.kind==='sponsorship',deskLink=`${origin}/admin.html#nodes`;
- const opening=sponsorship?'Una organización quiere patrocinar membresías.':'Una organización quiere conversar sobre un Nodo.';
- const rows=[['Nombre',oneLine(request.name)],['Organización',oneLine(request.organization)],['Correo',oneLine(request.email)],['Teléfono',oneLine(request.phone)||'no indicado'],
+ const proposal={chela:'Propuesta de Chela Urbana',news:'Noticia de la comunidad',resource:'Aporte de recurso o proyecto',mentoring:'Solicitud de mentoría'}[request.kind];
+ const label=oneLine(proposal?request.subject:request.organization);
+ const opening=proposal?'Un miembro envió una propuesta al equipo NODAL.':sponsorship?'Una organización quiere patrocinar membresías.':'Una organización quiere conversar sobre un Nodo.';
+ const rows=[['Nombre',oneLine(request.name)],[proposal?'Asunto':'Organización',label],['Correo',oneLine(request.email)],['Teléfono',oneLine(request.phone)||'no indicado'],
   ...(sponsorship?[['Comunidad a apoyar',oneLine(request.community)],['Membresías (aprox.)',RANGES[request.memberships]??oneLine(request.memberships)]]:[]),
   ['Idioma',LANGUAGES[request.language]??LANGUAGES.es],['Recibida (hora de Lima)',limaTime(request.createdAt)]];
  const heading=sponsorship?'Tema o desafío urbano:':'Mensaje:',message=String(request.message??'');
  const text=[opening,'',...rows.map(([label,value])=>`${label}: ${value}`),'',heading,message,'',`Verla en el panel: ${deskLink}`].join('\n');
  const html=`<!doctype html><html lang="es"><body><p>${opening}</p><table>${rows.map(([label,value])=>`<tr><th align="left">${label}</th><td>${escapeHtml(value)}</td></tr>`).join('')}</table><p>${heading}</p><p style="white-space:pre-wrap">${escapeHtml(message)}</p><p><a href="${escapeHtml(deskLink)}">Verla en el panel</a></p></body></html>`;
- return {subject:`${sponsorship?'Patrocinio de membresías':'Solicitud de Nodo'}: ${oneLine(request.organization)}`,text,html};
+ return {subject:`${proposal||(sponsorship?'Patrocinio de membresías':'Solicitud de Nodo')}: ${label}`,text,html};
 }
 // Only a plain stage name, an SMTP status and an error code are logged, never free text.
 const describe=err=>`${err?.stage?` at ${err.stage}`:''}${Number.isInteger(err?.status)?` (SMTP ${err.status})`:''}${typeof err?.code==='string'&&/^[A-Z][A-Z0-9_]{1,40}$/.test(err.code)?` [${err.code}]`:''}`;

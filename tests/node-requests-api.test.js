@@ -19,7 +19,7 @@ let serial=0;
 // A valid request with its own address, so the per-email budget (3 a day) never decides a test that is not about it.
 const valid=(over={})=>({name:'Ana Quispe',organization:'Colectivo Ciudad Viva',email:`ana${++serial}@colectivo.example`,phone:'+51 999 111 222',
  message:'Queremos activar un Nodo en Arequipa.',language:'pt',...over});
-const stored=(n,over={})=>{const createdAt=over.createdAt??'2026-11-03T12:00:00.000Z';return {id:crypto.randomUUID(),kind:'node',name:`Persona ${n}`,organization:`Organización ${n}`,
+const stored=(n,over={})=>{const createdAt=over.createdAt??'2026-11-03T12:00:00.000Z';return {id:crypto.randomUUID(),kind:'node',subject:null,name:`Persona ${n}`,organization:`Organización ${n}`,
  email:`p${n}@example.org`,phone:null,community:null,memberships:null,message:'Hola',language:'es',status:'new',emailStatus:'sent',createdAt,updatedAt:createdAt,updatedBy:null,version:1,...over};};
 // A notifier double: records each request it is handed and answers the outcome it is given (or computes it).
 const notifier=(outcome='sent')=>{const calls=[];return Object.assign(async({request})=>{calls.push(request);return typeof outcome==='function'?outcome(request,calls.length):outcome;},{calls});};
@@ -50,8 +50,8 @@ const smtpNotice=(smtp,options={})=>createNodeRequestNotice({env:{EMAIL_SMTP_URL
  origin:'https://nodal.example.org',loopbackOnly:true,log:()=>{},...options});
 
 test('exports the limits, the Lima day and the desk view',()=>{
- assert.deepEqual(NODE_REQUEST_LIMITS,{name:120,organization:160,email:254,phone:40,community:200,message:1000,page:24,emailsPerDay:40,retentionMonths:12});
- assert.deepEqual(NODE_REQUEST_KINDS,['node','sponsorship']);assert.deepEqual(SPONSOR_MEMBERSHIPS,['1-10','11-25','26-50','50+','unsure']);
+ assert.deepEqual(NODE_REQUEST_LIMITS,{name:120,organization:160,title:160,email:254,phone:40,community:200,message:1000,page:24,emailsPerDay:40,retentionMonths:12});
+ assert.deepEqual(NODE_REQUEST_KINDS,['node','sponsorship','chela','news','resource','mentoring']);assert.deepEqual(SPONSOR_MEMBERSHIPS,['1-10','11-25','26-50','50+','unsure']);
  // Lima is UTC-05:00 all year: its day starts at 05:00 UTC.
  assert.equal(limaDayStart(Date.parse('2026-11-03T04:59:59.999Z')),'2026-11-02T05:00:00.000Z');
  assert.equal(limaDayStart(Date.parse('2026-11-03T05:00:00.000Z')),'2026-11-03T05:00:00.000Z');
@@ -71,7 +71,7 @@ test('accepts a request without an account, stores it and emails the team once',
  assert.equal(response.headers.get('cache-control'),'no-store');
  const [row]=rows();
  assert.match(row.id,/^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[\da-f]{4}-[\da-f]{12}$/);
- assert.deepEqual({...row,id:0},{id:0,kind:'node',name:'Ana Quispe',organization:'Colectivo Ciudad Viva',email:'ana@colectivo.example',phone:'+51 999 111 222',
+ assert.deepEqual({...row,id:0},{id:0,kind:'node',subject:null,name:'Ana Quispe',organization:'Colectivo Ciudad Viva',email:'ana@colectivo.example',phone:'+51 999 111 222',
   community:null,memberships:null,message:'Queremos activar un Nodo en Arequipa.',language:'pt',status:'new',email_status:'sent',created_at:new Date(clock.at).toISOString(),updated_at:new Date(clock.at).toISOString(),updated_by:null,version:1});
  assert.equal(smtp.messages.length,2,'one message to each team member');
  const messages=smtp.messages.map(m=>parseMessage(m.data));
@@ -223,7 +223,7 @@ test('stores the outcome the notifier reports, and off when email is gated',asyn
  for(let n=0;n<4;n++)assert.equal((await app.post(valid())).status,202);
  assert.deepEqual(app.rows().map(r=>r.email_status),outcomes);
  assert.deepEqual(seen,[null,null,null,null],'each request is stored before the team is emailed');
- assert.deepEqual(Object.keys(notice.calls[0]).sort(),['community','createdAt','email','emailStatus','id','kind','language','memberships','message','name','organization','phone','status','updatedAt','updatedBy','version']);
+ assert.deepEqual(Object.keys(notice.calls[0]).sort(),['community','createdAt','email','emailStatus','id','kind','language','memberships','message','name','organization','phone','status','subject','updatedAt','updatedBy','version']);
  // Gated (here a Vercel Preview with mail settings): the notifier factory gives null, and the request is stored as off.
  const logs=[];
  const gated=createNodeRequestNotice({env:{VERCEL:'1',VERCEL_ENV:'preview',EMAIL_SMTP_URL:'smtps://u:p@smtp.example.org',EMAIL_FROM:'a@example.org',PUBLIC_BASE_URL:'https://nodal.example.org'},log:line=>logs.push(line)});
@@ -567,4 +567,27 @@ test('DEPLOYMENT.md applies the node_request_kinds migration before main',()=>{
  assert.ok(step.includes('npx --no-install supabase db query --linked -f supabase/migrations/20261109000000_node_request_kinds.sql'));
  assert.ok(step.includes('npx --no-install supabase migration repair --status applied 20261109000000'));
  assert.match(step,/before pushing `main`/);assert.ok(step.includes('/api/node-requests')&&step.includes('/api/admin/node-requests'));
+});
+
+test('member proposals use signed-in contact details, reach the staff inbox and check current mentoring access',async t=>{
+ const {call,json,notice,list,post}=await setup(t,{limits:{perAddress:60,perEmail:20}});
+ const route='/api/community/proposals',input={kind:'chela',title:'Caminatas',message:'Proponemos una Chela sobre movilidad.',language:'es',name:'Supplied name',email:'supplied@example.test'};
+ const send=(actor,kind)=>call(route,{actor,method:'POST',body:{...input,kind}}).then(json);
+ const gate=actor=>call(route+'?kind=mentoring',{actor}).then(json);
+ assert.equal((await send('guest','chela')).status,401);
+ assert.equal((await post(valid({kind:'chela'}))).status,400);
+ assert.equal((await send('member','node')).status,400);
+ for(const kind of ['chela','news','resource']){
+  assert.equal((await send('member',kind)).status,202);
+  const [row]=(await list('?kind='+kind)).body.requests;
+  assert.equal(row.email,'member@example.test');assert.equal(row.name,'member');assert.equal(row.subject,'Caminatas');
+  assert.equal(notice.calls.at(-1).kind,kind);
+ }
+ assert.equal((await gate('member')).body.eligible,false);
+ assert.equal((await send('member','mentoring')).status,403);
+ const set=async status=>(await call('/api/admin/training/membership',{method:'PUT',actor:'admin',body:{email:'member@example.test',status,verified:true}})).status;
+ assert.equal(await set('active'),200);assert.equal((await gate('member')).body.eligible,true);
+ assert.equal((await send('member','mentoring')).status,202);
+ assert.equal(await set('suspended'),200);assert.equal((await gate('member')).body.eligible,false);
+ assert.equal((await send('member','mentoring')).status,403);
 });

@@ -568,7 +568,6 @@ h1, h2, h3 {
 /* the deck reads as a real stack — two ghost files fanned out behind */
 .match-stack { display: flex; justify-content: center; perspective: 1000px; position: relative; }
 .match-stack[hidden] { display: none; }
-.profile-wrap:has(.match-stack[hidden]) { grid-template-columns: minmax(0, 1fr); }
 .match-stack::before, .match-stack::after { content: ""; position: absolute; left: 50%; top: 0;
   width: 340px; max-width: 100%; height: 100%; background: #fff;
   border: 1px solid var(--hairline); border-radius: var(--r-card); pointer-events: none; }
@@ -895,6 +894,38 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
   .nav-toggle span { transition: none; }
 }
 
+/* Homepage */
+body[data-page="home"] .headline { text-wrap: balance; }
+body[data-page="home"] .word-infra { color: var(--green-deep); }
+.home-census { padding-block: clamp(35px, 5vw, 64px); background: var(--green-soft); color: var(--ink); }
+.home-census h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
+.home-census strong { font-size: clamp(58px, 8vw, 108px); line-height: .95; letter-spacing: -.065em; color: var(--green-deep); }
+.home-census h2 span { max-width: 23ch; font-size: clamp(22px, 2.8vw, 39px); line-height: 1.1; }
+.home-census p { margin-top: 14px; color: var(--ink-2); font-size: .9rem; }
+.home-about, .profile { padding-bottom: 0; }
+.home-about .collab { margin-top: clamp(40px, 6vw, 82px); padding-block: clamp(55px, 8vw, 105px); }
+.collab-text + .collab-text { margin-top: 12px; }
+.home-about .street-steps { list-style: none; padding-left: 0; }
+.home-about .street-steps li { border-top: 1px solid var(--hairline); padding: 16px 0 0; }
+.resources h3 .link-arrow { margin-top: 0; }
+.plan-occasion { margin-top: 7px; }
+.plan-pro .price { font-size: clamp(25px, 2.5vw, 36px); font-weight: 700; color: white; }
+.plan-monthly { font-size: .92rem; color: var(--green-pastel); }
+.profile-copy .btn { margin-top: 24px; }
+.profile-example { padding: clamp(22px, 4vw, 45px); border: 1px solid var(--hairline); border-top: 4px solid var(--green-deep); border-radius: 6px; background: white; }
+.example-caption { color: var(--green-deep); font: 600 .82rem var(--font-mono); }
+.profile-example h3 { margin: 16px 0 4px; font-size: clamp(25px, 3vw, 39px); letter-spacing: -.04em; }
+.example-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0; }
+.example-tags li { padding: 5px 11px; background: var(--green-soft); color: var(--ink); border-radius: 16px; font-size: .86rem; }
+.example-shared { border-top: 1px solid var(--hairline); padding-top: 14px; font-size: .91rem; color: var(--ink-2); }
+.member-suggestions { margin-block: 26px clamp(46px, 7vw, 90px); }
+.member-suggestions summary { width: fit-content; padding-block: 8px; color: var(--green-deep); cursor: pointer; font-weight: 600; }
+.member-suggestions[open] summary { margin-bottom: 22px; }
+.home-questions summary:focus-visible, .member-suggestions summary:focus-visible { outline: 2px solid var(--green-deep); outline-offset: 4px; }
+@media (max-width: 560px) {
+  body[data-page="home"] .word-infra, body[data-page="home"] .word-collab { max-width: 100%; }
+}
+
 /* payments page */
 .pay-page { background: var(--plaster); }
 /* these pages have no animated logo mark, so give the bar comparable height */
@@ -915,6 +946,16 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
    order (options, benefits, conditions, seller, then the purchase), which is what a phone shows. */
 .pay-page [hidden] { display: none !important; }
 .pay-body { padding: clamp(44px, 6vh, 80px) 0 clamp(56px, 8vh, 96px); }
+.pay-hero #founderApplyLink { display: inline-block; margin-top: 12px; }
+#founderAdmission { padding-block: clamp(28px, 4vh, 50px) 12px; }
+#founderAdmission .wrap { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: 24px; }
+#founderAdmission form { scroll-margin-top: 6rem; padding: clamp(18px,3vw,32px); border: 1px solid var(--hairline); border-radius: 12px; display: grid; justify-items: start; align-content: start; gap: 12px; }
+#founderAdmission h2 { margin: 0; }
+#founderAdmission input, #founderAdmission textarea { width: 100%; padding: .75rem; color: var(--ink); background: var(--paper); border: 1px solid var(--ink-2); border-radius: 5px; font: inherit; }
+#founderAdmission textarea { min-height: 5rem; resize: vertical; }
+#founderAdmission [role=status] { grid-column: 1/-1; }
+#founderAdmission [role=status]:empty { display: none; }
+#founderAdmission #retryAdmission { justify-self: start; }
 .pay-grid { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
   grid-template-areas: "choose checkout" "benefits checkout" "terms terms" "free seller";
   gap: clamp(36px, 5vh, 56px) clamp(28px, 4vw, 56px); align-items: start; }

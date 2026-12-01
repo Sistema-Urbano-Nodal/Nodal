@@ -438,7 +438,7 @@ async function hubHarness(page,respond,context={}){
  }
  const document={body,documentElement:{lang:'en'},getElementById:id=>({fiiuHub:hub,fiiuStatus:message})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
  const ctx={document,window:{nodalI18n:{lang:'en',onChange(){}}},Intl,Date,Error,AbortSignal,fetch:async path=>{requests.push(path);const result=await respond(path);return{ok:!result.status||result.status<400,status:result.status||200,json:async()=>result.data??result};},...context};
- vm.createContext(ctx);for(const name of ['fiiu-ui','fiiu-hubs'])vm.runInContext(readFileSync(new URL('../web/scripts/'+name+'.js',import.meta.url),'utf8'),ctx);await flush();
+ vm.createContext(ctx);for(const name of ['fiiu-ui','programme-hubs','fiiu-hubs'])vm.runInContext(readFileSync(new URL('../web/scripts/'+name+'.js',import.meta.url),'utf8'),ctx);await flush();
  return{hub,requests,staticHeading,artwork};
 }
 
@@ -451,54 +451,46 @@ test('Community localizes the illustrated page heading once in each language', a
  }
 });
 
-test('the dashboard widget and the community card follow the registration settings',async()=>{
+test('the dashboard widget follows registration settings and Community does not fetch festival registration',async()=>{
  const closed={...publicData.config,registrationOpen:false};
  const member=await widgetHarness(path=>widgetFeed(path,closed)||self(null));assert.equal(key(member.widget,'register'),undefined);assert.equal(key(member.widget,'viewProgramme').href,'fiiu.html#programme');
  assert.deepEqual(member.requests.sort(),['/api/fiiu/pulse','/api/fiiu/registration','/api/fiiu?kind=news'],'the public pulse only feeds the General link');
  assert.ok(key((await widgetHarness(path=>widgetFeed(path,closed)||self(saved))).widget,'viewRegistration'),'a registration keeps its way back');
- const community=await hubHarness('community',path=>widgetFeed(path,closed));assert.equal(key(community.hub,'register'),undefined);assert.equal(key(community.hub,'viewProgramme').href,'fiiu.html#programme');
- const open=await hubHarness('community',path=>widgetFeed(path));assert.equal(key(open.hub,'register').href,'fiiu.html#registration');assert.deepEqual(open.requests,['/api/fiiu?kind=news']);
- for(const unavailable of [{status:503,data:{error:'unavailable'}},{...publicData,config:{}},{...publicData,config:null}]){
-  const page=await hubHarness('community',()=>unavailable);
-  assert.equal(key(page.hub,'register'),undefined);
-  assert.equal(key(page.hub,'viewProgramme').href,'fiiu.html#programme');
- }
+ const community=await hubHarness('community',path=>widgetFeed(path,closed));
+ assert.equal(key(community.hub,'register'),undefined);
+ assert.deepEqual(community.requests,[]);
 });
 
-test('the public hubs name each destination in all three languages and link to its own catalog or archive',async()=>{
- const training=['courses.html','Courses and masterclasses','Cursos y masterclasses','Cursos e masterclasses'];
- const resources=['opportunities.html?kind=resource,case_study','Resources and case studies','Recursos y casos de estudio','Recursos e estudos de caso'];
- const recordings=['fiiu.html#materials','FIIU recordings and materials','Grabaciones y materiales del FIIU','Gravações e materiais do FIIU'];
- const opportunities=['opportunities.html?kind=opportunity','Opportunities','Oportunidades','Oportunidades'];
- const titles={knowledge:['Knowledge','Conocimiento','Conhecimento'],resources:['Resources','Recursos','Recursos']};
- for(const [page,expected] of [['knowledge',[training,resources,recordings]],['resources',[opportunities,resources]]]){
-  for(const [index,lang] of ['en','es','pt'].entries()){
-   const {hub,staticHeading,artwork}=await hubHarness(page,path=>widgetFeed(path),{window:{nodalI18n:{lang,onChange(){}}}});
-   const nav=hub.querySelector('.hub-destinations'),links=nav.querySelectorAll('a'),heading=hub.querySelector('h1');
-   assert.deepEqual(hub.querySelectorAll('h1'),[staticHeading]);assert.equal(heading.textContent,titles[page][index]);
-   assert.equal(hub.querySelector('.hub-art'),artwork);
-   assert.equal(nav.tagName,'nav');assert.equal(nav.getAttribute('aria-labelledby'),heading.id);
-   assert.deepEqual(links.map(anchor=>anchor.href),expected.map(entry=>entry[0]));
-   for(const [i,anchor] of links.entries()){
-    const title=anchor.querySelector('.hub-link-title');
-    assert.equal(title.textContent,expected[i][index+1]);
-    assert.deepEqual(anchor.children,[title]);
-   }
-  }
+test('Knowledge localises its three course months, masterclasses and mentoring action',async()=>{
+ for (const [lang,topic] of [['en','Public space'],['es','Espacio público'],['pt','Espaço público']]) {
+  const {hub,staticHeading,artwork} = await hubHarness('knowledge',()=>({}),{window:{nodalI18n:{lang,onChange(){}}}});
+  assert.deepEqual(hub.querySelectorAll('h1'),[staticHeading]);assert.equal(hub.querySelector('.hub-art'),artwork);
+  assert.equal(key(hub,'learnPublic').textContent,topic);
+  assert.deepEqual(hub.querySelectorAll('.course-date').length,3);
+  assert.equal(key(hub,'learnRequest').href,'community.html?propose=mentoring#proposals');
+  assert.ok(key(hub,'learnMasterMonths'));
  }
 });
+test('Resources retries its latest opportunities independently and locks unpaid previews',async()=>{
+ let failed=true;
+ const {hub,requests}=await hubHarness('resources',path=>path.includes('kind=opportunity') ?
+    failed?{status:503,data:{error:'unavailable'}}:{items:[{kind:'opportunity',id:'123',title:'City fellowship',organization:'Urban network',locked:true}]} : {items:[]});
+ const opp = descendants(hub).find(n=>n.id==='opportunities');
+ assert.ok(key(opp,'loadError'));assert.ok(key(hub,'resLearnLink'));
+ failed=false;await key(opp,'retry').listeners.click();
+ assert.match(content(opp),/City fellowship/); assert.equal(key(opp,'resFounder').href,'/fundadores.html');
+ assert.equal(requests.filter(p=>p.includes('kind=opportunity')).length,2);
+ assert.ok(!requests.some(p=>p.includes('api/fiiu')));
+});
 
-test('a failed festival news feed can be retried without hiding resource links',async()=>{
- let fail=true;
- const {hub,requests}=await hubHarness('resources',()=>fail?{status:503,data:{error:'unavailable'}}:publicData);
- const collection=hub.querySelector('.hub-collection'),nav=hub.querySelector('.hub-destinations');
- assert.ok(key(collection,'news'));assert.ok(key(collection,'loadError'));assert.equal(nav.querySelectorAll('a').length,2);
- fail=false;await key(collection,'retry').listeners.click();
- assert.deepEqual(requests,['/api/fiiu?kind=news','/api/fiiu?kind=news']);
- assert.equal(collection.hidden,true);assert.equal(key(collection,'noNews'),undefined);assert.equal(key(collection,'allNews'),undefined);assert.equal(key(collection,'retry'),undefined);
- const loaded=await hubHarness('resources',path=>widgetFeed(path));
- const news=loaded.hub.querySelector('.hub-collection');
- assert.equal(news.hidden,false);assert.equal(key(news,'allNews').href,'fiiu.html#news');assert.match(content(news),/Festival announcement/);
+test('Resources displays legacy calendar dates, Lima end-of-day deadlines, and exact cutoff instants consistently',async()=>{
+ const deadlines=['2027-01-15T00:00:00.000Z','2027-01-15T23:59:59.999Z','2027-01-16T04:59:59.999Z','2027-01-16T04:59:00.000Z'];
+ const {hub}=await hubHarness('resources',path=>path.includes('kind=opportunity') ? {items:deadlines.map((deadlineAt,i)=>({kind:'opportunity', id:String(i), title:'Deadline', deadlineAt}))} : {items:[]});
+ const dates=descendants(hub).filter(n=>n.tagName==='time');
+ assert.equal(dates.length,4);
+ assert.ok(dates.every(n=>n.textContent===dates[0].textContent));
+ assert.ok(dates[0].textContent.includes('15'));
+ assert.deepEqual(dates.map(n=>n.dateTime), deadlines);
 });
 
 test('the English festival strings spell organiser the British way, as the page names the organiser dashboard',()=>{
@@ -703,12 +695,13 @@ test('a guest who opens an #add- link (the party email’s button) keeps that bl
  const plain=await harness({read:()=>({status:401,data:{error:'sign in required'}}),context:at('#registration')});assert.equal(signin(plain).href,'login.html?next='+encodeURIComponent('/fiiu.html#registration'));
 });
 
-test('the community page keeps the programme, groups and member directory directly accessible',async()=>{
- const {hub}=await hubHarness('community',path=>widgetFeed(path),DURING);
- assert.equal(hub.querySelectorAll('a').filter(a=>a.href==='fiiu.html#programme').length,1);
- assert.equal(key(hub,'circles').href,'opportunities.html?kind=learning_circle');
- assert.equal(key(hub,'organize').href,'index.html#contact');
- assert.equal(key(hub,'people').href,'dashboard.html#network');
+test('Community places urban news before the newsletter and local activities, with working proposal links',()=>{
+ const html=readFileSync(new URL('../web/pages/community.html',import.meta.url),'utf8');
+ const ids=['hub-title','nodal-news','news-email','community-activity','proposals'].map(id=>html.indexOf('id="'+id+'"'));
+ assert.ok(ids.every((id,index)=>id>=0&&(!index||id>ids[index-1])));
+ for(const href of ['community.html?propose=chela#proposals','community.html?propose=news#proposals','index.html#nodos','fundadores.html'])assert.ok(html.includes('href="'+href+'"'),href);
+ assert.match(html,/datetime="2027-01-12"/);
+ assert.doesNotMatch(html,/FIIU Fest 11/);
 });
 
 test('the dashboard widget names the venue of the next block',async()=>{
@@ -1329,11 +1322,9 @@ test('after the festival the console block tells a member without a check-in how
  assert.ok(key(during.widget,'badgesHintShort'));assert.equal(contactLine(during.widget),null);
 });
 
-test('after the festival the community page links to the archive',async()=>{
- const {hub}=await hubHarness('community',path=>widgetFeed(path,closedFeed.config),{Date:movableClock(AFTER).Date});
- assert.ok(key(hub,'introPast'));assert.equal(key(hub,'intro'),undefined);
- assert.equal(hub.querySelectorAll('a').filter(a=>a.href==='fiiu.html#programme').length,1);
- assert.equal(key(hub,'register'),undefined);
- const during=await hubHarness('community',path=>widgetFeed(path,closedFeed.config),{Date:movableClock(ROUTES_DAY).Date});
- assert.ok(key(during.hub,'intro'));assert.equal(key(during.hub,'introPast'),undefined);
+test('Community’s footer names the network and links its public channels',()=>{
+ const html=readFileSync(new URL('../web/pages/community.html',import.meta.url),'utf8');
+ const footer=html.slice(html.indexOf('<footer'));
+ assert.match(footer,/NODAL · Sistema Urbano/);
+ for(const host of ['instagram.com/nodal.urbano','linkedin.com/company/sistema-urbano','index.html#contact','privacy.html'])assert.ok(footer.includes(host));
 });
