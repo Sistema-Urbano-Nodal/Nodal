@@ -47,7 +47,7 @@
     gate.append(link('proposalInvite','login.html?'+params,'f-button'));
    }
    if(state==='restricted')gate.append(tr('p','proposalFounder'),link('communityFounder','fundadores.html','f-text-link'));
-   if(state==='error')gate.append(tr('p','loadError'),button('retry',check));
+   if(state==='error')gate.append(tr('p','proposalLoadError'),button('retry',check));
    if(state==='sent')gate.append(button('proposalAgain',()=>{state='ready';feedback.replaceChildren();draw();subject.focus();},'f-text-link'));
   };
   async function check(){
@@ -68,7 +68,7 @@
    }catch(error){
     if(error.status===401)state='guest';
     else if(error.code==='founder_required')state='restricted';
-    else feedback.replaceChildren(tr('span',error.status===429?'rate':'proposalFailure'));
+    else feedback.replaceChildren(tr('span',error.status===429?'proposalRate':'proposalFailure'));
    }finally{submit.disabled=false;draw();}
   });
   check();window.nodalI18n?.onChange(draw);

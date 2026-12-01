@@ -61,6 +61,7 @@ Activate the member's term as soon as the first payment is approved. Check the v
    | 20 October 2026 | 20 December 2026 |
    | 30 November 2026 | 30 January 2027 |
    | 31 December 2026 | 28 February 2027 |
+   | 11 January 2027 | 11 March 2027 |
 
    Anyone who accepted an earlier two-payment offer with the second payment six months later keeps that date (section 10). Don't move it to two months.
 
@@ -69,7 +70,7 @@ Activate the member's term as soon as the first payment is approved. Check the v
 The offer is for first payments approved by 11 January 2027. From 12 January 2027 (Lima time) the site closes it by itself and says the offer has closed, but the links keep working in Mercado Pago:
 
 - **Deactivate the S/ 499 payment link** first thing on 12 January 2027. It has no expiry date of its own.
-- **Pause the plan** so nobody new can subscribe. Before you do, check that pausing the plan only stops new subscriptions and does not pause the existing subscribers' second charge, which runs until 28 February 2027 for a first payment on 31 December 2026. If it would, ask Mariana how to close the plan to new subscribers only.
+- **Pause the plan** so nobody new can subscribe. Before you do, check that pausing the plan only stops new subscriptions and does not pause the existing subscribers' second charge, which runs until 11 March 2027 for a first payment on 11 January 2027. If it would, ask Mariana how to close the plan to new subscribers only.
 - Then delete `MERCADOPAGO_LINK_ANNUAL` and `MERCADOPAGO_LINK_INSTALLMENTS` in Vercel and redeploy.
 - A first payment approved on 12 January 2027 or later is outside the offer. Write to the person and decide with Mariana whether to accept it or refund it.
 

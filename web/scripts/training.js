@@ -69,8 +69,9 @@
   const locale = () => window.nodalI18n?.lang || 'en';
   const text = key => words[key][({ en: 0, es: 1, pt: 2 })[locale()] ?? 0];
   const label = (tag, key, cls) => dynamic(tag, () => text(key), cls);
-  const money = cents => new Intl.NumberFormat(({ en: 'en-US', es: 'es-PE', pt: 'pt-BR' })[locale()] || 'en-US', {
-    style: 'currency', currency: 'PEN',
+  // "S/ 41,58" in Spanish and Portuguese, "S/ 41.58" in English, as on the membership pages (es-PE itself prints a point).
+  const money = cents => 'S/ ' + new Intl.NumberFormat(({ en: 'en-US', es: 'es-ES', pt: 'pt-BR' })[locale()] || 'en-US', {
+    minimumFractionDigits: 2, maximumFractionDigits: 2,
   }).format(cents / 100);
   function action(key, handler, secondary = false) {
     const b = label('button', key, secondary ? 'pilot-button secondary' : 'pilot-button');

@@ -145,6 +145,8 @@
   latestReplace:['Your next save will replace the saved version with this draft.','Al guardar, este borrador reemplazará la versión guardada.','Ao salvar, este rascunho substituirá a versão salva.'],
   latestCreate:['The saved registration no longer exists. Your next save will register you again with this draft.','La inscripción guardada ya no existe. Al guardar, te inscribirás de nuevo con este borrador.','A inscrição salva não existe mais. Ao salvar, você fará uma nova inscrição com este rascunho.'],
   labType:['Laboratory for public officials · by application','Laboratorio para funcionarios · con postulación','Laboratório para gestores públicos · com candidatura'],
+  proposalLoadError:['We could not open the form. Try again.','No pudimos abrir el formulario. Intenta de nuevo.','Não foi possível abrir o formulário. Tente novamente.'],
+  proposalRate:['You have sent several proposals today. Try again tomorrow or write to the team.','Ya enviaste varias propuestas hoy. Inténtalo mañana o escribe al equipo.','Você já enviou várias propostas hoje. Tente amanhã ou escreva para a equipe.'],
   loadError:['We could not load the festival information. Try again.','No pudimos cargar la información del festival. Intenta de nuevo.','Não foi possível carregar as informações do festival. Tente novamente.'],
   registrationLoadError:['We could not load your registration. Try again.','No pudimos cargar tu inscripción. Intenta de nuevo.','Não foi possível carregar sua inscrição. Tente novamente.'],
   hubTraining:['Courses and masterclasses','Cursos y masterclasses','Cursos e masterclasses'],

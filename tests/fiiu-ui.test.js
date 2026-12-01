@@ -476,7 +476,7 @@ test('Resources retries its latest opportunities independently and locks unpaid 
  const {hub,requests}=await hubHarness('resources',path=>path.includes('kind=opportunity') ?
     failed?{status:503,data:{error:'unavailable'}}:{items:[{kind:'opportunity',id:'123',title:'City fellowship',organization:'Urban network',locked:true}]} : {items:[]});
  const opp = descendants(hub).find(n=>n.id==='opportunities');
- assert.ok(key(opp,'loadError'));assert.ok(key(hub,'resLearnLink'));
+ assert.ok(key(opp,'resLoadError'));assert.ok(key(hub,'resLearnLink'));
  failed=false;await key(opp,'retry').listeners.click();
  assert.match(content(opp),/City fellowship/); assert.equal(key(opp,'resFounder').href,'/fundadores.html');
  assert.equal(requests.filter(p=>p.includes('kind=opportunity')).length,2);
