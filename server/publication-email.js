@@ -58,12 +58,14 @@ export function publicationEmail({language, title, excerpt, authorName, organiza
   const {by, organization, reason, manage, privacy, image} = copy[lang];
   const kind = opportunity ? 'opportunity' : 'news';
   const [section, action, fallbackPreview] = copy[lang][kind];
-  const author = singleLine(authorName);
+  // Opportunity details are for Founders; every subscriber gets only what the locked card shows
+  // (no byline, no excerpt), whatever the claim (SQLite or the production claim_publication_email) returns.
+  const author = opportunity ? '' : singleLine(authorName);
   const org = singleLine(organizationName);
   const credits = [];
   if (author) credits.push([by + ' ', author]);
   if (org && org.localeCompare(author, lang, {sensitivity:'accent'}) !== 0) credits.push([organization + ' · ', org]);
-  const rawExcerpt = previewText(excerpt);
+  const rawExcerpt = opportunity ? '' : previewText(excerpt);
   const summary = rawExcerpt === singleLine(title) ? '' : shorten(rawExcerpt, 280);
   const creditLines = credits.map(([label, value]) => label + value);
   const preheader = shorten(summary || creditLines[0] || fallbackPreview, 120);

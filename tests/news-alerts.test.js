@@ -3,7 +3,7 @@ import test from 'node:test';
 import {randomUUID} from 'node:crypto';
 import {createDatabase,createUser} from '../server/db.js';
 import {createNewsStore} from '../server/news-repository.js';
-import {deliverBatch} from '../server/news-alerts.js';
+import {createNewsAlerts,deliverBatch} from '../server/news-alerts.js';
 
 function fixture(t){
   const db=createDatabase({filename:':memory:'});t.after(()=>db.close());
@@ -88,7 +88,7 @@ test('delivery command defaults to an offline preview and rejects a live run wit
   assert.notEqual(run('--limit','101').status,0);
 });
 
-test('claims keep the localized opportunity body when a legacy summary is blank and never infer a personal credit',async t=>{
+test('opportunity claims carry no Founders-only text and never infer a personal credit',async t=>{
   const {db,store,member}=fixture(t);
   const reader=member('reader'), privateActor=member('private-editor');
   await store.alerts.subscribe(reader,true,'pt');
@@ -96,7 +96,7 @@ test('claims keep the localized opportunity body when a legacy summary is blank 
   db.prepare(`INSERT INTO catalog_items(id,kind,status,visibility,featured,translations_json,organization,created_by,published_by)
     VALUES(?,'opportunity','published','public',1,?,?,?,?)`).run(randomUUID(),JSON.stringify(translations),'Instituto da Cidade',privateActor,privateActor);
   const job=await store.alerts.claim();
-  assert.equal(job.excerpt,'Texto da oportunidade');
+  assert.equal(job.excerpt,'');assert.equal(job.title,'Português');
   assert.equal(job.byline,'');
   assert.equal(job.organization,'Instituto da Cidade');
 });
@@ -161,6 +161,44 @@ test('a private delivery check must match its exact subscriber and draft and nev
   assert.equal(subscription.language,'pt');
 });
 
+// Opportunities are for Founders; a subscriber gets only what the locked card shows.
+const lockedSummary='Resumo só para fundadores',lockedBody='Corpo só para fundadores',lockedByline='Mesa só para fundadores';
+function assertLockedOpportunity(message,{title,organization,destination}){
+  for(const part of [message.text,message.html]){
+    assert.ok(!part.includes(lockedSummary),'no summary');assert.ok(!part.includes(lockedBody),'no body');assert.ok(!part.includes(lockedByline),'no byline');
+  }
+  assert.ok(message.text.includes(title));assert.ok(message.text.includes(organization));assert.ok(message.text.includes(destination));
+  assert.ok(message.html.includes('href="'+destination+'"'));
+}
+
+test('a featured opportunity email carries only the locked card, never its summary or body (SQLite)',async t=>{
+  const {db,store,member}=fixture(t);await store.alerts.subscribe(member('reader'),true,'pt');
+  const id=randomUUID(),translations=JSON.stringify({pt:{title:'Bolsa de mobilidade',summary:lockedSummary,body:lockedBody}});
+  db.prepare("INSERT INTO catalog_items(id,kind,status,visibility,featured,translations_json,organization,public_byline) VALUES(?,'opportunity','published','public',1,?,'Instituto da Cidade',?)").run(id,translations,lockedByline);
+  const messages=[];await deliverBatch({alerts:store.alerts,send:async m=>messages.push(m),origin:'https://example.test'});
+  assert.equal(messages.length,1);
+  assertLockedOpportunity(messages[0],{title:'Bolsa de mobilidade',organization:'Instituto da Cidade',destination:'https://example.test/opportunities.html?id='+id});
+});
+
+test('a featured opportunity email ignores the excerpt the Postgres claim still returns',async()=>{
+  const id=randomUUID(),settled=[];
+  // The row exactly as claim_publication_email_with_cover() returns it, excerpt included.
+  const row={event_id:'c:'+id,news_id:null,catalog_id:id,user_id:randomUUID(),attempts:1,email:'reader@example.test',
+    title:'Bolsa de mobilidade',url:null,language:'pt',excerpt:lockedSummary+' '+lockedBody,byline:lockedByline,organization:'Instituto da Cidade',cover_url:'',cover_alt:''};
+  let pending=[row];
+  const admin={async rest(path,options){
+    if(path==='rpc/claim_publication_email_with_cover')return pending.splice(0);
+    if(path==='news_email_outbox'&&options.method==='PATCH'){settled.push(options.body.status);return [];}
+    throw Error('unexpected '+path);
+  }};
+  const alerts=createNewsAlerts({clients:{admin}});
+  const messages=[];await deliverBatch({alerts,send:async m=>messages.push(m),origin:'https://example.test'});
+  assert.equal(messages.length,1);assert.deepEqual(settled,['sent']);
+  assertLockedOpportunity(messages[0],{title:'Bolsa de mobilidade',organization:'Instituto da Cidade',destination:'https://example.test/opportunities.html?id='+id});
+  const preheader=messages[0].html.match(/<div style="display:none;[^"]*">([^<]*)<\/div>/)[1];
+  assert.equal(preheader,'Organização · Instituto da Cidade');
+});
+
 const publicationActions = {
   es: {news: /Leer la noticia/i, opportunity: /Ver la oportunidad/i},
   en: {news: /read (?:the |this )?(?:news|story|article|update)/i, opportunity: /(?:view|explore|see|open) (?:the |this )?opportunity/i},
@@ -198,9 +236,10 @@ for (const [language, actions] of Object.entries(publicationActions)) {
       const {html} = message;
       const excerpt = kind === 'news' ? newsExcerpt : opportunityExcerpt;
       const credit = kind === 'news' ? 'Marta & Ana' : 'Mesa editorial';
-      for (const value of [excerpt, credit]) {
-        assert.ok(message.text.includes(value));
-        assert.ok(html.includes(value.replaceAll('&', '&amp;')));
+      // An opportunity's excerpt and byline are Founders-only; the locked card shows neither.
+      for (const [value, shown] of [[excerpt, kind === 'news'], [credit, kind === 'news']]) {
+        assert.equal(message.text.includes(value), shown);
+        assert.equal(html.includes(value.replaceAll('&', '&amp;')), shown);
       }
       assert.equal(message.text.includes('Instituto Urbano'), kind === 'opportunity');
       assert.ok(!message.text.includes('A longer opportunity description'));
