@@ -617,7 +617,7 @@ function withEnv(t, vars) {
 const ONCE = 'https://link.mercadopago.com.pe/nodal';
 const TWICE = 'https://www.mercadopago.com.pe/subscriptions/checkout?preapproval_plan_id=2c938084';
 const FOUNDER_SALE_SETTINGS = { MERCADOPAGO_CHECKOUT_ENABLED: 'true', MEMBERSHIP_CONTACT_EMAIL: 'membresias@nodal.example', MEMBERSHIP_COMPLAINTS_URL: 'https://reclamos.example/nodal' };
-const OFFER_OPEN_AT = Date.parse('2026-10-21T15:00:00.000Z');
+const OFFER_OPEN_AT = Date.parse('2026-12-01T15:00:00.000Z');
 const offerClock = () => OFFER_OPEN_AT;
 
 test('billing config offers the Founder Membership options whose Mercado Pago link is set, without the links, even during the course pilot', async (t) => {
@@ -629,7 +629,7 @@ test('billing config offers the Founder Membership options whose Mercado Pago li
     const config = await res.json();
     // Only what the pages read: no provider name and no single "annual" price beside the options' own amounts.
     assert.deepEqual({ ...config, offer: config.offer.version }, {
-      checkout: true, state: 'open', offer: 'FUNDADORES-2027-v1',
+      checkout: true, state: 'open', offer: 'FUNDADORES-2027-v2',
       options: [{ id: 'once', amount: 'S/ 499' }, { id: 'installments', amount: 'S/ 550', each: 'S/ 275', count: 2, monthsApart: 2 }],
       contact: { email: 'membresias@nodal.example', complaintsUrl: 'https://reclamos.example/nodal' },
     }, `pilot ${pilotMode}`);
@@ -657,7 +657,8 @@ test('only an https Mercado Pago link is offered; anything else keeps the member
 test('a Mercado Pago link reaches an acceptance trimmed and normalised', async (t) => {
   const { db, base } = await bootDbHandle(t, { billingEnv: { MERCADOPAGO_LINK_ANNUAL: ' https://MERCADOPAGO.com.pe/x ', ...FOUNDER_SALE_SETTINGS }, now: offerClock });
   const member = createUser(db, { fullName: 'Supporter To Be', email: 'supporter@example.test', passwordHash: 'unused' });
-  const res = await postJson(base, '/api/membership/acceptances', { option: 'once', version: 'FUNDADORES-2027-v1', accept: { terms: true, payment: true, renewal: true } },
+  db.prepare("INSERT INTO founder_admissions (id,email,status,claimed_by,created_at) VALUES (?,?, 'approved',?,?)").run(member.id,member.email,member.id,new Date(OFFER_OPEN_AT).toISOString());
+  const res = await postJson(base, '/api/membership/acceptances', { option: 'once', version: 'FUNDADORES-2027-v2', accept: { terms: true, payment: true, renewal: true } },
     { Cookie: createSession(db, member.id).cookie.split(';')[0], Origin: base });
   assert.equal(res.status, 201);
   assert.equal((await res.json()).url, 'https://mercadopago.com.pe/x');
@@ -689,17 +690,14 @@ test('the payments page remains available during the pilot before and after chec
 
 
 
-// 20 Oct 2026: the landing card shows no price in any state; app.js reads the billing config only for its note. Since
-// 21 Oct its one button leads to the public join page (/fundadores.html), in every state.
-test('the landing membership card carries its billing state hook, its button to the join page and no price', async (t) => {
-  const base = await boot(t);
-  const res = await fetch(`${base}/`);
-  assert.equal(res.status, 200);
-  const html = await res.text();
-  assert.match(html, /<p class="plan-note" data-billing-state hidden><\/p>/);
-  assert.match(html, /<a class="btn btn-primary" href="fundadores\.html" data-billing-cta data-i18n="mem\.fund\.details">View membership details<\/a>/);
-  assert.doesNotMatch(html, /data-billing-price/);
-  assert.doesNotMatch(html, /US\$\d+|S\/\s?\d/);
+test('the public homepage shows the annual price and links to the Founder application information', async t => {
+  const base=await boot(t);
+  const res=await fetch(base+'/');
+  assert.equal(res.status,200);
+  const html=await res.text();
+  assert.match(html,/href="fundadores\.html" data-i18n="home\.apply"/);
+  assert.match(html,/S\/ 499 per year/);
+  assert.match(html,/Equivalent to S\/ 41\.58 per month/);
 });
 
 test('city search proxies global city provider for authenticated profile autocomplete', async (t) => {

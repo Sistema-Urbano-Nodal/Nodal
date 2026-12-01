@@ -263,6 +263,16 @@ test('a deadline set on the desk reads as its Lima day for every visitor, and th
   assert.equal(meta['catalog.sourceVerified'], '1 nov 2026');
 });
 
+test('a date-only deadline remains the advertised day in the detail pane through the end of the day in Lima', async () => {
+  const deadlineAt='2027-01-16T04:59:59.999Z';
+  const h=catalogPage({lang:'es',detail:id=>catalogItem(id,{deadlineAt})});
+  await flush();
+  await h.titleButton('Title a').dispatch('click');
+  await flush();
+  const row=h.ids.get('catalogDetailMeta').children.find(node=>node.children[0]?.textContent==='catalog.deadline');
+  assert.equal(row.children[1].textContent,'15 ene 2027');
+});
+
 test('My interests opens in view, below the results, with focus on its heading', async () => {
   assert.match(pageHtml, /<h2 id="myInterestsTitle" tabindex="-1"/);
   assert.match(read('web/styles/catalog.css'), /#myInterestsTitle:focus/);

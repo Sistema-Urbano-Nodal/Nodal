@@ -1177,7 +1177,7 @@ test('queues keep a stable place, link to their workspaces and distinguish unava
   assert.equal(select(pending, 'ul.home-queues')[0]['aria-labelledby'], select(pending, 'h2')[0].id);
   assert.deepEqual(select(pending, 'li').map((li) => [li.className, closed(li), select(li, 'a')[0].href]), [
     ['', '0 Consultas sobre el catálogo', 'admin.html#interests'],
-    ['', '0 Solicitudes de organizaciones', 'admin.html#nodes'],
+    ['', '0 Solicitudes al equipo', 'admin.html#nodes'],
     ['', '0 Postulaciones al laboratorio', 'fiiu-admin.html#pending-lab'],
   ]);
   // Refreshing the queue updates its state without moving the section.
@@ -1201,7 +1201,7 @@ test('queues keep a stable place, link to their workspaces and distinguish unava
   assert.equal(select(one.id('homePending'), 'h2')[0].textContent, 'Por atender');
   assert.deepEqual(select(one.id('homePending'), 'a').map((a) => [a.href, closed(a)]), [
     ['admin.html#interests', '1 Consultas sobre el catálogo'],
-    ['admin.html#nodes', '— Solicitudes de organizaciones No disponible en este momento'],
+    ['admin.html#nodes', '— Solicitudes al equipo No disponible en este momento'],
     ['fiiu-admin.html#pending-lab', '— Postulaciones al laboratorio No disponible en este momento'],
   ]);
   // The festival part failed (its deadline passed): the lab queue is unknown, so nothing claims that none waits.

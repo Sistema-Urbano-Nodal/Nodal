@@ -8,7 +8,7 @@ import { createRepository } from '../server/repository.js';
 async function bootCatalogApp(t) {
   const db = createDatabase({ filename: ':memory:' });
   t.after(() => db.close());
-  const server = createApp({ db });
+  const server = createApp({ db, now: () => Date.parse('2027-02-01T12:00:00Z') });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -68,9 +68,8 @@ test('GET /api/catalog validates query values and filters localized visible reco
   const payload = await listed.json();
   assert.equal(payload.items.length, 1);
   assert.deepEqual(payload.items[0], {
-    id: publicItem.id, kind: 'opportunity', subtype: 'job', title: 'Puesto español', summary: 'Resumen español', body: 'Cuerpo español', cta: 'Aplicar',
-    publicByline: 'Colectivo de Lima', organization: 'NODAL', location: 'São Paulo', topics: ['Mobility', 'Climate'], startsAt: OPEN_STARTS, deadlineAt: OPEN_DEADLINE, endDate: null,
-    sourceLabel: 'NODAL official source', sourceUrl: 'https://example.test/source', sourceVerifiedAt: '2030-01-01T00:00:00.000Z', actionMode: 'external', actionUrl: 'https://example.test/apply', featured: true, isClosed: false,
+    id: publicItem.id, kind: 'opportunity', subtype: 'job', title: 'Puesto español',
+    organization:'NODAL', deadlineAt:OPEN_DEADLINE, featured:true, locked:true, isClosed:false,
   });
   assert.equal((await fetch(`${base}/api/catalog?lang=es&kind=opportunity,resource&subtype=job&topic=Mobility&location=s%C3%A3o&q=espa%C3%B1ol&featured=true&state=all&limit=24`, { headers: { 'If-None-Match': etag } })).status, 304);
 
@@ -79,7 +78,16 @@ test('GET /api/catalog validates query values and filters localized visible reco
   assert.ok(anonymous.items.some((item) => item.id === expiredItem.id));
   assert.ok(!((await (await fetch(`${base}/api/catalog`)).json()).items.some((item) => item.id === expiredItem.id)));
 
-  const { cookie } = await signup(base);
+  const { cookie, user } = await signup(base);
+  const readDetail = async () => (await (await fetch(`${base}/api/catalog/${publicItem.id}?lang=es`, {headers:{Cookie:cookie}})).json()).item;
+  assert.equal((await readDetail()).locked, true);
+  // The same staff-verified term used by the training desk controls paid access.
+  db.prepare("INSERT INTO training_terms_2027(user_id,status,activated_at,updated_at) VALUES(?,'active','2027-01-01','2027-01-01')").run(user.id);
+  const unlocked = await readDetail();
+  assert.equal(unlocked.actionUrl, 'https://example.test/apply');
+  assert.equal(unlocked.body, 'Cuerpo español');
+  db.prepare("UPDATE training_terms_2027 SET status='suspended' WHERE user_id=?").run(user.id);
+  assert.equal((await readDetail()).sourceUrl, undefined);
   const memberListed = await fetch(`${base}/api/catalog?state=all`, { headers: { Cookie: cookie } });
   assert.equal(memberListed.headers.get('cache-control'), 'no-store');
   assert.ok((await memberListed.json()).items.some((item) => item.id === membersItem.id));
@@ -186,6 +194,7 @@ test('GET /api/catalog/:id reads the viewer interest directly beyond the first i
   const admin = createUser(db, { fullName: 'Catalog Admin', email: 'admin@example.test', passwordHash: 'hash', role: 'admin' });
   const target = await repo.createCatalogItem(completeItem({ actionMode: 'interest', actionUrl: '' }), admin.id);
   const member = await signup(base);
+  db.prepare("INSERT INTO training_terms_2027(user_id,status,activated_at,updated_at) VALUES(?,'active','2027-01-01','2027-01-01')").run(member.user.id);
   await repo.upsertCatalogInterest(target.id, member.user.id, 'Older interest');
   for (let index = 0; index < 24; index += 1) {
     const item = await repo.createCatalogItem(completeItem({ actionMode: 'interest', actionUrl: '', location: `City ${index}` }), admin.id);
@@ -204,6 +213,7 @@ test('catalog interest writes are member-owned, same-origin, idempotent, and his
   const noneItem = await repo.createCatalogItem(completeItem({ actionMode: 'none', actionUrl: '' }), admin.id);
   const closedItem = await repo.createCatalogItem(completeItem({ actionMode: 'interest', actionUrl: '', deadlineAt: '2000-01-01T00:00:00.000Z' }), admin.id);
   const member = await signup(base);
+  db.prepare("INSERT INTO training_terms_2027(user_id,status,activated_at,updated_at) VALUES(?,'active','2027-01-01','2027-01-01')").run(member.user.id);
   const putInterest = (id, body, headers = {}) => fetch(`${base}/api/catalog/${id}/interest`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json', Cookie: member.cookie, ...headers }, body: JSON.stringify(body),
   });

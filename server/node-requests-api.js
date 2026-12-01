@@ -9,10 +9,11 @@ import {encodeNewsCursor,decodeNewsCursor} from './news-api.js';
    node-requests-design.md), which since 9 November 2026 asks whether the organisation wants to activate a Nodo or to
    sponsor memberships (docs/superpowers/specs/2026-11-09-sponsored-memberships-design.md). A request is stored first, then the team notice (server/node-requests-email.js) runs inside
    the request, bounded by the mailer's timeout, and its outcome is written on the row. */
-export const NODE_REQUEST_LIMITS={name:120,organization:160,email:254,phone:40,community:200,message:1000,page:24,emailsPerDay:40,retentionMonths:12};
+export const NODE_REQUEST_LIMITS={name:120,organization:160,title:160,email:254,phone:40,community:200,message:1000,page:24,emailsPerDay:40,retentionMonths:12};
 // A missing kind is a Nodo request (a landing page cached before sponsorships still posts without one). A sponsorship
 // names the community to support and roughly how many memberships, as one of these codes; a Nodo request stores neither.
-export const NODE_REQUEST_KINDS=['node','sponsorship'],SPONSOR_MEMBERSHIPS=['1-10','11-25','26-50','50+','unsure'];
+const ORGANIZATION_KINDS=['node','sponsorship'],PROPOSAL_KINDS=['chela','news','resource','mentoring'];
+export const NODE_REQUEST_KINDS=[...ORGANIZATION_KINDS,...PROPOSAL_KINDS],SPONSOR_MEMBERSHIPS=['1-10','11-25','26-50','50+','unsure'];
 const STATUSES=['new','contacted','closed'],LANGUAGES=['es','en','pt'],QUERY_KEYS=['status','kind','limit','cursor'];
 const CHANGED='node request changed; reload before saving';
 const invalid=(field,message=`${field} is invalid`)=>{throw Object.assign(new Error(message),{status:400,field});};
@@ -22,7 +23,7 @@ const LIMA_MS=5*3600000,DAY_MS=86400000;
 export const limaDayStart=ms=>new Date(Math.floor((ms-LIMA_MS)/DAY_MS)*DAY_MS+LIMA_MS).toISOString();
 const retentionCutoff=ms=>{const day=new Date(ms);day.setUTCMonth(day.getUTCMonth()-NODE_REQUEST_LIMITS.retentionMonths);return day.toISOString();};
 // The desk's view: everything the team needs to answer, not who changed it last.
-export const nodeRequestAdminView=({id,kind,name,organization,email,phone,community,memberships,message,language,status,emailStatus,createdAt,updatedAt,version})=>({id,kind,name,organization,email,phone,community,memberships,message,language,status,emailStatus,createdAt,updatedAt,version});
+export const nodeRequestAdminView=({id,kind,name,organization,subject,email,phone,community,memberships,message,language,status,emailStatus,createdAt,updatedAt,version})=>({id,kind,name,organization,...(subject?{subject}:{}),email,phone,community,memberships,message,language,status,emailStatus,createdAt,updatedAt,version});
 
 // C0 and C1 controls and the bidi embeddings, overrides and isolates: PostgreSQL refuses a NUL (a 503 for a typo) and
 // the others turn the desk's and the team email's text around. Only the message keeps its line breaks and tabs; text()
@@ -44,10 +45,13 @@ function text(input,field,{required=true,lower=false}={}){
 }
 // The fields in the form's order (the kind is its first question), so the first problem reported is the first one the
 // visitor sees. The sponsor fields are read only on a sponsorship: on a Nodo request whatever was sent in them is dropped.
-function normalizeNodeRequest(input){
+function normalizeNodeRequest(input,member){
  const kind=input.kind==null?'node':input.kind;
- if(!NODE_REQUEST_KINDS.includes(kind))invalid('kind','kind must be node or sponsorship');
- const name=text(input,'name'),organization=text(input,'organization');
+ if(member){
+  if(!PROPOSAL_KINDS.includes(kind))invalid('kind');
+  input={kind,name:member.name||member.fullName,email:member.email,title:input.title,message:input.message,language:input.language};
+ }else if(!ORGANIZATION_KINDS.includes(kind))invalid('kind','kind must be node or sponsorship');
+ const name=text(input,'name'),organization=member?null:text(input,'organization'),subject=member?text(input,'title'):null;
  // The mailer's rule too: the team replies through Reply-To, and an address it refuses would leave its default there.
  const email=text(input,'email',{lower:true});if(!validateEmail(email)||!validAddress(email))invalid('email','email is invalid');
  let phone=text(input,'phone',{required:false});
@@ -63,7 +67,7 @@ function normalizeNodeRequest(input){
  const message=text(input,'message');
  const language=input.language==null?'es':typeof input.language==='string'?input.language.trim():input.language;
  if(!LANGUAGES.includes(language))invalid('language','language must be es, en or pt');
- return {kind,name,organization,email,phone,community,memberships,message,language};
+ return {kind,name,organization,subject,email,phone,community,memberships,message,language};
 }
 // The honeypot: a field people never see. Anything in it but blank text is a bot.
 const trapped=({website})=>typeof website==='string'?Boolean(website.trim()):website!=null;
@@ -79,7 +83,7 @@ const reason=err=>Number.isInteger(err?.status)?` (status ${err.status})`:'';
 //          DELETE /api/admin/node-requests/:id → 204 (also when it was already gone)
 // ipAllowed(req,res), emailAllowed(email,res) and adminRateLimit(req,res,user) answer the 429 themselves when they refuse.
 // emailRelease(email) gives back the unit emailAllowed took, for a request that could not be stored.
-export function createNodeRequestApi({store,notify,sameOrigin,send,now=()=>Date.now(),ipAllowed=()=>true,emailAllowed=()=>true,emailRelease=()=>{},adminRateLimit=()=>true,log=message=>console.warn(message)}){
+export function createNodeRequestApi({store,notify,hasFounderAccess=async()=>false,sameOrigin,send,now=()=>Date.now(),ipAllowed=()=>true,emailAllowed=()=>true,emailRelease=()=>{},adminRateLimit=()=>true,log=message=>console.warn(message)}){
  const body=req=>bodyJson(req,16384);
  // Closed requests leave 12 calendar months after their last change. Best effort: a failure never fails the request.
  const purge=async()=>{try{await store.purgeClosedBefore(retentionCutoff(now()));}catch(err){log(`Node request purge failed${reason(err)}`);}};
@@ -92,10 +96,11 @@ export function createNodeRequestApi({store,notify,sameOrigin,send,now=()=>Date.
   catch(err){log(`Node request email off for request ${request.id}: the day's count is unavailable${reason(err)}`);return 'off';}
   try{return await notify({request});}catch{log(`Node request email failed for request ${request.id}`);return 'failed';}
  }
- async function accept(req,res){
+ async function accept(req,res,member){
   if(!sameOrigin(req)){send(res,403,{error:'cross-origin request rejected'});return;}
   if(!ipAllowed(req,res))return;
-  const input=await body(req),fields=normalizeNodeRequest(input);
+  const input=await body(req),fields=normalizeNodeRequest(input,member);
+  if(member&&fields.kind==='mentoring'&&!await hasFounderAccess(member.id)){send(res,403,{error:'founder access required',code:'founder_required'});return;}
   if(trapped(input)){send(res,202,{ok:true});return;}
   if(!emailAllowed(fields.email,res))return;
   const at=new Date(now()).toISOString();
@@ -129,11 +134,19 @@ export function createNodeRequestApi({store,notify,sameOrigin,send,now=()=>Date.
  const conflicted=(res,request)=>{send(res,409,{error:CHANGED,code:'version_conflict',request:nodeRequestAdminView(request)});return true;};
  return async({req,res,url,user})=>{
   const path=url.pathname;
-  if(!/^\/api\/(?:admin\/)?node-requests(?:\/|$)/.test(path))return false;
+  const proposal=path==='/api/community/proposals';
+  if(!proposal&&!/^\/api\/(?:admin\/)?node-requests(?:\/|$)/.test(path))return false;
   try{
-   if(path==='/api/node-requests'){
-    if(req.method!=='POST'){send(res,405,{error:'method not allowed'},{Allow:'POST'});return true;}
-    await accept(req,res);return true;
+   if(proposal&&req.method==='GET'){
+    if(!user){send(res,401,{error:'sign in required'});return true;}
+    const kind=url.searchParams.get('kind');
+    if(!PROPOSAL_KINDS.includes(kind))invalid('kind');
+    send(res,200,{eligible:kind!=='mentoring'||Boolean(await hasFounderAccess(user.id))});return true;
+   }
+   if(path==='/api/node-requests'||proposal){
+    if(req.method!=='POST'){send(res,405,{error:'method not allowed'},{Allow:proposal?'GET, POST':'POST'});return true;}
+    if(proposal&&!user){send(res,401,{error:'sign in required'});return true;}
+    await accept(req,res,proposal?user:null);return true;
    }
    if(!path.startsWith('/api/admin/')){send(res,404,{error:'not found'});return true;}
    if(!user){send(res,401,{error:'sign in required'});return true;}

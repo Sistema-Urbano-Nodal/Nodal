@@ -14,7 +14,7 @@ html[lang="es"] [data-fund-lang="es"], html[lang="en"] [data-fund-lang="en"], ht
 
 .fund-band { position: relative; padding: clamp(64px, 11vh, 128px) 0; }
 .fund-title { max-width: 20ch; font-size: clamp(28px, 3.4vw, 46px); font-weight: 700; line-height: 1.08; letter-spacing: -.022em; color: var(--ink); }
-.fund-intro p, .fund-prose p, .fund-benefit-list p { max-width: 62ch; font-size: 17px; line-height: 1.7; color: var(--ink-2); }
+.fund-prose p, .fund-benefit-list p { max-width: 62ch; font-size: 17px; line-height: 1.7; color: var(--ink-2); }
 .fund-prose p + p { margin-top: 18px; }
 
 /* hero: the landing's survey grid and its map of the region, faint, behind the title */
@@ -29,15 +29,15 @@ html[lang="es"] [data-fund-lang="es"], html[lang="en"] [data-fund-lang="en"], ht
 .fund-kicker { display: inline-flex; align-items: center; gap: .8em; margin-bottom: 26px;
   font-size: 13px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #5b6857; }
 .fund-kicker::before { content: ""; width: 28px; height: 1px; background: var(--green-bright); }
-.fund-hero h1 { max-width: 12.5ch; font-size: clamp(42px, 6.4vw, 90px); font-weight: 800; line-height: .98; letter-spacing: -.03em; color: var(--green-deep); }
+.fund-hero h1 { max-width: 15ch; text-wrap: balance; font-size: clamp(42px, 6.4vw, 90px); font-weight: 800; line-height: .98; letter-spacing: -.03em; color: var(--green-deep); }
 .fund-hero h1 mark { padding: 0 .06em; border-radius: 4px; color: var(--green-deep);
   background: linear-gradient(180deg, transparent 15%, rgba(173,222,168,.92) 15% 90%, transparent 90%);
   -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 .fund-lead { max-width: 36ch; margin-top: 30px; font-size: clamp(20px, 2.1vw, 27px); font-weight: 600; line-height: 1.3; color: var(--ink); }
 /* once the offer has ended (fundadores.js), the line that says so, first thing under the title */
 .fund-hero .fund-state { max-width: 40ch; margin-top: 22px; font-size: clamp(18px, 1.7vw, 21px); font-weight: 700; line-height: 1.4; color: var(--green-deep); }
-.fund-intro { display: grid; gap: 16px; max-width: 600px; margin-top: 28px; }
-.fund-intro p { font-size: 17.5px; }
+.fund-deadline { margin: 12px 0 26px; color: var(--ink-2); font-size: 1.08rem; }
+.fund-hero .btn { max-width: 100%; text-align: center; white-space: normal; }
 
 /* a year of benefits: four short leads, two by two where they fit */
 .fund-benefits { background: #fff; }
@@ -80,14 +80,16 @@ html[lang="es"] [data-fund-lang="es"], html[lang="en"] [data-fund-lang="en"], ht
 .fund-table .fund-monthly { font-size: 19px; font-weight: 700; color: var(--green-deep); white-space: nowrap; }
 .fund-same { margin-top: 30px; font-size: 17px; font-weight: 600; line-height: 1.5; color: var(--ink); }
 .fund-note { max-width: 74ch; margin-top: 10px; font-size: 14.5px; line-height: 1.6; color: #5b6857; font-style: italic; }
-/* The team's document sets these phrases in bold. */
+.fund-currency { white-space: nowrap; }
+.fund-complaints { margin-inline-start: 16px; }
+@media (max-width: 680px) { .fund-complaints { display: block; width: fit-content; margin-inline-start: 0; } }
 .fund-copy strong { font-weight: 700; color: var(--ink); }
 /* the asterisk of "Equivalente mensual*" */
 .fund-note::before { content: "* "; }
 
 /* Once the offer has ended (<html data-fund-ended>, set by fundadores.js) the sections that sell it go: the 2026 early
    access, the prices and the year it starts. The team's text stays as written; the closing lines say it has closed. */
-html[data-fund-ended] :is(.fund-early, .fund-price, .fund-year) { display: none; }
+html[data-fund-ended] :is(.fund-early, .fund-price, .fund-deadline) { display: none; }
 
 /* the closing line and the one action, on the landing's green band (.cta-band) */
 .fund-join h2 { max-width: 30ch; margin: 0 auto; font-size: clamp(26px, 3.1vw, 42px); line-height: 1.15; letter-spacing: -.015em; }
@@ -98,7 +100,7 @@ html[data-fund-ended] :is(.fund-early, .fund-price, .fund-year) { display: none;
 .fund-fine { background: var(--plaster-2); padding: clamp(44px, 7vh, 72px) 0 clamp(52px, 8vh, 88px); }
 .fund-fine p { max-width: 76ch; font-size: 14.5px; line-height: 1.65; color: #4f5b4a; }
 .fund-fine p + p { margin-top: 12px; }
-.fund-fine .fund-terms { margin-top: 24px; font-size: 15px; line-height: 1.4; }
+.fund-fine .link-arrow { margin-top: 24px; font-size: 15px; line-height: 1.4; }
 
 @media (max-width: 820px) {
   .fund-split, .fund-benefit-list { grid-template-columns: minmax(0, 1fr); }
@@ -117,7 +119,7 @@ html[data-fund-ended] :is(.fund-early, .fund-price, .fund-year) { display: none;
   /* The label is visual only: the column header already names the cell for screen readers. */
   .fund-table td::before { content: attr(data-label); content: attr(data-label) / ""; display: block; margin-bottom: 4px;
     font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); }
-  .fund-intro p, .fund-prose p, .fund-benefit-list p { font-size: 16.5px; }
+  .fund-prose p, .fund-benefit-list p { font-size: 16.5px; }
 }
 
 @media print {

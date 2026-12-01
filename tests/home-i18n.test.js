@@ -7,250 +7,17 @@ import vm from 'node:vm';
 const SCRIPT=readFileSync(new URL('../web/scripts/i18n.js',import.meta.url),'utf8');
 // The console's own strings, which the console pages load just before i18n.js.
 const CONSOLE=readFileSync(new URL('../web/scripts/i18n-dashboard.js',import.meta.url),'utf8');
-// These keys and the home hashes were first captured from the runtime dictionaries
-// at 6ab93f9, including text created lazily by the original homepage graph.
-// One line moved on purpose since: the free plan stopped offering courses on
-// 18 Oct 2026 (mem.f1 here, y.f1 in the nonhome hashes), so all four were redone.
-// On 19 Oct 2026 Prof. Mariana's copy split the hero introduction (hero.sub) into
-// hero.subPre/subMark/subPost and added the collaborative urbanism section (uc.*),
-// so the two home hashes were redone again; the last test in this file pins that copy.
-// On 20 Oct 2026 the landing card stopped printing a price, so its slot's copy (mem.priceSoon,
-// y.perMonth, y.perYear) left the dictionaries, and Portuguese calls the paid plan a membresia,
-// not an assinatura (res.link here, d.nav.membership in the console), so the Spanish and
-// Portuguese nonhome hashes and the Portuguese home hash were redone; tests/fundadores-copy.test.js
-// pins those lines.
-// On 21 Oct 2026 the console's locked "Founding Member" badge (d.badge.founding.*), whose "by invitation" and
-// "founding price" contradicted the Founder Membership, became the first cohort's (eve audit #19), so the two nonhome
-// hashes were redone; only those three lines moved, and tests/dashboard-console-ui.test.js pins them.
-// On 22 Oct 2026 the console's account-deletion prompt gained the Founder Membership's pending-payment line and its
-// refusals their own lines (d.uc.deletePrompt, deleteEmailMismatch, deleteUploading, deleteCertificateUploading), so the
-// two nonhome hashes were redone; only those four keys moved, and tests/dashboard-account-errors.test.js pins them.
-// On 24 Oct 2026 the deletion prompt (d.uc.deletePrompt) added that a FIIU registration, attendance and certificate hours
-// go with the account, so the two nonhome hashes were redone; only that key moved, and the same test pins it.
-// On 16 Nov 2026 the code overview's console fixes changed console copy, so the two nonhome hashes were redone. Only these
-// keys moved, pinned by tests/overview-console-dashboard.test.js unless named otherwise: d.spine.profileTodo (the route's
-// first stop before Part A is done), d.save.cityKept and d.save.close (a city changed in another tab or on another device),
-// d.uc.deleteReconciling (a deletion refused for a course upload, pinned by tests/dashboard-account-errors.test.js),
-// d.search.directoryUnavailable (a People search that failed), d.eyebrow.assessmentOne (one topic, in the singular),
-// d.search.catalogEmpty (reworded so it reads right around any scope's name) and p.signalsSelf (which signals other members
-// see on your profile, pinned by tests/profile-ui.test.js). Keys nothing used left both dictionaries the same day: the
-// retired Supporting membership page and checkout lines (y.* other than y.free, y.freeName, y.f1-f4, y.faq and y.fund.*,
-// which payments.html uses), the old globe panel's d.globe.title/sub/hint/working/roles, d.search.regional and the
-// d.badge.sharer/connector/consistent.scope lines the .req lines replaced.
-// On 16 Nov 2026 the sign-up hint (a.hint) gained the upper limit sign-up already enforced (8–72), in the invitation page's
-// words; only that key moved, and tests/overview-forms-signup-hint.test.js pins it. The two nonhome hashes were redone once
-// for both changes when they were merged, and again that day when the homepage catalog's last keys (hero.browse,
-// catalog.loadingCases, catalog.casesEmpty, catalog.casesError) left with the loader that read them.
-// On 19 Nov 2026 the account-update section got its own heading and scoped read action.
-// Only d.notif.account, d.notif.clear and d.notif.clearDone changed in the ES/PT nonhome snapshots.
-// On 28 Nov 2026 the homepage copy was shortened. Shared nonhome dictionaries keep their original snapshots.
-// On 30 Nov 2026 the role diagram retired its illustrative counts and quotations,
-// and the public catalog and console received shorter labels and empty states.
-// November 30 removes unused interface copy from the homepage, catalog and member console.
-const HOME_KEYS=[
-  "about.eyebrow",
-  "about.lead1",
-  "about.lead2",
-  "about.leadHl",
-  "about.p1",
-  "about.p2",
-  "cta.btn",
-  "cta.p",
-  "cta.title",
-  "foot.old",
-  "foot.rights",
-  "foot.touch",
-  "graph.axis",
-  "graph.hint",
-  "graph.n.academia.k1",
-  "graph.n.academia.k2",
-  "graph.n.academia.k3",
-  "graph.n.academia.t",
-  "graph.n.architect.k1",
-  "graph.n.architect.k2",
-  "graph.n.architect.k3",
-  "graph.n.architect.t",
-  "graph.n.business.k1",
-  "graph.n.business.k2",
-  "graph.n.business.k3",
-  "graph.n.business.t",
-  "graph.n.citygov.k1",
-  "graph.n.citygov.k2",
-  "graph.n.citygov.k3",
-  "graph.n.citygov.t",
-  "graph.n.civil.k1",
-  "graph.n.civil.k2",
-  "graph.n.civil.k3",
-  "graph.n.civil.t",
-  "graph.n.community.k1",
-  "graph.n.community.k2",
-  "graph.n.community.k3",
-  "graph.n.community.t",
-  "graph.n.economist.k1",
-  "graph.n.economist.k2",
-  "graph.n.economist.k3",
-  "graph.n.economist.t",
-  "graph.n.investor.k1",
-  "graph.n.investor.k2",
-  "graph.n.investor.k3",
-  "graph.n.investor.t",
-  "graph.n.media.k1",
-  "graph.n.media.k2",
-  "graph.n.media.k3",
-  "graph.n.media.t",
-  "graph.n.mobility.k1",
-  "graph.n.mobility.k2",
-  "graph.n.mobility.k3",
-  "graph.n.mobility.t",
-  "graph.n.ngo.k1",
-  "graph.n.ngo.k2",
-  "graph.n.ngo.k3",
-  "graph.n.ngo.t",
-  "graph.n.project.k1",
-  "graph.n.project.k2",
-  "graph.n.project.k3",
-  "graph.n.project.t",
-  "graph.n.researcher.k1",
-  "graph.n.researcher.k2",
-  "graph.n.researcher.k3",
-  "graph.n.researcher.t",
-  "graph.tabConnects",
-  "graph.tabContacts",
-  "hero.building",
-  "hero.collabMark",
-  "hero.collabPost",
-  "hero.collabPre",
-  "hero.cta1",
-  "hero.cta2",
-  "hero.infra",
-  "hero.subMark",
-  "hero.subPost",
-  "hero.subPre",
-  "how.foot",
-  "how.lead1",
-  "how.lead2",
-  "how.lead3",
-  "how.s1",
-  "how.s2",
-  "how.s3",
-  "how.s4",
-  "how.s5",
-  "how.s6",
-  "insight.eyebrow",
-  "insight.foot1",
-  "insight.foot2",
-  "insight.footHl",
-  "insight.s1",
-  "insight.s2",
-  "insight.s3",
-  "insight.s4",
-  "insight.title",
-  "lead.eyebrow",
-  "lead.more",
-  "lead.moreP",
-  "lead.r1",
-  "lead.r2",
-  "lead.r3",
-  "lead.r4",
-  "lead.r5",
-  "lead.title",
-  "mem.eyebrow",
-  "mem.f1",
-  "mem.f2",
-  "mem.f3",
-  "mem.f4",
-  "mem.f5a",
-  "mem.f5b",
-  "mem.flag",
-  "mem.freeCta",
-  "mem.freeName",
-  "mem.freePrice",
-  "mem.p1",
-  "mem.p2a",
-  "mem.p2b",
-  "mem.p3",
-  "mem.p4",
-  "mem.p5",
-  "mem.p6",
-  "mem.proCta",
-  "mem.proName",
-  "mem.title",
-  "nav.join",
-  "nav.knowledge",
-  "nav.network",
-  "nav.opportunities",
-  "nav.panel",
-  "nav.profile",
-  "nav.resources",
-  "part.eyebrow",
-  "part.t1",
-  "part.t2",
-  "part.t3",
-  "part.title",
-  "plat.tab1",
-  "plat.tab2",
-  "plat.tab3",
-  "platform.edge",
-  "platform.eyebrow",
-  "platform.i1",
-  "platform.i2",
-  "platform.i3",
-  "platform.node",
-  "platform.title",
-  "problem.c1p",
-  "problem.c1t",
-  "problem.c2p",
-  "problem.c2t",
-  "problem.c3p",
-  "problem.c3t",
-  "problem.eyebrow",
-  "problem.foot1",
-  "problem.foot2",
-  "problem.title",
-  "profile.b1s",
-  "profile.b1t",
-  "profile.b2s",
-  "profile.b2t",
-  "profile.cta",
-  "profile.eyebrow",
-  "profile.p",
-  "profile.title",
-  "quote.cap",
-  "quote.hl",
-  "quote.p1",
-  "quote.p2",
-  "res.eyebrow",
-  "res.link",
-  "res.r1p",
-  "res.r1t",
-  "res.r2p",
-  "res.r2t",
-  "res.r3p",
-  "res.r3t",
-  "res.title",
-  "step.p1",
-  "step.p2",
-  "step.p3",
-  "step.t1",
-  "step.t2",
-  "step.t3",
-  "ticker.t1",
-  "ticker.t2",
-  "ticker.t3",
-  "ticker.t4",
-  "ticker.t5",
-  "uc.eyebrow",
-  "uc.p",
-  "uc.title"
-];
+// Snapshot the copy the homepage actually renders, including role labels added by the diagram.
+const HTML=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8');
+const HOME_KEYS=[...new Set([...HTML.matchAll(/data-i18n(?:-content|-aria-label)?="((?:home|homeAbout|graph|platform|profile|uc|mem)\.[^"]+)"/g)].map(([,key])=>key))].sort();
 const SNAPSHOTS={
   "home": {
-    "es": "f14ac1130976c851768ef3d97292867452a09f4d9daf27085a97b0c0f06f38c8",
-    "pt": "be2d819f5a51f3d754f16e5f86fd4115a80f15fdc3ed383848133589a01203b2"
+    "es": "612860247e6bb46d4353b68ea17a6be30cc0962139eb8533259efefe42986998",
+    "pt": "1e180642e4b591a2186002520548cb6fce6e5359479f3d43c199c1c84ed2ef76"
   },
   "nonhome": {
-    "es": "9818547caae70835d434abb9023e2d7fccd35bf0f15af883b5e02224a00c5919",
-    "pt": "5ae5f0017075ad03136367b73f2b1ce69f7db84f05ed07a667fb12faace6e53f"
+    "es": "3b244ad00449ce049e20c6afe7206bac37073649e7167473714e8ebbeb539ed4",
+    "pt": "7ff17b445bdea6ca0f0f68ae21d945b05e5eb867c6ecbfdb450ea9c8d742c2dd"
   }
 };
 
@@ -274,7 +41,7 @@ for(const lang of ['es','pt']){
     assert.equal(hash(HOME_KEYS.map(key=>[key,api.t(key)])),SNAPSHOTS.home[lang]);
     assert.equal(api.t('nav.opportunities'),'Programas');
     assert.equal(api.t('graph.n.architect.k2'),lang==='es'?'Especialistas en vivienda':'Especialistas em moradia');
-    assert.match(api.t('quote.p1'),lang==='es'?/Los proyectos no fracasan/:/Projetos não fracassam/);
+    for(const key of HOME_KEYS) assert.notEqual(api.t(key),key,key);
   });
   test('nonhome catalog and console dictionaries remain unchanged in '+lang,()=>{
     for(const page of [undefined,'dashboard','course','opportunities']){
@@ -312,108 +79,33 @@ test('home overrides preserve current operational recommendation states',()=>{
   for(const lang of ['en','es','pt']){home.api.apply(lang);other.api.apply(lang);for(const key of keys)assert.equal(home.api.t(key),other.api.t(key),lang+': '+key);}
 });
 test('original markup and lazy graph labels switch ES/PT and restore captured English',()=>{
-  const hero={dataset:{i18n:'hero.subPre'},textContent:'Original English introduction'};
-  const nodes=[hero],{api}=load('home',nodes);api.apply('pt');assert.match(hero.textContent,/Conheça pessoas da América Latina/);
+  const hero={dataset:{i18n:'home.hero1'},textContent:'Original English introduction'};
+  const nodes=[hero],{api}=load('home',nodes);api.apply('pt');assert.match(hero.textContent,/Conecte-se, aprenda e/);
   const graph={dataset:{i18n:'graph.n.project.k2'},textContent:'Start from real needs and lived experience'};nodes.push(graph);
-  api.apply('es');assert.match(hero.textContent,/Conoce a personas de América Latina/);assert.equal(graph.textContent,'Empieza desde necesidades reales y experiencia vivida');
+  api.apply('es');assert.match(hero.textContent,/Conecta, aprende y/);assert.equal(graph.textContent,'Empieza desde necesidades reales y experiencia vivida');
   api.apply('en');assert.equal(hero.textContent,'Original English introduction');assert.equal(graph.textContent,'Start from real needs and lived experience');
 });
-test('the linked resource headings and the interactive graph labels are available in three languages',()=>{
-  const html=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8');
-  const {api}=load('home');
-  const graphPool = html.match(/<div class="gc-pool"[\s\S]*?<\/article>\s*<\/div>/)?.[0];
-  assert.ok(graphPool);
-  assert.equal((graphPool.match(/<article data-node=/g) || []).length, 13);
-  assert.doesNotMatch(graphPool, /gc-(?:ask|count)| · \d+<|Typical asks/);
-  for(const [key,route,en,es,pt] of [
-    ['res.r1t','courses.html','Courses','Cursos','Cursos'],
-    ['res.r2t','opportunities.html?kind=resource,case_study','Library','Biblioteca','Biblioteca'],
-    ['res.r3t','opportunities.html?kind=opportunity','Opportunities','Oportunidades','Oportunidades'],
-  ]){
-    assert.ok(html.includes(`href="${route}" data-i18n="${key}">${en}</a>`));
-    api.apply('es');assert.equal(api.t(key),es);
-    api.apply('pt');assert.equal(api.t(key),pt);
-  }
-  assert.match(html,/role="tablist" aria-label="How NODAL works" data-i18n-aria-label="platform\.tabsLabel"/);
-  assert.match(html,/id="graph"[^>]+data-i18n-aria-label="graph\.aria"/);
-  assert.doesNotMatch(html,/title="Members only"/);
-  api.apply('es');assert.equal(api.t('graph.aria'),'Red interactiva de actores');
-  api.apply('pt');assert.equal(api.t('platform.tabsLabel'),'Como a NODAL funciona');
-});
-test('the free plans offer no courses and the Founder Membership lists its own benefits, in English, Spanish and Portuguese',()=>{
-  // [en, es, pt]; English is the markup's own text.
-  const COPY={
-    'mem.f1':['Open labs and community sessions','Laboratorios abiertos y sesiones comunitarias','Laboratórios abertos e encontros comunitários'],
-    // Early access starts when the first payment is approved (terms, section 8).
-    'mem.fund.early':['Early access from the approval of your first payment until 31 December 2026','Acceso anticipado desde la aprobación de tu primer pago hasta el 31 de diciembre de 2026','Acesso antecipado desde a aprovação do primeiro pagamento até 31 de dezembro de 2026'],
-    'y.f1':['Community sessions and open resources','Sesiones comunitarias y recursos abiertos','Encontros da comunidade e recursos abertos'],
-  };
-  const page=name=>readFileSync(new URL('../web/pages/'+name,import.meta.url),'utf8');
-  const landing=page('index.html'),payments=page('payments.html');
-  // The first <ul> after the opening tag that carries this attribute text.
-  const list=(html,mark)=>{const at=html.indexOf(mark);assert.notEqual(at,-1,mark);return html.slice(html.indexOf('<ul',at),html.indexOf('</ul>',at));};
-  const keys=part=>[...part.matchAll(/data-i18n="([^"]+)"/g)].map(match=>match[1]);
-  // Since 21 Oct 2026 the paid membership is the Founder Membership 2027: the landing card lists its four pillars, early access and
-  // the discount on further courses; the payments page lists the seven benefits of the terms (payments-links-ui checks those).
-  assert.doesNotMatch(list(landing,'<article class="plan">'),/course/i,'the landing free plan offers no courses');
-  assert.doesNotMatch(list(payments,'id="gratis"'),/course/i,'the payments page free access offers no courses');
-  assert.deepEqual(keys(list(landing,'<article class="plan plan-pro">')).filter(key=>!/Text$/.test(key)),['mem.fund.connect','mem.fund.find','mem.fund.learn','mem.fund.visible','mem.fund.early','mem.fund.discount']);
-  assert.ok(landing.includes(`<li data-i18n="mem.f1">${COPY['mem.f1'][0]}</li>`)&&landing.includes(`<li data-i18n="mem.fund.early">${COPY['mem.fund.early'][0]}</li>`));
-  assert.ok(payments.includes(`<li data-i18n="y.f1">${COPY['y.f1'][0]}</li>`));
-  const home=load('home').api,console_=load(undefined,[],{withConsole:true}).api;
-  for(const [index,lang] of [[1,'es'],[2,'pt']]){
-    home.apply(lang);console_.apply(lang);
-    for(const [key,copy] of Object.entries(COPY))assert.equal((key.startsWith('mem.')?home:console_).t(key),copy[index],`${lang} ${key}`);
-  }
-});
-test('the hero ends on collaborative urbanism, highlighted, and the approach section explains it, in English, Spanish and Portuguese',()=>{
-  // Keep the team's emphasis on collaborative urbanism in the shorter introduction and its own section.
-  const COPY={
-    'hero.subPre':['Meet peers across Latin America and explore opportunities in ', 'Conoce a personas de América Latina y explora convocatorias de ', 'Conheça pessoas da América Latina e encontre editais de '],
-    'hero.subMark':['collaborative urbanism','urbanismo colaborativo','urbanismo colaborativo'],
-    'hero.subPost':['.','.','.'],
-    'uc.eyebrow':['Our approach','Nuestro enfoque','Nossa abordagem'],
-    'uc.title':['Collaborative urbanism','Urbanismo colaborativo','Urbanismo colaborativo'],
-    'uc.p':['Who should help redesign a street? Sistema Urbano brings residents, local governments and practitioners together to compare what they see and decide what to try.', '¿Quién debería participar en el rediseño de una calle? Sistema Urbano reúne a vecinos, municipios y profesionales para comparar lo que observan y decidir juntos qué probar.', 'Quem deve participar do redesenho de uma rua? O Sistema Urbano reúne moradores, prefeituras e profissionais para comparar o que observam e decidir o que testar.'],
-  };
-  const html=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8');
-  const hero=html.slice(html.indexOf('<p class="hero-sub">'),html.indexOf('</p>',html.indexOf('<p class="hero-sub">')));
-  assert.equal(hero,`<p class="hero-sub"><span data-i18n="hero.subPre">${COPY['hero.subPre'][0]}</span><mark data-i18n="hero.subMark">${COPY['hero.subMark'][0]}</mark><span data-i18n="hero.subPost">.</span>`);
-  assert.doesNotMatch(html,/data-i18n="hero\.sub"/,'the old single-key introduction is gone');
-  const at=id=>html.indexOf(`id="${id}"`);
-  assert.ok(at('membership')<at('urbanismo')&&at('urbanismo')<at('platform'),'the approach follows the membership choices, before the interactive network');
-  const section=html.slice(html.lastIndexOf('<section',at('urbanismo')),html.indexOf('</section>',at('urbanismo')));
-  for(const key of ['uc.eyebrow','uc.title','uc.p'])assert.ok(section.includes(`data-i18n="${key}">${COPY[key][0]}<`),key);
-  assert.match(section,/<span class="hl" data-i18n="uc\.title">/,'the title is highlighted like the other section leads');
-  const css=readFileSync(new URL('../web/styles/styles.css',import.meta.url),'utf8');
-  assert.match(css,/\.hero-sub mark\s*\{/,'the hero highlight has its own style, not the browser yellow');
-  const home=load('home').api;
-  for(const [index,lang] of [[1,'es'],[2,'pt']]){home.apply(lang);for(const [key,copy] of Object.entries(COPY))assert.equal(home.t(key),copy[index],`${lang} ${key}`);}
-});
-
-test('the network introduction, street example and resource descriptions switch languages and restore the HTML copy',()=>{
-  const html=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8');
-  const about=html.match(/<section\b[^>]*\bid="about"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-  const steps=html.match(/<ol class="street-steps">([\s\S]*?)<\/ol>/)?.[1];
-  assert.ok(about&&steps);
-  assert.equal((steps.match(/<li>\s*<h3\b[^>]*>[^<]+<\/h3>\s*<p\b[^>]*>[^<]+<\/p>\s*<\/li>/g)||[]).length,3);
-  const credit=readFileSync(new URL('../web/assets/source/training-city-credit.txt',import.meta.url),'utf8');
-  for(const url of credit.match(/https:\/\/\S+/g))assert.ok(about.includes('href="'+url+'"'),url);
-  assert.match(about,/<figure class="home-about-photo">[\s\S]*training-city-684\.webp 684w, \/assets\/training-city\.webp 1368w[\s\S]*width="1368" height="720"[\s\S]*Steffen Schmitz[\s\S]*CC BY-SA 4.0/);
-
-  const rows=[...html.matchAll(/data-i18n="((?:homeAbout|street)\.[\w]+|res\.r[123]p)">([^<]+)</g)];
-  assert.equal(new Set(rows.map(([,key])=>key)).size,14);
+test('the benefits, plan prices, snapshot, fictional profile and framework switch languages and restore the English markup',()=>{
+  const rows=[...HTML.matchAll(/data-i18n="(home\.[^"]+)">([^<]+)</g)];
   const nodes=rows.map(([,i18n,textContent])=>({dataset:{i18n},textContent}));
-  const {api}=load('home',nodes),english=nodes.map(n=>n.textContent);
-  const text=key=>nodes.find(node=>node.dataset.i18n===key).textContent;
-  for(const [lang,title,trial] of [['es','¿Qué es NODAL?','Acordar una prueba'],['pt','O que é a NODAL?','Combinar um teste']]){
+  const english=nodes.map(n=>n.textContent), {api}=load('home',nodes);
+  const values=(...keys)=>keys.map(key=>api.t('home.'+key));
+  api.apply('es');
+  assert.equal(values('hero1','hero2','hero3').join(' '),'Conecta, aprende y haz crecer tu práctica urbana en América Latina');
+  assert.deepEqual(values('apply','benefitOpps','learn','connect','transform'),['Quiero ser Fundador/a','Oportunidades curadas para Fundadores','Aprender en colectivo','Conectar distintas miradas','Transformar en conjunto']);
+  assert.deepEqual(values('mobility','publicSpace','urbanData'),['Movilidad','Espacio público','Datos urbanos']);
+  assert.match(api.t('home.censusSource'),/14 de noviembre de 2026.*equipo/);
+  assert.match(api.t('home.shared'),/espacio público/i);
+  assert.match(api.t('home.example'),/ficticio/i);
+  for(const lang of ['es','pt']){
     api.apply(lang);
-    assert.equal(text('homeAbout.title'),title);assert.equal(text('street.trialTitle'),trial);
-    for(const [idx,node] of nodes.entries()){
-      if(node.dataset.i18n==='homeAbout.place')continue; // The Colombian place names are the same in Spanish and English.
-      assert.notEqual(node.textContent,english[idx],node.dataset.i18n+' in '+lang);
-      assert.notEqual(node.textContent,node.dataset.i18n);
-    }
+    assert.match(api.t('home.founderMonthly'),/S\/ 41,58/);
+    assert.match(api.t('home.founderPrice'),/S\/ 499/);
+    for(const node of nodes) assert.notEqual(api.t(node.dataset.i18n), node.dataset.i18n);
   }
-  api.apply('en');assert.deepEqual(nodes.map(n=>n.textContent),english);
+  assert.deepEqual(values('mobility','publicSpace','urbanData'),['Mobilidade','Espaço público','Dados urbanos']);
+  api.apply('en');
+  assert.deepEqual(nodes.map(n=>n.textContent),english);
+  assert.match(api.t('home.founderMonthly'),/S\/ 41\.58/);
+  assert.match(HTML,/training-city-684\.webp 684w, \/assets\/training-city\.webp 1368w[\s\S]*Steffen Schmitz[\s\S]*CC BY-SA 4.0/);
 });

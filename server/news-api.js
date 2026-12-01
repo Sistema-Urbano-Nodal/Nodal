@@ -19,10 +19,12 @@ function newsUrl(value){
  if(parsed.href.length>NEWS_LIMITS.url)invalid('url','url is too long');
  return parsed.href;
 }
-const NEWS_DEFAULTS={title:'',body:'',publicByline:'',url:'',pinned:false,status:'draft'};
+const NEWS_DEFAULTS={category:'news',title:'',body:'',publicByline:'',url:'',pinned:false,status:'draft'};
 // A new item starts from the defaults; a PATCH starts from the stored row, so omitted fields keep their value.
 export function normalizeNews(input,current=NEWS_DEFAULTS){
  const pick=k=>input[k]===undefined?current[k]:input[k],title=pick('title'),body=pick('body'),pinned=pick('pinned'),status=pick('status');
+ const category=pick('category')??'news';
+ if(!['news','policy','case','funding','network'].includes(category))invalid('category');
  if(typeof title!=='string')invalid('title','title must be text');
  const cleanTitle=title.trim();if(!cleanTitle)invalid('title','title is required');if(cleanTitle.length>NEWS_LIMITS.title)invalid('title','title is too long');
  if(typeof body!=='string')invalid('body','body must be text');
@@ -31,11 +33,11 @@ export function normalizeNews(input,current=NEWS_DEFAULTS){
  if(!['draft','published'].includes(status))invalid('status','status must be draft or published');
  let publicByline;
  try{publicByline=publicationByline(pick('publicByline'));}catch(error){invalid('publicByline',error.message);}
- return {title:cleanTitle,body:cleanBody,publicByline,...coverUpdate(input),url:newsUrl(pick('url')),pinned,status};
+ return {category,title:cleanTitle,body:cleanBody,publicByline,...coverUpdate(input),url:newsUrl(pick('url')),pinned,status};
 }
 // Editors may supply a public credit. The private account ID stays in the database.
 const coverView=({id,coverRevision,coverAlt})=>coverRevision?{coverUrl:coverUrl('news',id,coverRevision),coverAlt:coverAlt || ''}:{};
-export const newsView=item=>({id:item.id,title:item.title,body:item.body,publicByline:item.publicByline,url:item.url,pinned:item.pinned,publishedAt:item.publishedAt,...coverView(item)});
+export const newsView=item=>({id:item.id,category:item.category||'news',title:item.title,body:item.body,publicByline:item.publicByline,url:item.url,pinned:item.pinned,publishedAt:item.publishedAt,...coverView(item)});
 export const newsAdminView=item=>({...newsView(item),status:item.status,createdAt:item.createdAt,updatedAt:item.updatedAt,version:item.version});
 // Cursors carry the last row's sort key, not just its id, so an edit between two page requests cannot move the
 // boundary. The timestamp lands inside a PostgREST filter, so only a strict timestamp and a UUID are accepted.

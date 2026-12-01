@@ -343,7 +343,8 @@ test('labels each request with its kind and shows a sponsor’s community and ra
 
 test('filters by kind, together with the status, and pages inside both', async () => {
   const html = adminPage();
-  assert.match(html, /<label class="admin-inline-filter"><span data-i18n="ops\.nodes\.kindShow">Type<\/span><select id="adminNodeKind"><option value="" data-i18n="ops\.nodes\.allKinds">All types<\/option><option value="node" data-i18n="ops\.nodes\.kind\.node">Node<\/option><option value="sponsorship" data-i18n="ops\.nodes\.kind\.sponsorship">Sponsorship<\/option><\/select><\/label>/);
+  const kinds=html.match(/<select id="adminNodeKind">([\s\S]*?)<\/select>/)[1];
+  assert.deepEqual([...kinds.matchAll(/<option value="([^"]*)" data-i18n="ops\.nodes\.[^"]+">/g)].map(match=>match[1]),['','node','sponsorship','chela','news','resource','mentoring']);
   assert.ok(html.indexOf('id="adminNodeFilter"') < html.indexOf('id="adminNodeKind"'), 'beside the status filter');
   const pages = {
     '/api/admin/node-requests?limit=24': { requests: [view({ id: A })], nextCursor: null },
@@ -438,9 +439,9 @@ test('re-renders the band when the language changes', async () => {
   assert.equal(d.gets().length, 1, 'a language switch re-renders what is loaded, without a new read');
 });
 
-test('marks the Organizations tab while its band is on screen', async () => {
+test('marks the Requests tab while its band is on screen', async () => {
   const html = adminPage();
-  assert.match(html, /<li><a href="#nodes" id="adminTabNodes" data-i18n="ops\.index\.nodes">Organizations<\/a><\/li>/);
+  assert.match(html, /<li><a href="#nodes" id="adminTabNodes" data-i18n="ops\.index\.nodes">Requests<\/a><\/li>/);
   const at = (needle) => html.indexOf(needle);
   assert.ok(at('id="adminTabInterests"') < at('id="adminTabNodes"') && at('id="adminTabNodes"') < at('id="adminTabFounders"'), 'the tab sits between Interest requests and Founder Membership');
   assert.match(html, /<section class="admin-band" id="nodes" aria-labelledby="nodesTitle">/);
@@ -449,9 +450,9 @@ test('marks the Organizations tab while its band is on screen', async () => {
   assert.match(html, /<p class="admin-live" id="adminNodeStatus" role="status" aria-live="polite" tabindex="-1">[^<]*<\/p>/);
   assert.doesNotMatch(html, /id="adminNodeStatus"[^>]*data-i18n=/, 'the status line is runtime text');
   assert.match(html, /<div class="admin-node-list" id="adminNodeList" aria-busy="true"><\/div>/);
-  assert.deepEqual(['en', 'es', 'pt'].map((lang) => deskI18n(lang).t('ops.index.nodes')), ['Organizations', 'Organizaciones', 'Organizações']);
-  assert.deepEqual(['en', 'es', 'pt'].map((lang) => deskI18n(lang).t('ops.nodes.title')), ['Organization requests', 'Solicitudes de organizaciones', 'Solicitações de organizações']);
-  for (const [lang, words] of [['en', 'membership sponsorship'], ['es', 'patrocinar membresías'], ['pt', 'patrocinar membresias']]) assert.ok(deskI18n(lang).t('ops.nodes.lead').includes(words), lang);
+  assert.deepEqual(['en', 'es', 'pt'].map((lang) => deskI18n(lang).t('ops.index.nodes')), ['Requests', 'Solicitudes', 'Solicitações']);
+  assert.deepEqual(['en', 'es', 'pt'].map((lang) => deskI18n(lang).t('ops.nodes.title')), ['Organizer inbox', 'Bandeja del equipo', 'Solicitações à equipe']);
+  for (const [lang, words] of [['en', 'member proposals'], ['es', 'propuestas de la comunidad'], ['pt', 'propostas da comunidade']]) assert.ok(deskI18n(lang).t('ops.nodes.lead').includes(words), lang);
 
   const d = desk({ observer: true });
   await flush();

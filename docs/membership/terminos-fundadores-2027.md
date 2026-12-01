@@ -1,31 +1,11 @@
-<!--
-Reviewable source of /terminos-fundadores.html (web/pages/terminos-fundadores.html).
+<!-- Reviewable source for web/pages/terminos-fundadores.html. Version 1 is archived alongside this file. -->
 
-The text is section 2, "Términos comerciales completos de membresías 2027", of the team's document
-"Condiciones de pago y membresía de pago" (21 Oct 2026), with its bracketed fields filled:
-- version FUNDADORES-2027-v1, in force for new purchases from 21 October 2026;
-- the seller's address as on the membership page, "Calle General Varela 154 A, Miraflores" (section 2 of the document said "154");
-- both benefit links go to the landing page's membership section (/#membership), which lists each access's
-  benefits: the page is public, and the payments page and the courses sit behind sign-in;
-- "la programación 2026" links to /courses.html: the sentence says "aquí", whoever buys is signed in, and a signed-out reader is asked to sign in; the privacy policy links to /privacy.html;
-- the general conditions of use are named without a link, since NODAL has not published any yet;
-- the paid membership is named "Membresía Fundador" where the document said "Nodal Fundadores" (the team's
-  decision of 20 Oct 2026), with the article Spanish needs ("de la Membresía Fundador"). "Fundador" alone, the
-  member's status ("condición de Fundador"), is unchanged.
-
-The contact email and the Libro de Reclamaciones link are filled in on the page when it loads, from the settings
-MEMBERSHIP_CONTACT_EMAIL and MEMBERSHIP_COMPLAINTS_URL (GET /api/billing/config, `contact`). Each says "pendiente de
-publicación", as this file does, until its setting is set.
-
-Edit this file and the page together: tests/membership-terms-page.test.js checks that they carry the same text and links.
-A change to the prices, the payment calendar or the benefits is a new terms version (server/membership-offer.js).
--->
 
 # Términos comerciales de membresías 2027
 
-Versión: FUNDADORES-2027-v1
+Versión: FUNDADORES-2027-v2
 
-Vigente para nuevas contrataciones desde: 21 de octubre de 2026
+Vigente para nuevas contrataciones desde: 1 de diciembre de 2026
 
 ## 1. Identificación del proveedor
 
@@ -43,7 +23,7 @@ Estos términos regulan las condiciones comerciales de las membresías de Nodal 
 
 ### Acceso Comunitario — Gratuito
 
-Permite participar en la comunidad Nodal y utilizar las funcionalidades disponibles para esta modalidad, de acuerdo con las condiciones de uso, participación y contribución de la plataforma.
+Incluye un perfil en la red, noticias según los intereses de la persona, la sesión de co-diseño de 2027 y dos Chelas Urbanas. Los cursos y las masterclasses se ofrecen a tarifa regular.
 
 ### Membresía Fundador — Anual de pago
 
@@ -51,7 +31,7 @@ Dirigida a quienes desean formar parte de la comunidad fundadora de Nodal, acced
 
 La Membresía Fundador incluye los beneficios de Acceso Comunitario y los beneficios exclusivos establecidos para esta modalidad.
 
-La oferta Membresía Fundador está disponible para las personas que se inscriban y tengan su primer pago aprobado hasta el 31 de diciembre de 2026. El registro gratuito, por sí solo, no otorga la condición de miembro Fundador.
+La inscripción se realiza por invitación. Quienes aún no tengan invitación pueden postular. El primer pago debe aprobarse a más tardar el 11 de enero de 2027, hora de Lima.
 
 ## 3. Beneficios de las membresías
 
@@ -62,22 +42,22 @@ Los beneficios, funcionalidades, límites de uso y condiciones de acceso se deta
 
 La Membresía Fundador se organiza en cuatro pilares:
 
-- **Conecta:** comunidad, conexiones e introducciones curadas y espacios de networking.
-- **Encuentra oportunidades:** acceso a oportunidades seleccionadas y funcionalidades de búsqueda y curaduría.
-- **Aprende:** biblioteca, recursos y actividades formativas incluidas.
-- **Haz visible tu trabajo:** perfil ampliado y oportunidades de difusión vinculadas a la participación y las contribuciones.
+- **Conecta:** sesión de co-diseño, programa de mentorías 2027 y acceso prioritario e ilimitado a Chelas Urbanas.
+- **Encuentra oportunidades:** noticias y oportunidades seleccionadas para la comunidad fundadora.
+- **Aprende:** un curso a elección entre los tres del programa 2027 y un descuento del 20% en formación adicional.
+- **Haz visible tu trabajo:** insignia de Fundador y espacios para difundir iniciativas y proyectos propios.
 
 Los beneficios contratados se regirán por las condiciones publicadas y aceptadas al momento de la inscripción. Nodal conservará una versión identificable de los beneficios y condiciones correspondientes a cada contratación.
 
 Determinadas funcionalidades, reconocimientos y espacios de participación podrán habilitarse progresivamente conforme a los criterios de participación, contribución y calidad informados por Nodal. La membresía de pago no garantiza por sí sola reconocimientos o destacados.
 
-## 4. Curso y masterclass incluidos durante 2027
+## 4. Curso incluido durante 2027
 
-La Membresía Fundador 2027 incluye un curso y una masterclass, que podrán elegirse entre las actividades identificadas por Nodal como elegibles para este beneficio, según la programación de 2027 y la disponibilidad de cupos. Aquí puedes ver, a modo de ejemplo, [la programación 2026](/courses.html).
+La persona podrá elegir uno de los tres cursos de 2027, sujeto a la disponibilidad de cupos. Consulta [el calendario de formación 2027](/knowledge.html#calendar).
 
-El derecho a acceder a ambos beneficios se habilita desde la aprobación del primer pago, tanto en la modalidad de pago único como en la modalidad de dos pagos. No se exige completar el segundo pago para habilitar el curso o la masterclass.
+El derecho a reservar el curso se habilita desde la aprobación del primer pago, tanto en la modalidad de pago único como en la modalidad de dos pagos. No se exige completar el segundo pago para reservar el curso.
 
-Las actividades se ofrecerán durante 2027. La habilitación desde el primer pago no significa que se impartan durante el acceso anticipado de 2026.
+Las fechas de los tres cursos y las masterclasses se anuncian en el calendario de 2027.
 
 El miembro podrá reservar una actividad cuando se abra la inscripción correspondiente. Para participar deberá cumplir las condiciones informadas para la actividad y mantener su membresía al día, incluido el período de gracia aplicable.
 
@@ -89,7 +69,7 @@ Durante 2027, los miembros activos de la Membresía Fundador tendrán un 20% de 
 
 El descuento no se acumula con otras promociones ni tarifas especiales. Cuando exista más de una tarifa aplicable, se utilizará la más favorable para el miembro.
 
-Este beneficio corresponde a actividades adicionales al curso y a la masterclass incluidos en la membresía. Las actividades adicionales se contratan y pagan por separado, conforme a sus condiciones particulares.
+Este beneficio corresponde a actividades adicionales al curso incluido en la membresía. Las actividades adicionales se contratan y pagan por separado, conforme a sus condiciones particulares.
 
 ## 6. Precio de la Membresía Fundador 2027
 
@@ -135,15 +115,15 @@ Una vez aprobado el primer pago, Nodal confirmará la fecha exacta del segundo v
 
 ## 8. Acceso anticipado y vigencia
 
-La Membresía Fundador 2027 tendrá vigencia desde el 1 de enero hasta el 31 de diciembre de 2027.
+El piloto de enero y febrero de 2027 está incluido sin costo adicional. El período anual va del 1 de marzo de 2027 al 29 de febrero de 2028.
 
-Quienes adquieran la membresía y tengan su primer pago aprobado hasta el 31 de diciembre de 2026 recibirán acceso anticipado desde esa aprobación hasta el cierre de 2026, sin costo adicional.
+Quienes tengan su primer pago aprobado hasta el 11 de enero de 2027 podrán participar en el co-diseño del programa y en el piloto de enero y febrero.
 
-El acceso anticipado no modifica la fecha de finalización de la membresía anual ni consume el curso y la masterclass correspondientes a 2027.
+La participación en el piloto conserva el curso a elección de 2027.
 
-Completar los pagos antes de diciembre de 2027 no constituye una baja: los beneficios permanecen vigentes hasta el final del período contratado, conforme a estos términos.
+Completar los pagos antes de febrero de 2028 no constituye una baja: los beneficios permanecen vigentes hasta el final del período contratado, conforme a estos términos.
 
-La fecha del segundo pago no inicia un nuevo ciclo ni extiende la membresía. No se genera un mes adicional después del 31 de diciembre de 2027.
+La fecha del segundo pago no inicia un nuevo ciclo ni extiende la membresía.
 
 ## 9. Autorización de pagos automáticos
 
@@ -157,9 +137,9 @@ Una vez completado el pago único o los dos pagos de la modalidad elegida, no se
 
 La contratación voluntaria de actividades adicionales y la renovación de un período posterior son operaciones distintas y se rigen por sus respectivas condiciones y autorizaciones.
 
-## 10. Contrataciones anteriores con segundo pago a seis meses
+## 10. Contrataciones anteriores
 
-Las personas que, antes de esta actualización, hayan aceptado una modalidad de dos pagos con un plazo de seis meses para el segundo pago conservarán ese plazo y las condiciones aceptadas.
+Las contrataciones anteriores conservan sus beneficios, vigencia, renovación y calendario de cobros originales, incluidos los plazos de seis meses cuando correspondan.
 
 El nuevo plazo de dos meses no se aplicará retroactivamente a esas contrataciones ni adelantará el vencimiento del segundo pago.
 
@@ -173,7 +153,7 @@ Nodal conservará el registro de las condiciones y del calendario correspondient
 
 La Membresía Fundador se renovará automáticamente al finalizar cada período anual, salvo que el usuario solicite su no renovación antes del inicio del siguiente período.
 
-La primera renovación será el 1 de enero de 2028 y las siguientes, cada 1 de enero.
+La primera renovación será el 1 de marzo de 2028 y las siguientes, cada 1 de marzo.
 
 En las renovaciones se conservará la modalidad de pago elegida —pago único o pago dividido—, salvo que el usuario solicite modificarla.
 
@@ -233,7 +213,7 @@ La regularización permitirá recuperar los beneficios de pago del período que 
 
 Los cursos, masterclasses y otros servicios ofrecidos por separado no forman parte automáticamente de la membresía anual.
 
-Se exceptúan el curso y la masterclass expresamente incluidos para 2027 conforme a la sección 4.
+Se exceptúa el curso expresamente incluido para 2027 conforme a la sección 4.
 
 La contratación de actividades adicionales estará sujeta a los precios y condiciones particulares informados antes de cada compra.
 

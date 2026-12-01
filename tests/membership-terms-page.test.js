@@ -12,9 +12,9 @@ const read = file => readFileSync(new URL('../' + file, import.meta.url), 'utf8'
 const PAGE = 'web/pages/terminos-fundadores.html', SOURCE = 'docs/membership/terminos-fundadores-2027.md';
 // The section titles as the team's document has them; the page carries them with the product renamed.
 const SECTIONS = [
-  'Identificación del proveedor', 'Modalidades de acceso', 'Beneficios de las membresías', 'Curso y masterclass incluidos durante 2027',
+  'Identificación del proveedor', 'Modalidades de acceso', 'Beneficios de las membresías', 'Curso incluido durante 2027',
   'Descuento en formación adicional', 'Precio de Nodal Fundadores 2027', 'Cálculo del vencimiento del segundo pago', 'Acceso anticipado y vigencia',
-  'Autorización de pagos automáticos', 'Contrataciones anteriores con segundo pago a seis meses', 'Renovación automática',
+  'Autorización de pagos automáticos', 'Contrataciones anteriores', 'Renovación automática',
   'No renovación, cancelación y solicitudes de devolución', 'Pagos rechazados y período de gracia', 'Conservación del perfil y condición de Fundador',
   'Servicios y actividades adicionales', 'Información contractual y aceptación', 'Atención y reclamaciones', 'Condiciones complementarias',
 ].map(renamed);
@@ -42,9 +42,9 @@ test('the terms page carries all 18 numbered sections of the team’s terms, wit
     assert.ok(html.includes(`<a href="#seccion-${n}">${title}</a>`), `contents link to section ${n}`);
   });
   const plain = pageText(text);
-  assert.ok(plain.includes('Versión: FUNDADORES-2027-v1'), 'version');
-  assert.ok(plain.includes('Vigente para nuevas contrataciones desde: 21 de octubre de 2026'), 'effective date');
-  assert.match(text, /<time datetime="2026-10-21">21 de octubre de 2026<\/time>/);
+  assert.ok(plain.includes('Versión: FUNDADORES-2027-v2'), 'version');
+  assert.ok(plain.includes('Vigente para nuevas contrataciones desde: 1 de diciembre de 2026'), 'effective date');
+  assert.match(text, /<time datetime="2026-12-01">1 de diciembre de 2026<\/time>/);
   for (const file of [PAGE, SOURCE]) {
     assert.doesNotMatch(read(file), /AGREGAR|\[(?:CONOCE|TÉRMINOS|LIBRO)/i, `${file}: every field is filled`);
     assert.doesNotMatch(read(file), /---- page|●/, `${file}: no PDF page markers or bullet glyphs`);
@@ -67,18 +67,18 @@ test('the terms page carries all 18 numbered sections of the team’s terms, wit
 });
 
 /* The page is public, so the benefits link to the public landing card rather than the payments page behind sign-in. "Aquí
-   puedes ver … la programación 2026" keeps its link to the courses: whoever buys is signed in, and a signed-out reader is
+   puedes ver … el calendario de formación 2027" keeps its link to the courses: whoever buys is signed in, and a signed-out reader is
    asked to sign in first. */
 test('the terms link to the public membership benefits, the 2026 programme and the privacy policy, and name the general conditions without a link', () => {
   const html = read(PAGE), text = article(html);
   const links = pageLinks(text);
   const hrefs = new Set(links.map(([href]) => href));
-  assert.deepEqual([...hrefs].sort(), ['/#membership', '/courses.html', '/privacy.html'], 'no other link in the legal text');
+  assert.deepEqual([...hrefs].sort(), ['/#membership', '/knowledge.html#calendar', '/privacy.html'], 'no other link in the legal text');
   const benefits = section(text, 3);
   assert.match(benefits, /<li>Acceso Comunitario: <a href="\/#membership">[^<]+<\/a>\.<\/li>/);
   assert.match(benefits, /<li>Membresía Fundador: <a href="\/#membership">beneficios de la Membresía Fundador en la página de inicio de Nodal<\/a>\.<\/li>/);
   assert.match(read('web/pages/index.html'), /<section\b[^>]*\bid="membership"[^>]*>/, 'the landing page’s membership section');
-  assert.ok(section(text, 4).includes('Aquí puedes ver, a modo de ejemplo, <a href="/courses.html">la programación 2026</a>.'), 'the sentence says “aquí”, so it links');
+  assert.ok(section(text, 4).includes('Consulta <a href="/knowledge.html#calendar">el calendario de formación 2027</a>.'), 'the sentence says “aquí”, so it links');
   const complementary = section(text, 18);
   assert.match(complementary, /<li>Condiciones generales de uso de la plataforma\.<\/li>/, 'kept, but promising no link NODAL does not have');
   assert.match(complementary, /<li><a href="\/privacy\.html">Política de privacidad<\/a>\.<\/li>/);

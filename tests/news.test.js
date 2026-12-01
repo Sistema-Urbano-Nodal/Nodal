@@ -11,8 +11,8 @@ import {snake} from '../server/courses-schema.js';
 import {createNewsStore,NEWS_FIELDS} from '../server/news-repository.js';
 import {createNewsApi,encodeNewsCursor} from '../server/news-api.js';
 
-const PUBLIC_KEYS=['body','id','pinned','publicByline','publishedAt','title','url'];
-const ADMIN_KEYS=['body','createdAt','id','pinned','publicByline','publishedAt','status','title','updatedAt','url','version'];
+const PUBLIC_KEYS=['body','category','id','pinned','publicByline','publishedAt','title','url'];
+const ADMIN_KEYS=['body','category','createdAt','id','pinned','publicByline','publishedAt','status','title','updatedAt','url','version'];
 const actors=db=>{
  const users={},cookies={};
  for(const name of ['member','admin','editor']){users[name]=createUser(db,{fullName:name,email:`${name}@example.test`,passwordHash:'unused',role:name==='member'?'member':'admin'});cookies[name]=createSession(db,users[name].id).cookie.split(';')[0];}
@@ -73,7 +73,7 @@ test('news is public to read, while the desk API needs an administrator, same-or
 
 test('a new item is validated field by field, trimmed and normalised, and a retried save returns the stored row',async t=>{
  const {post,db,users}=await setup(t);
- const invalid=[[{title:''},'title'],[{title:'   '},'title'],[{title:'x'.repeat(161)},'title'],[{title:7},'title'],[{body:'x'.repeat(2001)},'body'],[{body:null},'body'],[{publicByline:'x'.repeat(121)},'publicByline'],[{publicByline:'<b>Ana</b>'},'publicByline'],
+ const invalid=[[{category:'invented'},'category'],[{title:''},'title'],[{title:'   '},'title'],[{title:'x'.repeat(161)},'title'],[{title:7},'title'],[{body:'x'.repeat(2001)},'body'],[{body:null},'body'],[{publicByline:'x'.repeat(121)},'publicByline'],[{publicByline:'<b>Ana</b>'},'publicByline'],
   [{url:'http://example.test/'},'url'],[{url:'javascript:alert(1)'},'url'],[{url:'https:example.test'},'url'],[{url:'https://user:pw@example.test/'},'url'],
   [{url:'https://example.test/'.padEnd(501,'x')},'url'],[{url:'not a url'},'url'],[{url:7},'url'],[{status:'archived'},'status'],[{status:null},'status'],[{pinned:'yes'},'pinned'],[{id:'not-a-uuid'},'id']];
  for(const [input,field] of invalid){const r=await post(input);assert.equal(r.status,400,JSON.stringify(input));assert.equal(r.body.field,field,JSON.stringify(input));assert.equal(typeof r.body.error,'string');}
@@ -83,7 +83,7 @@ test('a new item is validated field by field, trimmed and normalised, and a retr
  const created=await post({id,title:'  Lima opens a new route  ',body:'  Details\nhere  ',url:' HTTPS://Example.test/route ',pinned:true,status:'draft',createdBy:'spoof',publishedAt:'2020-01-01T00:00:00.000Z',version:9});
  assert.equal(created.status,201);const {item}=created.body;
  assert.deepEqual(Object.keys(item).sort(),ADMIN_KEYS);
- assert.deepEqual({...item,createdAt:0,updatedAt:0},{id:id.toLowerCase(),title:'Lima opens a new route',body:'Details\nhere',publicByline:'',url:'https://example.test/route',pinned:true,status:'draft',publishedAt:null,createdAt:0,updatedAt:0,version:1});
+ assert.deepEqual({...item,createdAt:0,updatedAt:0},{id:id.toLowerCase(),category:'news',title:'Lima opens a new route',body:'Details\nhere',publicByline:'',url:'https://example.test/route',pinned:true,status:'draft',publishedAt:null,createdAt:0,updatedAt:0,version:1});
  assert.equal(item.createdAt,item.updatedAt);
  const retry=await post({id,title:'  Lima opens a new route  ',body:'  Details\nhere  ',url:' HTTPS://Example.test/route ',pinned:true,status:'draft'});
  assert.equal(retry.status,200,'an identical retry (its first response was lost) gets the stored row');assert.deepEqual(retry.body.item,item);
@@ -335,7 +335,7 @@ test('the news migration keeps the table behind the server: RLS on, no browser g
  const sql=readFileSync(new URL(name,dir),'utf8');
  assert.match(sql,/^BEGIN;[\s\S]+COMMIT;\s*$/);
  assert.match(sql,/CREATE TABLE public\.nodal_news \(/);
- const addedColumns = ['20261123235000_publication_email_credits.sql','20261123235500_publication_covers.sql']
+ const addedColumns = ['20261123235000_publication_email_credits.sql','20261123235500_publication_covers.sql','20261201021000_community_news_category.sql']
    .map(file=>readFileSync(new URL(file,dir),'utf8').match(/ALTER TABLE public\.nodal_news[^;]*;/i)?.[0]).join('\n');
  for(const column of NEWS_FIELDS.map(snake)){
   const declared=new RegExp(`\\n ${column} |ADD COLUMN ${column} `);

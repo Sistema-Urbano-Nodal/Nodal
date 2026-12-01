@@ -1,3 +1,4 @@
+import {trainingProgramDate} from './training-store.js';
 import {validateEmail} from './auth.js';
 import {bodyJson} from './courses-api.js';
 import {identifier} from './courses-domain.js';
@@ -27,11 +28,11 @@ export function createTrainingApi({store, courses, users, sameOrigin, send, now=
     if (!staff && !path && method === 'GET') return store.listState(user.id, at);
 
     if (staff && path === 'membership' && method === 'PUT') {
-      const input = await inputOf(req, ['email', 'status', 'verified']);
+      const input = await inputOf(req, ['email', 'status', 'verified', 'version']);
       if (!['active','suspended'].includes(input.status) || input.verified !== true) reject('training_invalid');
       const member = await account(input.email);
       if (input.status === 'active' && (!member.active || !member.confirmed)) reject('training_ineligible', 409);
-      return {term:await store.setMemberTerm(member.id, input.status, at)};
+      return {term:await store.setMemberTerm(member.id, input.status, at,input.version)};
     }
     if (staff && path === 'membership/lookup' && method === 'POST') {
       const input = await inputOf(req, ['email']);
@@ -65,11 +66,11 @@ export function createTrainingApi({store, courses, users, sameOrigin, send, now=
     } else if (!receipt) {
       if (action === 'offering' && method === 'GET') return {offering:await store.getOffering(courseId)};
       if (action === 'offering' && method === 'PUT') {
-        const config = await inputOf(req, ['kind','includedEligible','regularCents','promoCents','capacity']);
+        const config = await inputOf(req, ['kind','includedEligible','regularCents','promoCents','capacity','programSlot']);
         if (!['course','masterclass'].includes(config.kind) || typeof config.includedEligible !== 'boolean' ||
             !cents(config.regularCents) || (config.promoCents != null && !cents(config.promoCents)) ||
             !Number.isSafeInteger(config.capacity) || config.capacity < 1) reject('training_invalid');
-        if (!/^2027-/.test(course.startsOn || '')) reject('training_ineligible', 409);
+        if (!trainingProgramDate(course.startsOn)) reject('training_ineligible', 409);
         return {offering:await store.upsertOffering(courseId, {...config,promoCents:config.promoCents ?? null})};
       }
       if (action === 'reservations' && method === 'GET') {

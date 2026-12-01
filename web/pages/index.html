@@ -6,7 +6,7 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="description" content="Find collaborators, courses and open calls for urban projects across Latin America." />
+  <meta name="description" data-i18n-content="home.description" content="Meet urban practitioners across Latin America, learn together and apply for NODAL’s 2027 founding group." />
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cline x1='20' y1='22' x2='44' y2='42' stroke='%2359bc53' stroke-width='5'/%3E%3Ccircle cx='20' cy='22' r='11' fill='%233d5c38'/%3E%3Ccircle cx='44' cy='42' r='8' fill='%2359bc53'/%3E%3C/svg%3E" />
   <title>NODAL · Nodos Urbanos de América Latina</title>
 
@@ -14,16 +14,16 @@
   <script src="locale.js?v=20261009a"></script>
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=20260911b" />
-  <link rel="stylesheet" href="styles.css?v=20261130b" />
+  <link rel="stylesheet" href="styles.css?v=20261201a" />
   <link rel="stylesheet" href="node-request.css?v=20261128c" />
 
   <script defer src="nav.js?v=20261116a"></script>
-  <script defer src="i18n.js?v=20261130b"></script>
+  <script defer src="i18n.js?v=20261201a"></script>
   <script defer src="script.js?v=18"></script>
   <script defer src="hero-network.js?v=2"></script>
-  <script defer src="app.js?v=20261130b"></script>
+  <script defer src="app.js?v=20261201a"></script>
   <script defer src="node-request.js?v=20261116a"></script>
-  <script defer src="recs.js?v=20261130a"></script>
+  <script defer src="recs.js?v=20261201a"></script>
   <script defer src="overview-return.js?v=20261123h"></script>
   <script defer src="visit.js?v=20261114b"></script>
 </head>
@@ -135,18 +135,78 @@
     <div class="hero-content">
       <p class="hero-kicker">Nodos Urbanos de América Latina</p>
       <h1 class="headline">
-        <span class="word-building" data-i18n="hero.building">A living network</span>
-        <span class="word-infra" data-i18n="hero.infra">for Latin America's</span>
-        <span class="word-collab"><span data-i18n="hero.collabPre"></span><mark data-i18n="hero.collabMark">urban transformation</mark><span data-i18n="hero.collabPost">.</span></span>
+        <span class="word-building" data-i18n="home.hero1">Connect, learn and</span>
+        <span class="word-infra" data-i18n="home.hero2">grow your urban practice</span>
+        <span class="word-collab"><mark data-i18n="home.hero3">in Latin America</mark></span>
       </h1>
-      <p class="hero-sub"><span data-i18n="hero.subPre">Meet peers across Latin America and explore opportunities in </span><mark data-i18n="hero.subMark">collaborative urbanism</mark><span data-i18n="hero.subPost">.</span></p>
+      <p class="hero-sub" data-i18n="home.heroSub">Join the 2027 founding group.</p>
       <div class="hero-cta">
-        <a class="btn btn-primary" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.freeCta">Join free</a>
-        <a class="btn btn-ghost" href="#membership" data-i18n="res.link">Explore membership</a>
+        <a class="btn btn-primary" href="fundadores.html" data-i18n="home.apply">I want to be a Founder</a>
       </div>
     </div>
 
   </section>
+
+  <section class="section resources" id="resources">
+    <div class="wrap" id="knowledge">
+      <h2 class="section-title" data-i18n="home.benefits">What you gain</h2>
+      <div class="res-grid">
+        <article class="res-card">
+          <h3><a class="link-arrow" href="#profile" data-i18n="home.benefitPeople">Meet your peers</a></h3>
+          <p data-i18n="home.benefitPeopleText">Find people who work on the same urban issues in other Latin American cities.</p>
+        </article>
+        <article class="res-card">
+          <h3><a class="link-arrow" href="knowledge.html" data-i18n="home.benefitLearn">Learn from urban practice</a></h3>
+          <p data-i18n="home.benefitLearnText">Exchange experiences at Chelas Urbanas and build your skills through courses and masterclasses.</p>
+        </article>
+        <article class="res-card">
+          <h3><a class="link-arrow" href="resources.html#opportunities" data-i18n="home.benefitOpps">Opportunities for Founders</a></h3>
+          <p data-i18n="home.benefitOppsText">Discover calls and opportunities for your projects with Founder Membership.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="home-census" id="community-count" aria-labelledby="community-count-title">
+    <div class="wrap">
+      <h2 id="community-count-title"><strong>525</strong> <span data-i18n="home.census">registered accounts in the NODAL network</span></h2>
+      <p data-i18n="home.censusSource">NODAL registration records, 14 November 2026. Includes team accounts.</p>
+    </div>
+  </section>
+
+  <section class="section home-about" id="about" aria-labelledby="home-about-title">
+    <div class="wrap home-about-grid">
+      <div class="home-about-copy">
+        <h2 class="section-title" id="home-about-title" data-i18n="homeAbout.title">What is NODAL?</h2>
+        <p data-i18n="home.about1">NODAL is a living platform and a Latin American network connecting people and organizations interested in understanding and transforming their cities.</p>
+        <p data-i18n="home.about2">It is a place to learn, share knowledge and experiences, access tools and opportunities, and find new ways to work together on the urban challenges our region faces.</p>
+        <p data-i18n="home.about3">It grew out of Sistema Urbano’s work with communities, local governments, professionals and organizations, and the conviction that we can build better cities when we learn and work together.</p>
+      </div>
+      <figure class="home-about-photo">
+        <img src="/assets/training-city.webp" srcset="/assets/training-city-684.webp 684w, /assets/training-city.webp 1368w"
+             sizes="(max-width: 760px) 100vw, (max-width: 1250px) 48vw, 620px" width="1368" height="720" loading="lazy" decoding="async" alt="">
+        <figcaption>
+          <span class="home-photo-place" data-i18n="homeAbout.place">San Javier (Comuna 13), Medellín, Colombia</span>
+          <span class="home-photo-credit"><span data-i18n="homeAbout.credit">Photo, cropped</span> © <a href="https://commons.wikimedia.org/wiki/File:Medell%C3%ADn,_San_Javier,_2023-07_CN-07.jpg">Steffen Schmitz</a> / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span>
+        </figcaption>
+      </figure>
+    </div>
+
+  <div class="section collab" id="urbanismo">
+    <div class="wrap">
+      <p class="eyebrow" data-i18n="uc.eyebrow">Our approach</p>
+      <h2 class="section-lead"><span class="hl" data-i18n="uc.title">Collaborative urbanism</span></h2>
+      <p class="collab-text" id="problem" data-i18n="home.approach1">We understand the city as a collective creation. We believe that everyone has knowledge, experiences and skills that can contribute to its transformation.</p>
+      <p class="collab-text" data-i18n="home.approach2">At NODAL we bring disciplines, sectors and territories together to build more democratic, inclusive, sustainable and resilient cities.</p>
+      <ul class="street-steps">
+        <li><h3 data-i18n="home.learn">Learn together</h3><p data-i18n="home.learnText">Share knowledge, tools and experiences to understand our cities better and strengthen our skills.</p></li>
+        <li><h3 data-i18n="home.connect">Connect different perspectives</h3><p data-i18n="home.connectText">Recognize different kinds of knowledge, disciplines and experiences by making room for dialogue among those who live in, study, plan and manage cities.</p></li>
+        <li><h3 data-i18n="home.transform">Make change together</h3><p data-i18n="home.transformText">Support collaborations, initiatives and processes that improve quality of life for people and their communities.</p></li>
+      </ul>
+    </div>
+  </div>
+  </section>
+
 
   <!-- membership -->
   <section class="section membership" id="membership" aria-labelledby="membership-title">
@@ -155,28 +215,33 @@
 
       <div class="plans">
         <article class="plan">
-          <header><h3 data-i18n="mem.freeName">Community access</h3><p class="price" data-i18n="mem.freePrice">Free, always</p></header>
+          <header><h3 data-i18n="home.free">Community</h3><p class="price" data-i18n="home.freePrice">Free</p></header>
           <ul>
-            <li data-i18n="mem.f1">Open labs and community sessions</li>
-            <li data-i18n="mem.f2">Resources, cases and reading circles</li>
-            <li data-i18n="mem.f3">Learning paths and regional opportunities</li>
-            <li data-i18n="mem.f4">Meet members and share experience</li>
+            <li data-i18n="home.freeProfile">Your profile in Latin America’s urban network</li>
+            <li data-i18n="home.freeNews">News curated around your interests</li>
+            <li data-i18n="home.freeDesign">Take part in the co-design session for the 2027 programme</li>
+            <li data-i18n="home.freeChelas">Two Chelas Urbanas meetups included</li>
+            <li data-i18n="home.freeTraining">Courses and masterclasses at the regular rate</li>
           </ul>
           <a class="btn btn-ghost-dark" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.freeCta">Join free</a>
         </article>
 
         <article class="plan plan-pro">
-          <div class="plan-flag" data-i18n="mem.fund.flag">Membership 2027</div>
-          <header><h3 data-i18n="mem.fund.name">Founder Membership</h3><p class="price" data-i18n="mem.fund.tagline">Supporting the community's growth</p><p class="plan-note" data-billing-state hidden></p></header>
+          <header>
+            <h3 data-i18n="home.founder">Founder 2027</h3>
+            <p class="plan-occasion" data-i18n="home.founderYear">A year to grow your practice</p>
+            <p class="price" data-i18n="home.founderPrice">S/ 499 per year</p>
+            <p class="plan-monthly" data-i18n="home.founderMonthly">Equivalent to S/ 41.58 per month</p>
+          </header>
           <ul>
-            <li><strong data-i18n="mem.fund.connect">Connect:</strong> <span data-i18n="mem.fund.connectText">curated introductions and meetups</span></li>
-            <li><strong data-i18n="mem.fund.find">Find opportunities:</strong> <span data-i18n="mem.fund.findText">search curated listings</span></li>
-            <li><strong data-i18n="mem.fund.learn">Learn:</strong> <span data-i18n="mem.fund.learnText">library access, one eligible course and one masterclass in 2027, subject to availability</span></li>
-            <li><strong data-i18n="mem.fund.visible">Make your work visible:</strong> <span data-i18n="mem.fund.visibleText">an expanded profile and ways to share projects</span></li>
-            <li data-i18n="mem.fund.early">Early access from the approval of your first payment until 31 December 2026</li>
-            <li data-i18n="mem.fund.discount">20% off additional courses and masterclasses in 2027</li>
+            <li data-i18n="home.founderBadge">Founder badge and two bonus months</li>
+            <li data-i18n="home.founderNews">Curated news and opportunities</li>
+            <li data-i18n="home.founderMentors">Co-design session and the 2027 mentoring programme</li>
+            <li data-i18n="home.founderChelas">Priority, unlimited access to Chelas Urbanas</li>
+            <li data-i18n="home.founderTraining">One course of your choice and 20% off other training activities</li>
+            <li data-i18n="home.founderProjects">Opportunities to share your initiatives and projects</li>
           </ul>
-          <a class="btn btn-primary" href="fundadores.html" data-billing-cta data-i18n="mem.fund.details">View membership details</a>
+          <a class="btn btn-primary" href="fundadores.html" data-i18n="home.apply">I want to be a Founder</a>
         </article>
 
         <article class="plan plan-org">
@@ -188,48 +253,52 @@
     </div>
   </section>
 
-  <section class="section home-about" id="about" aria-labelledby="home-about-title">
-    <div class="wrap home-about-grid">
-      <div class="home-about-copy">
-        <h2 class="section-title" id="home-about-title" data-i18n="homeAbout.title">What is NODAL?</h2>
-        <p data-i18n="homeAbout.purpose">NODAL connects people who work on cities across Latin America. A neighborhood group planning a new public space can find people who have tried something similar, ask what worked and share its own experience.</p>
-        <p data-i18n="homeAbout.origin">The network grew out of Sistema Urbano’s work with communities, local governments and civic initiatives. It gives people a place to keep exchanging ideas after a workshop or a project ends.</p>
+  <!-- profile -->
+  <section class="section profile" id="profile">
+    <div class="wrap profile-wrap">
+      <div class="profile-copy" id="leaderRow">
+        <h2 class="section-title" data-i18n="profile.title">Find people who share your interests</h2>
+        <p data-i18n="profile.p">Add your city and interests to get suggestions. You choose whether other members can find your profile in the directory.</p>
+        <a class="btn btn-primary" href="login.html?next=/dashboard.html#signupForm" data-i18n="profile.cta">Create your community profile</a>
       </div>
-      <figure class="home-about-photo">
-        <img src="/assets/training-city.webp" srcset="/assets/training-city-684.webp 684w, /assets/training-city.webp 1368w"
-             sizes="(max-width: 760px) 100vw, (max-width: 1250px) 48vw, 620px" width="1368" height="720" loading="lazy" decoding="async" alt="">
-        <figcaption>
-          <span class="home-photo-place" data-i18n="homeAbout.place">San Javier (Comuna 13), Medellín, Colombia</span>
-          <span class="home-photo-credit"><span data-i18n="homeAbout.credit">Photo, cropped</span> © <a href="https://commons.wikimedia.org/wiki/File:Medell%C3%ADn,_San_Javier,_2023-07_CN-07.jpg">Steffen Schmitz</a> / <a href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span>
-        </figcaption>
-      </figure>
-    </div>
-  </section>
 
-  <section class="section collab" id="urbanismo">
-    <div class="wrap">
-      <p class="eyebrow" data-i18n="uc.eyebrow">Our approach</p>
-      <h2 class="section-lead"><span class="hl" data-i18n="uc.title">Collaborative urbanism</span></h2>
-      <p class="collab-text" id="problem" data-i18n="uc.p">Who should help redesign a street? Sistema Urbano brings residents, local governments and practitioners together to compare what they see and decide what to try.</p>
-      <ol class="street-steps">
-        <li>
-          <h3 data-i18n="street.mapTitle">Map the barriers</h3>
-          <p data-i18n="street.mapText">Residents could mark where it is hard to cross on the way to school or to a bus stop.</p>
-        </li>
-        <li>
-          <h3 data-i18n="street.compareTitle">Compare two options</h3>
-          <p data-i18n="street.compareText">Planners could walk those routes with residents and sketch two possible locations for a safer crossing.</p>
-        </li>
-        <li>
-          <h3 data-i18n="street.trialTitle">Agree on a trial</h3>
-          <p data-i18n="street.trialText">Together they could choose one crossing to test and set a date to return and ask people how it worked.</p>
-        </li>
-      </ol>
+      <article class="profile-example">
+        <p class="example-caption" data-i18n="home.example">Fictional profile example</p>
+        <h3>Sol Ríos</h3>
+        <p data-i18n="home.exampleRole">Urban planner · Quito, Ecuador</p>
+        <ul class="example-tags">
+          <li data-i18n="home.mobility">Mobility</li>
+          <li data-i18n="home.publicSpace">Public space</li>
+          <li data-i18n="home.urbanData">Urban data</li>
+        </ul>
+        <p class="example-shared" data-i18n="home.shared">Shared interest: public space</p>
+      </article>
     </div>
-  </section>
-
+    <details id="memberSuggestions" class="wrap member-suggestions">
+      <summary data-i18n="home.mySuggestions">See my member suggestions</summary>
+      <div class="match-stack" id="matchStack" hidden>
+        <article class="match-card">
+          <div class="match-avatar"><span class="leader-initial">N</span></div>
+          <div class="match-body">
+            <h3><span class="match-name"></span></h3>
+            <p class="match-role"></p>
+            <div class="tags"></div>
+            <p class="match-why"></p>
+          </div>
+          <div class="match-actions">
+            <button type="button" class="m-skip" aria-label="Skip">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <button type="button" class="m-like" aria-label="Connect">
+              <span class="match-state-label"></span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
+            </button>
+          </div>
+        </article>
+      </div>
+    </details>
   <!-- platform -->
-  <section class="section platform" id="platform">
+  <div class="section platform" id="platform">
     <div class="wrap">
       <div class="platform-head" id="insight">
         <h2 class="section-title" data-i18n="platform.title">Who works on cities?</h2>
@@ -361,18 +430,7 @@
       </div>
 
       <div class="plat-panel" id="platPanel1" role="tabpanel" aria-labelledby="platTab1" hidden>
-        <div class="match-how">
-          <p class="match-how-lead"><span data-i18n="how.lead1">Connections begin with </span><strong data-i18n="how.lead2">shared context</strong><span data-i18n="how.lead3">: interests, skills, trajectory, territory, goals and the kinds of collaboration a member is ready for.</span></p>
-          <ul class="sig-bars">
-            <li><span class="sig-name" data-i18n="how.s1">Shared interests</span><span class="sig-bar"><i class="w30"></i></span><span class="sig-pct">30%</span></li>
-            <li><span class="sig-name" data-i18n="how.s2">Mutual connections</span><span class="sig-bar"><i class="w20"></i></span><span class="sig-pct">20%</span></li>
-            <li><span class="sig-name" data-i18n="how.s3">Engagement history</span><span class="sig-bar"><i class="w20"></i></span><span class="sig-pct">20%</span></li>
-            <li><span class="sig-name" data-i18n="how.s4">Shared activity</span><span class="sig-bar"><i class="w10"></i></span><span class="sig-pct">10%</span></li>
-            <li><span class="sig-name" data-i18n="how.s5">Same city or territory</span><span class="sig-bar"><i class="w10"></i></span><span class="sig-pct">10%</span></li>
-            <li><span class="sig-name" data-i18n="how.s6">Complementary roles</span><span class="sig-bar"><i class="w10"></i></span><span class="sig-pct">10%</span></li>
-          </ul>
-          <p class="match-how-foot" data-i18n="how.foot">The weights reflect the live engine — which also learns from every like and skip, in any language your profile speaks. Verified profiles (a real LinkedIn helps) get a small trust nudge.</p>
-        </div>
+        <p class="match-how-lead" data-i18n="home.suggest">We suggest people, courses and opportunities based on your interests and your city.</p>
       </div>
 
       <div class="plat-panel" id="platPanel2" role="tabpanel" aria-labelledby="platTab2" hidden>
@@ -383,40 +441,38 @@
         </ol>
       </div>
     </div>
+  </div>
   </section>
 
-  <!-- profile -->
-  <section class="section profile" id="profile">
-    <div class="wrap profile-wrap">
-      <div class="profile-copy" id="leaderRow">
-        <h2 class="section-title" data-i18n="profile.title">Find people who share your interests</h2>
-        <p data-i18n="profile.p">Add your city and interests to get suggestions. You choose whether other members can find your profile in the directory.</p>
-        <a class="btn btn-primary" href="login.html?next=/dashboard.html#signupForm" data-i18n="profile.cta">Create your community profile</a>
-      </div>
-
-      <div class="match-stack" id="matchStack" hidden>
-        <article class="match-card">
-          <div class="match-avatar"><span class="leader-initial">N</span></div>
-          <div class="match-body">
-            <h3><span class="match-name"></span></h3>
-            <p class="match-role"></p>
-            <div class="tags"></div>
-            <p class="match-why"></p>
-          </div>
-          <div class="match-actions">
-            <button type="button" class="m-skip" aria-label="Skip">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-            </button>
-            <button type="button" class="m-like" aria-label="Connect">
-              <span class="match-state-label"></span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>
-            </button>
-          </div>
-        </article>
-      </div>
+  <section class="section home-questions pay-faq" id="questions">
+    <div class="wrap">
+      <h2 class="section-title" data-i18n="home.questions">Frequently asked questions</h2>
+      <details>
+        <summary data-i18n="home.faqApply">How do I join the founding group?</summary>
+        <p data-i18n="home.faqApplyA">Apply on the Founder Membership page by 11 January 2027. The group is by invitation.</p>
+      </details>
+      <details>
+        <summary data-i18n="home.faqMonthly">Is S/ 41.58 a monthly charge?</summary>
+        <p data-i18n="home.faqMonthlyA">S/ 41.58 is the monthly equivalent of the S/ 499 single annual payment. You can review the payment schedule before paying.</p>
+      </details>
+      <details>
+        <summary data-i18n="home.faqCourse">Which course can I choose?</summary>
+        <p data-i18n="home.faqCourseA">Founders choose one of the three courses in the 2027 programme, subject to scheduling and available places. The 20% discount on additional training cannot be combined with other promotions.</p>
+      </details>
+      <details>
+        <summary data-i18n="home.faqMonths">What are the two bonus months for?</summary>
+        <p data-i18n="home.faqMonthsA">The founding group helps design the 2027 programme and takes part in the January and February pilot.</p>
+      </details>
     </div>
   </section>
 
+  <section class="cta-band" id="join">
+    <div class="wrap">
+      <h2 data-i18n="home.join">Join the 2027 founding group</h2>
+      <p data-i18n="home.deadline">Applications close on 11 January 2027.</p>
+      <a class="btn btn-primary" href="fundadores.html" data-i18n="home.apply">I want to be a Founder</a>
+    </div>
+  </section>
 
   <!-- the organisations card's request window: node-request.js opens it, and /#nodos or /#patrocinio opens it on arrival
        with that kind chosen. The first question is the kind: a Nodo, or sponsoring memberships (the sponsor fields show
@@ -471,28 +527,6 @@
       <button class="btn btn-ghost nr-done" id="nodeRequestDone" type="button" aria-describedby="nodeRequestThanksText" data-i18n="mem.org.close">Close</button>
     </div>
   </dialog>
-
-  <section class="section resources" id="resources">
-    <div class="wrap" id="knowledge">
-      <h2 class="section-title" data-i18n="res.title">Courses, resources and open calls</h2>
-      <div class="res-grid">
-        <article class="res-card">
-          <h3><a class="link-arrow" href="courses.html" data-i18n="res.r1t">Courses</a></h3>
-          <p data-i18n="res.r1p">Courses and masterclasses on urban practice.</p>
-        </article>
-        <article class="res-card">
-          <h3><a class="link-arrow" href="opportunities.html?kind=resource,case_study" data-i18n="res.r2t">Library</a></h3>
-          <p data-i18n="res.r2p">Tools and case studies from urban projects.</p>
-        </article>
-        <article class="res-card">
-          <h3><a class="link-arrow" href="opportunities.html?kind=opportunity" data-i18n="res.r3t">Opportunities</a></h3>
-          <p data-i18n="res.r3p">Jobs, funding and calls for urban projects.</p>
-        </article>
-      </div>
-    </div>
-  </section>
-
-  <section class="cta-band" id="fiiu"><div class="wrap"><h2>FIIU Fest 11</h2><p>Lima · 20–25/10/2026</p><p><span class="content-language" data-i18n="content.spanish">ES · Content in Spanish</span></p><a class="btn btn-primary" href="fiiu.html" data-i18n="nav.fiiu">Explore FIIU Fest</a></div></section>
 
   <!-- footer -->
   <footer class="footer" id="contact">

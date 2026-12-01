@@ -6,13 +6,13 @@ import {createNodeRequestStore,NODE_REQUEST_FIELDS} from '../server/node-request
 import {nodeRequestsPostgrest as postgrest,pgStamp} from './helpers/node-requests-postgrest.js';
 
 const uuid=n=>`${n}0000000-0000-4000-8000-000000000000`;
-const record=(n,over={})=>({id:uuid(n),kind:'node',name:'Ana',organization:'Colectivo '+n,email:'ana@example.test',phone:null,community:null,memberships:null,message:'Hola',language:'es',status:'new',emailStatus:null,
+const record=(n,over={})=>({id:uuid(n),kind:'node',name:'Ana',organization:'Colectivo '+n,subject:null,email:'ana@example.test',phone:null,community:null,memberships:null,message:'Hola',language:'es',status:'new',emailStatus:null,
  createdAt:`2026-10-${String(n).padStart(2,'0')}T10:00:00.000Z`,updatedAt:`2026-10-${String(n).padStart(2,'0')}T10:00:00.000Z`,updatedBy:null,version:1,...over});
 const sqlite=t=>{const db=createDatabase({filename:':memory:'});t.after(()=>db.close());return {db,store:createNodeRequestStore({db})};};
 
 test('stores, reads and lists node requests newest first, by page',async t=>{
  const {store}=sqlite(t);
- assert.deepEqual(NODE_REQUEST_FIELDS,['id','kind','name','organization','email','phone','community','memberships','message','language','status','emailStatus','createdAt','updatedAt','updatedBy','version']);
+ assert.deepEqual(NODE_REQUEST_FIELDS,['id','kind','name','organization','subject','email','phone','community','memberships','message','language','status','emailStatus','createdAt','updatedAt','updatedBy','version']);
  assert.equal(store.kind,'sqlite');
  for(const n of [3,1,2])assert.deepEqual(await store.insert(record(n)),record(n));
  // Two requests in the same instant are ordered by id, descending.
@@ -99,7 +99,7 @@ test('the Supabase store inserts, reads and pages node requests newest first by 
  await assert.rejects(store.insert(record(2,{status:'archived'})),error=>error.code==='23514');
  for(const n of [2,3,4])await store.insert(record(n,n===3?{status:'closed'}:{}));
  assert.equal((await store.get(uuid(2))).id,uuid(2));assert.equal(await store.get(uuid(9)),null);
- assert.deepEqual(pg.calls.at(-1).query,{select:'id,kind,name,organization,email,phone,community,memberships,message,language,status,email_status,created_at,updated_at,updated_by,version',id:`eq.${uuid(9)}`,limit:1});
+ assert.deepEqual(pg.calls.at(-1).query,{select:'id,kind,name,organization,subject,email,phone,community,memberships,message,language,status,email_status,created_at,updated_at,updated_by,version',id:`eq.${uuid(9)}`,limit:1});
  const first=await store.list({limit:2});assert.deepEqual(first.map(r=>r.id),[uuid(4),uuid(3)]);
  assert.equal(pg.calls.at(-1).query.order,'created_at.desc,id.desc');assert.equal(pg.calls.at(-1).query.limit,2);assert.equal(pg.calls.at(-1).query.or,undefined);
  const second=await store.list({after:first.at(-1),limit:2});assert.deepEqual(second.map(r=>r.id),[uuid(2),uuid(1)]);

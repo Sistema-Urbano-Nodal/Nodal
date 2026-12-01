@@ -168,14 +168,14 @@ test('limits and heading levels are bounded, and every block loads independently
   assert.ok(articles(community)[0].children.some((child) => child.tagName === 'h4'));
 });
 
-test('the console and the community page carry a hidden news block and load the feed after i18n', () => {
+test('the console and Community select their own feed layout after loading i18n', () => {
   for (const [page, attributes] of [
     ['dashboard.html', /<section class="ctx-block f-news-widget" id="nodalNews" data-nodal-news data-nodal-news-limit="3" data-nodal-news-all="community\.html#nodal-news" aria-labelledby="nodalNewsTitle" hidden>/],
-    ['community.html', /<section class="f-updates" id="nodal-news" data-nodal-news data-nodal-news-limit="10" data-nodal-news-more aria-labelledby="nodalNewsTitle" hidden>/],
+    ['community.html', /<section class="f-updates community-feed" id="nodal-news" data-nodal-news data-nodal-news-cards data-nodal-news-limit="6" data-nodal-news-more aria-labelledby="nodalNewsTitle">/],
   ]) {
     const html = read('web', 'pages', page);
     assert.match(html, attributes, page);
-    assert.match(html, /<h2 id="nodalNewsTitle" data-i18n="news\.title">NODAL news<\/h2>/, page);
+    assert.match(html, page === 'community.html' ? /<h2 id="nodalNewsTitle" data-fiiu-text="communityNews">Urban news<\/h2>/ : /<h2 id="nodalNewsTitle" data-i18n="news\.title">NODAL news<\/h2>/, page);
     const i18n = html.indexOf('src="i18n.js'), feed = html.indexOf('<script defer src="news-feed.js');
     assert.ok(i18n > 0 && feed > i18n, `${page} must load news-feed.js after i18n.js`);
   }
@@ -215,10 +215,13 @@ test('the Community email control reads the saved state and submits only an expl
   },'es',{preferences:[section]});
   const [,description,button,status]=section.children;
   assert.equal(section.hidden,false);assert.match(description.textContent,/oportunidades públicas destacadas/);
-  assert.equal(button.textContent,'Suscribirme');assert.equal(writes.length,0);
+  assert.equal(button.textContent,'Suscríbete');assert.equal(writes.length,0);
   await button.listeners.get('click')();
   assert.deepEqual(writes,[{enabled:true,language:'es'}]);
-  assert.equal(button.textContent,'Darme de baja');assert.equal(status.textContent,'Suscripción activa.');
+  const manage=section.children.at(-1);
+  assert.equal(button.hidden,true);assert.equal(manage.textContent,'Gestionar avisos');
+  await manage.listeners.get('click')();
+  assert.equal(writes.length,1);assert.equal(button.hidden,false);assert.equal(button.textContent,'Darme de baja');assert.equal(status.textContent,'Suscripción activa.');
 });
 
 test('a signed-out reader can sign in and return directly to the preference in the email', async () => {
@@ -233,9 +236,9 @@ test('a signed-out reader can sign in and return directly to the preference in t
   const target = new URL(link.href, 'https://nodal.example');
   assert.equal(target.pathname, '/login.html');
   assert.equal(target.searchParams.get('next'), '/community.html#news-email');
-  assert.match(link.textContent, /Iniciar sesión/);
+  assert.equal(link.textContent,'Suscríbete');assert.match(link.getAttribute('aria-label'),/Iniciar sesión/);
   i18n.apply('pt');
-  assert.match(link.textContent, /Entrar/);
+  assert.equal(link.textContent,'Inscreva-se');assert.match(link.getAttribute('aria-label'),/Entrar/);
   assert.equal(section.scrolls.length, 1);
 });
 
@@ -286,4 +289,17 @@ test('a withdrawn linked item has a visible localised explanation and the regula
   assert.deepEqual(titles(feed), ['Post other']);
   i18n.apply('pt');
   assert.match(textOf(feed), /publicação não está mais disponível/);
+});
+
+test('Community features one pinned story and displays its chosen type, safe cover, and expandable text',async()=>{
+  const id='be6a7fba-a4d8-44a5-a289-78d64dab1512',cover='/api/publication-covers/news/'+id+'/'+ 'a'.repeat(64)+'.jpg';
+  const feed=host({nodalNewsCards:''});
+  const {i18n}=await mount([feed],async()=>ok({items:[post(id,{pinned:true,category:'policy',coverUrl:cover,coverAlt:'Biblioteca de Lima'}),post('second',{coverUrl:'https://example.test/x.jpg'})]}),'es');
+  const [first,other]=articles(feed);
+  assert.match(first.className,/is-featured/);assert.doesNotMatch(other.className,/is-featured/);
+  assert.equal(all(first).find(node=>node.tagName==='img').src,cover);
+  assert.equal(all(other).find(node=>node.tagName==='img'), undefined, 'a secondary story without a published cover remains text-led');
+  assert.match(textOf(first),/Normativa/);assert.match(textOf(first),/Leer más/);
+  const details=all(first).find(node=>node.tagName==='details');details.open=true;details.listeners.get('toggle')();
+  i18n.apply('pt');assert.match(textOf(feed),/Legislação/);assert.match(textOf(feed),/Ler menos/);
 });

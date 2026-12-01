@@ -5,6 +5,7 @@ import {trainingCases} from './training-cases.js';
 
 export async function postgresTraining({sql,apply}) {
   await apply('../supabase/migrations/20261128193756_training_benefits_2027.sql');
+  await apply('../supabase/migrations/20261201210140_founder_training_v2.sql');
   const literal=v=>v==null?'NULL':"'"+(typeof v==='object'?JSON.stringify(v):String(v)).replaceAll("'","''")+"'";
   // Run every hosted adapter call through a separate psql connection under the actual service role.
   const admin={async rest(path,{body}) {
@@ -23,7 +24,7 @@ export async function postgresTraining({sql,apply}) {
     member:async()=>{const id=randomUUID();await sql(`INSERT INTO auth.users VALUES('${id}','${id}@example.test');
       INSERT INTO public.profiles(id,email) VALUES('${id}','${id}@example.test')`);return id;},
     course:async(year='2027')=>{const id=randomUUID();await sql(`INSERT INTO public.pilot_courses(id,title,status,starts_on,created_at,updated_at)
-      VALUES('${id}','Test','published','${year}-12-01','2026-11-01','2026-11-01')`);return id;},
+      VALUES('${id}','Test','published','${year.length===4 ? year+'-12-01' : year}','2026-11-01','2026-11-01')`);return id;},
     legacySeat:(user,id)=>sql(`SET ROLE service_role; INSERT INTO public.course_enrollments(id,course_id,user_id,created_at) VALUES(gen_random_uuid(),'${id}','${user}','2026-11-01')`),
     moveDate:(id,year)=>sql(`SET ROLE service_role; UPDATE public.pilot_courses SET starts_on='${year}-09-01' WHERE id='${id}'`),
     erase:user=>sql(`DELETE FROM public.profiles WHERE id='${user}'`),

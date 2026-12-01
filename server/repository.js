@@ -1,3 +1,4 @@
+import {createFounderAdmissions} from './founder-admissions.js';
 import {
   addFollowDb,
   applyStripeEvent,
@@ -46,6 +47,8 @@ import { createSupabaseRepository, dataBackend } from './supabase.js';
 function createSqliteRepository(db, { ownsDb = false } = {}) {
   return {
     kind: 'sqlite',
+    admissions: createFounderAdmissions({db}),
+    async verifiedMembershipEmail() { return null; }, // Local signup does not verify email. Invitation codes work here.
     database: db,
     cleanupExpiredSessions() {
       deleteExpiredSessions(db);

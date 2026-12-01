@@ -10,6 +10,7 @@ import {snake} from './courses-schema.js';
 export const NEWS_SQLITE_SCHEMA=`
 CREATE TABLE IF NOT EXISTS nodal_news (
  id TEXT PRIMARY KEY,title TEXT NOT NULL CHECK(length(title) BETWEEN 1 AND 160),body TEXT NOT NULL CHECK(length(body)<=2000),
+ category TEXT NOT NULL DEFAULT 'news' CHECK(category IN ('news','policy','case','funding','network')),
  public_byline TEXT NOT NULL DEFAULT '' CHECK(length(public_byline)<=120),
  cover_revision TEXT NOT NULL DEFAULT '',cover_alt TEXT NOT NULL DEFAULT '' CHECK(length(cover_alt)<=240),
  cover_jpeg BLOB CHECK(cover_jpeg IS NULL OR length(cover_jpeg) BETWEEN 1 AND 307200),
@@ -22,7 +23,7 @@ CREATE INDEX IF NOT EXISTS nodal_news_public ON nodal_news(status,pinned DESC,pu
 CREATE INDEX IF NOT EXISTS nodal_news_recent ON nodal_news(created_at DESC,id DESC);
 CREATE INDEX IF NOT EXISTS nodal_news_created_by ON nodal_news(created_by);
 `;
-export const NEWS_FIELDS=['id','title','body','publicByline','coverRevision','coverAlt','url','status','pinned','publishedAt','createdAt','updatedAt','createdBy','version'];
+export const NEWS_FIELDS=['id','category','title','body','publicByline','coverRevision','coverAlt','url','status','pinned','publishedAt','createdAt','updatedAt','createdBy','version'];
 const checked=record=>{for(const k of Object.keys(record))if(k!=='coverJpeg'&&!NEWS_FIELDS.includes(k))throw Error('unknown news field');return record;};
 const from=row=>row?Object.fromEntries(NEWS_FIELDS.map(k=>[k,k==='pinned'?Boolean(row.pinned):row[snake(k)]??(['publicByline','coverAlt','coverRevision'].includes(k)?'':null)])):null;
 const to=(record,sqlite)=>Object.fromEntries(Object.entries(checked(record)).map(([k,v])=>[snake(k),k==='coverJpeg'&&!sqlite?postgresJpeg(v):sqlite&&typeof v==='boolean'?Number(v):v]));
@@ -32,7 +33,12 @@ const SELECT=NEWS_FIELDS.map(snake).join(',');
 // The public feed reads pinned items first, then the newest publication; the desk reads the newest written first.
 // `after` is the last row of the previous page ({pinned,publishedAt,id} or {createdAt,id}); the API validates it.
 export function createNewsStore({db,env=process.env,clients,fetchImpl=fetch}={}){
- if(db)db.exec(NEWS_SQLITE_SCHEMA+SQLITE_NEWS_ALERTS+SQLITE_EDITORIAL_BELL);
+ if(db){
+  db.exec(NEWS_SQLITE_SCHEMA+SQLITE_NEWS_ALERTS+SQLITE_EDITORIAL_BELL);
+  if(!db.prepare('PRAGMA table_info(nodal_news)').all().some(column=>column.name==='category')){
+   db.exec("ALTER TABLE nodal_news ADD COLUMN category TEXT NOT NULL DEFAULT 'news' CHECK(category IN ('news','policy','case','funding','network'))");
+  }
+ }
  const supa=db?null:clients??createSupabaseClients({env,fetchImpl});
  const keyset=(published,{pinned,publishedAt,createdAt,id})=>!published?{or:`(created_at.lt.${createdAt},and(created_at.eq.${createdAt},id.lt.${id}))`}
   :pinned?{or:`(pinned.eq.false,and(pinned.eq.true,published_at.lt.${publishedAt}),and(pinned.eq.true,published_at.eq.${publishedAt},id.lt.${id}))`}

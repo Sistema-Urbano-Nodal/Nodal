@@ -219,9 +219,9 @@ const X = {
     ['Aceitaram os termos e não têm insígnia', 'Contas distintas que aceitaram e não têm founder_since, mais as aceitações cuja conta já não existe.', 'Aceitações e perfis', 'Não diz se pagaram: falta conferir o pagamento ou não pagaram.'],
   ],
   'memberships.orgRequests': [
-    ['Solicitudes de organizaciones', 'Filas de node_requests (Nodo y patrocinio) en un solo total. Las nuevas alimentan "Por atender".', 'Solicitudes de organizaciones (node_requests)', 'Sin desglose por tipo ni estado. Las cerradas se borran a los 12 meses.'],
-    ['Organisation requests', 'Rows of node_requests (Node and sponsorship) in one total. New ones feed "Needs attention".', 'Organisation requests (node_requests)', 'No split by kind or status. Closed ones are purged after 12 months.'],
-    ['Solicitações de organizações', 'Linhas de node_requests (Nodo e patrocínio) em um só total. As novas alimentam "Para atender".', 'Solicitações de organizações (node_requests)', 'Sem divisão por tipo nem estado. As fechadas são apagadas após 12 meses.'],
+    ['Solicitudes al equipo', 'Solicitudes de nodos, patrocinios y propuestas de miembros recibidas en la bandeja del equipo. Las nuevas alimentan "Por atender".', 'Solicitudes al equipo (node_requests)', 'Sin desglose por tipo ni estado. Las cerradas se borran a los 12 meses.'],
+    ['Requests to the team', 'Node and sponsorship requests and member proposals received in the organizer inbox. New ones feed "Needs attention".', 'Requests to the team (node_requests)', 'No split by kind or status. Closed ones are purged after 12 months.'],
+    ['Solicitações à equipe', 'Pedidos de nós e patrocínios e propostas de membros recebidos pela equipe. As novas alimentam "Para atender".', 'Solicitações à equipe (node_requests)', 'Sem divisão por tipo nem estado. As fechadas são apagadas após 12 meses.'],
   ],
   'memberships.views': [
     ['Vistas de las páginas de membresía', 'Vistas de /fundadores.html y /payments.html en 30 días, para ver el camino completo junto a las aceptaciones y las insignias.', 'Contador de visitas (visit_counts)', 'No dice personas.'],

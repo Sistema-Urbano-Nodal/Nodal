@@ -96,6 +96,7 @@
       allowance.append(label('h2', 'credits'));
       const balances = el('ul');
       for (const [kind, singular, plural] of [['course', 'oneCourseLeft', 'coursesLeft'], ['masterclass', 'oneMasterLeft', 'mastersLeft']]) {
+        if(kind==='masterclass' && data.term.version==='FUNDADORES-2027-v2') continue;
         const n = Math.max(0, 1 - data.used[kind]);
         const line = el('li');
         line.append(el('strong', '', String(n)), label('span', n === 1 ? singular : plural));

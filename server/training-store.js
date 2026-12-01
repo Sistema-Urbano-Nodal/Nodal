@@ -4,6 +4,10 @@ import { createSupabaseClients } from './supabase.js';
 const YEAR = 2027;
 const START = Date.parse('2027-01-01T05:00:00Z');
 const END = Date.parse('2028-01-01T05:00:00Z');
+const V2_START = Date.parse('2027-03-01T05:00:00Z');
+const V2_END = Date.parse('2028-03-01T05:00:00Z');
+const versions = ['FUNDADORES-2027-v1','FUNDADORES-2027-v2'];
+const slots = ['public_space','mobility','climate'];
 const PILOT = '72e3cc56-a506-4a1b-97b5-9333e8d283ca';
 const kinds = ['course', 'masterclass'];
 const statuses = ['active', 'suspended', 'inactive'];
@@ -18,13 +22,15 @@ function instant(at) {
 function termView(record, at) {
   const status = record?.status ?? 'inactive';
   const ms = Date.parse(at);
-  const phase = ms < START ? 'early' : ms < END ? 'annual' : 'expired';
+  const version = record?.terms_version || versions[0];
+  const v2 = version === versions[1], end = v2 ? V2_END : END;
+  const phase = ms < (v2 ? V2_START : START) ? 'early' : ms < end ? 'annual' : 'expired';
   const activatedAt = record?.activated_at ? new Date(record.activated_at).toISOString() : null;
-  return {status, active: status === 'active' && activatedAt !== null && Date.parse(activatedAt) <= ms && ms < END,
-    phase, activatedAt};
+  return {status, active: status === 'active' && activatedAt !== null && Date.parse(activatedAt) <= ms && ms < end,
+    phase, activatedAt, version};
 }
 function offeringView(row) {
-  return row ? {courseId: row.course_id, kind: row.kind, includedEligible: Boolean(row.included_eligible),
+  return row ? {courseId: row.course_id, kind: row.kind, programSlot: row.program_slot ?? null, includedEligible: Boolean(row.included_eligible),
     regularCents: row.regular_cents, promoCents: row.promo_cents, capacity: row.capacity} : null;
 }
 function reservationView(row) {
@@ -32,9 +38,13 @@ function reservationView(row) {
     status: row.status, priceCents: row.price_cents, createdAt: new Date(row.created_at).toISOString(),
     confirmedAt: row.confirmed_at ? new Date(row.confirmed_at).toISOString() : null} : null;
 }
+export function trainingProgramDate(value) {
+  return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) &&
+    value >= '2027-01-01' && value <= '2028-02-29';
+}
 function datesInProgram(course) {
-  return /^2027-\d\d-\d\d$/.test(course?.starts_on ?? '') &&
-    (!course.ends_on || (/^2027-\d\d-\d\d$/.test(course.ends_on) && course.ends_on >= course.starts_on));
+  return trainingProgramDate(course?.starts_on) &&
+    (!course.ends_on || (trainingProgramDate(course.ends_on) && course.ends_on >= course.starts_on));
 }
 function stateView(raw, at) {
   const term = termView(raw.term, at);
@@ -47,9 +57,11 @@ function stateView(raw, at) {
   if (!raw.offering) return state;
   const day = new Date(Date.parse(at) - 5 * 3600000).toISOString().slice(0,10);
   const c = raw.course;
-  const open = term.phase !== 'expired' && c.status === 'published' && Boolean(c.enrollment_open) &&
+  const open = c.status === 'published' && Boolean(c.enrollment_open) &&
     datesInProgram(c) && day <= (c.ends_on || c.starts_on);
-  const offering = {...offeringView(raw.offering), title: c.title, open, occupied: raw.occupied,
+  const definition=offeringView(raw.offering);
+  if (term.version === versions[1]) definition.includedEligible = definition.kind === 'course' && slots.includes(definition.programSlot);
+  const offering = {...definition, title: c.title, open, occupied: raw.occupied,
     available: Math.max(0, raw.offering.capacity - raw.occupied)};
   const bookable = raw.member_active && open && offering.available > 0 && !enrolled && !reservation;
   // Amounts are integer céntimos. Round the final 80% tariff to the nearest céntimo.
@@ -97,6 +109,11 @@ const occupied = `SELECT count(*) AS n FROM (SELECT user_id FROM course_enrollme
 function sqliteTraining(db) {
   if (!db.prepare('PRAGMA busy_timeout').get().timeout) db.exec('PRAGMA busy_timeout=5000');
   db.exec(sqliteSchema);
+  if (!db.prepare('PRAGMA table_info(training_terms_2027)').all().some(row=>row.name==='terms_version'))
+    db.exec("ALTER TABLE training_terms_2027 ADD COLUMN terms_version TEXT NOT NULL DEFAULT 'FUNDADORES-2027-v1' CHECK(terms_version IN ('FUNDADORES-2027-v1','FUNDADORES-2027-v2'))");
+  if (!db.prepare('PRAGMA table_info(training_offerings_2027)').all().some(row=>row.name==='program_slot'))
+    db.exec("ALTER TABLE training_offerings_2027 ADD COLUMN program_slot TEXT CHECK(program_slot IS NULL OR (kind='course' AND program_slot IN ('public_space','mobility','climate')))");
+  db.exec('CREATE UNIQUE INDEX IF NOT EXISTS training_program_slots_2027 ON training_offerings_2027(program_slot)');
   const one = (sql,...params) => db.prepare(sql).get(...params) ?? null;
   const run = (sql,...params) => db.prepare(sql).run(...params);
   const term = user => one('SELECT * FROM training_terms_2027 WHERE user_id=?',user);
@@ -122,12 +139,13 @@ function sqliteTraining(db) {
     },
     pending: course => db.prepare("SELECT * FROM training_reservations_2027 WHERE course_id=? AND status='pending' ORDER BY created_at,id").all(course),
     reservations: user => db.prepare('SELECT * FROM training_reservations_2027 WHERE user_id=? ORDER BY created_at,id').all(user),
-    setTerm(user,status,at) {
+    setTerm(user,status,at,version) {
       return transaction(()=>{
         if (!one("SELECT id FROM users WHERE id=? AND (?<>'active' OR account_status='active')",user,status)) fail('training_member_missing',404);
-        run(`INSERT INTO training_terms_2027(user_id,status,activated_at,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE
-          SET status=excluded.status,activated_at=coalesce(training_terms_2027.activated_at,excluded.activated_at),updated_at=excluded.updated_at`,
-        user,status,status==='active'?at:null,at);
+        run(`INSERT INTO training_terms_2027(user_id,status,activated_at,updated_at,terms_version) VALUES(?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE
+          SET terms_version=CASE WHEN training_terms_2027.activated_at IS NULL THEN excluded.terms_version ELSE training_terms_2027.terms_version END,
+          status=excluded.status,activated_at=coalesce(training_terms_2027.activated_at,excluded.activated_at),updated_at=excluded.updated_at`,
+        user,status,status==='active'?at:null,at,version);
         return term(user);
       });
     },
@@ -138,9 +156,11 @@ function sqliteTraining(db) {
         if (!datesInProgram(row) || course.toLowerCase()===PILOT) fail('training_invalid',400);
         if (config.capacity < one(occupied,course,course).n ||
           (offering(course)?.kind!==config.kind && one('SELECT id FROM training_reservations_2027 WHERE course_id=? LIMIT 1',course))) fail('training_conflict');
-        run(`INSERT INTO training_offerings_2027 VALUES(?,?,?,?,?,?) ON CONFLICT(course_id) DO UPDATE SET kind=excluded.kind,
-          included_eligible=excluded.included_eligible,regular_cents=excluded.regular_cents,promo_cents=excluded.promo_cents,capacity=excluded.capacity`,
-        course,config.kind,+config.includedEligible,config.regularCents,config.promoCents,config.capacity);
+        const slot='programSlot' in config ? config.programSlot : offering(course)?.program_slot ?? null;
+        if (slot && (config.kind!=='course' || one('SELECT 1 FROM training_offerings_2027 WHERE program_slot=? AND course_id<>?',slot,course))) fail('training_conflict');
+        run(`INSERT INTO training_offerings_2027(course_id,kind,included_eligible,regular_cents,promo_cents,capacity,program_slot) VALUES(?,?,?,?,?,?,?) ON CONFLICT(course_id) DO UPDATE SET kind=excluded.kind,
+          included_eligible=excluded.included_eligible,regular_cents=excluded.regular_cents,promo_cents=excluded.promo_cents,capacity=excluded.capacity,program_slot=excluded.program_slot`,
+        course,config.kind,+config.includedEligible,config.regularCents,config.promoCents,config.capacity,slot);
         return offering(course);
       });
     },
@@ -176,7 +196,7 @@ function hostedTraining(clients,env) {
   return {
     term:user=>rpc('term',{p_user:user}),offering:course=>rpc('offering',{p_course:course}),
     snapshot:(user,course)=>rpc('snapshot',{p_user:user,p_course:course}),listing:user=>rpc('listing',{p_user:user}),
-    pending:course=>rpc('pending',{p_course:course}),setTerm:(user,status,at)=>rpc('set_term',{p_user:user,p_status:status,p_at:at}),
+    pending:course=>rpc('pending',{p_course:course}),setTerm:(user,status,at,version)=>rpc('set_term_version',{p_user:user,p_status:status,p_at:at,p_version:version}),
     reservations:user=>rpc('user_reservations',{p_user:user}),
     configure:(course,config)=>rpc('configure',{p_course:course,p_config:config}),
     apply:(user,course,expected,command)=>rpc('apply',{p_user:user,p_course:course,p_expected:expected,p_command:command}),
@@ -201,14 +221,14 @@ export function createTrainingStore({db,clients,env}={}) {
   }
   return {
     getTerm:async(user,at)=>termView(await store.term(user),instant(at)),
-    async setMemberTerm(user,status,at) {
-      if (!statuses.includes(status)) fail('training_invalid',400);
+    async setMemberTerm(user,status,at,version=versions[0]) {
+      if (!statuses.includes(status) || !versions.includes(version)) fail('training_invalid',400);
       const time=instant(at);
-      return termView(await store.setTerm(user,status,time),time);
+      return termView(await store.setTerm(user,status,time,version),time);
     },
     getOffering:async course=>offeringView(await store.offering(course)),
     async upsertOffering(course,config={}) {
-      if (!kinds.includes(config.kind) || typeof config.includedEligible!=='boolean' ||
+      if ((config.programSlot != null && (config.kind !== 'course' || !slots.includes(config.programSlot))) || !kinds.includes(config.kind) || typeof config.includedEligible!=='boolean' ||
           !integer(config.regularCents,0,limits.money) || !(config.promoCents===null || integer(config.promoCents,0,limits.money)) ||
           !integer(config.capacity,1,limits.capacity)) fail('training_invalid',400);
       return offeringView(await store.configure(course,config));

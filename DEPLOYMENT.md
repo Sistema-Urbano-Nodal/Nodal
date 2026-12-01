@@ -2,6 +2,19 @@
 
 For the September course pilot, follow [course pilot operations](docs/course-pilot-operations.md) and apply all pending migrations before deploying the server. The guide covers internal-team forms/feedback exports, course setup, upload reconciliation, and capacity acceptance.
 
+## December 1 Founder and programme release
+
+Apply these files in order using the single-file migration procedure.
+
+1. `supabase/migrations/20261201020000_community_proposals.sql` extends the existing organiser inbox to accept community contributions and mentoring requests.
+2. `supabase/migrations/20261201021000_community_news_category.sql` adds story categories to the publishing desk. Previously published news remains readable.
+3. `supabase/migrations/20261201205650_founder_admissions.sql` stores private Founder applications and invitations.
+4. `supabase/migrations/20261201210140_founder_training_v2.sql` preserves existing training terms and lets organisers associate the three v2 course choices with published courses.
+
+After the release serves locked opportunity previews, publish the reviewed launch catalogue using `docs/ops/2026-12-01-launch-catalog.sql`. This imports seven opportunities and a case study, and publishes the three opportunities and three guides that were reviewed in the desk. It preserves subsequent editorial edits and does not feature any item for email distribution. Verify the public previews, an active member's detail, and the free resources.
+
+The Founder desk reviews applications and issues invitations. Once the seller confirms the first payment, activate the training term for the accepted offer version. The three 2027 course slots are public space in March, mobility in July and climate in September. The permanent profile badge is managed separately. Set the official complaints-book address in `MEMBERSHIP_COMPLAINTS_URL` when the seller supplies it.
+
 ## October 1 release: three migrations before `main`
 
 Merging to `main` deploys Production. Apply these three migrations to the
@@ -566,23 +579,23 @@ Pago account (a payment link for S/ 499, and a two-charge plan for
 the team adds each payer by hand. The full routine is in
 [docs/supporter-payments.md](docs/supporter-payments.md). Prices, dates and the
 seller come from the terms version in `server/membership-offer.js`
-(`FUNDADORES-2027-v1`), never from settings: a price change is a new terms
+(`FUNDADORES-2027-v2`), never from settings: a price change is a new terms
 version.
 
 Set `MERCADOPAGO_CHECKOUT_ENABLED=true` in Vercel Production and redeploy to open sales. Set it to `false` and redeploy to pause sales. The offer dates, contact address and merchant links determine which options members can buy. [Payment operations](docs/supporter-payments.md)
 
 `GET /api/billing/config` answers `state`:
 
-- `open` (`checkout: true`): with the launch flag enabled, from 21 Oct 2026 00:00 Lima, when the terms take
-  effect (`effectiveFromAt`), until 1 Jan 2027 00:00 Lima, with at least one
+- `open` (`checkout: true`): with the launch flag enabled, from 1 Dec 2026 00:00 Lima, when the terms take
+  effect (`effectiveFromAt`), until 12 Jan 2027 00:00 Lima, with at least one
   option whose link is an `https` Mercado Pago Peru address (`mercadopago.com.pe`
   or a subdomain, `mpago.la`, `mpago.li`) **and** a valid `MEMBERSHIP_CONTACT_EMAIL`.
-  Only the options with a link are listed, and never the links themselves: a
-  member gets a link only from `POST /api/membership/acceptances`, after their
+  Only the options with a link are listed, and never the links themselves: an
+  invited member gets a link only from `POST /api/membership/acceptances`, after their
   acceptances are recorded.
 - `soon` (`checkout: false`, no options): checkout is paused for launch, the
   configured links or contact are unavailable, or the terms have not taken effect yet.
-- `ended` (`checkout: false`): from 1 Jan 2027 00:00 Lima, whatever is set. The
+- `ended` (`checkout: false`): from 12 Jan 2027 00:00 Lima, whatever is set. The
   payments page opens and says the offer has closed.
 
 Each bad value is logged once per instance and ignored:
@@ -758,8 +771,8 @@ npm start
 
 1. Confirm `.env`, `.env.local`, `.env.production`, `.vercel/`, and `data/` are not committed.
 2. Apply every pending Supabase migration (every file in the release sections
-   above, most recently `20261128214500_atomic_profile_edits.sql` under
-   "Directory consent and leaving a group", before pushing `main`) one file
+   above, most recently `20261201210140_founder_training_v2.sql` under
+   "December 1 Founder and programme release", before pushing `main`) one file
    at a time as described in "SQL Migration Steps" (never `supabase db push`
    against production) and confirm them.
 3. Configure Vercel environment variables.

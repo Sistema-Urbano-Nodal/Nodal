@@ -12,17 +12,18 @@
   <script src="locale.js?v=20261009a"></script>
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=20260911b" />
-  <link rel="stylesheet" href="styles.css?v=20261130b" />
+  <link rel="stylesheet" href="styles.css?v=20261201a" />
   <link rel="stylesheet" href="courses.css?v=20261130a" />
 
   <link rel="stylesheet" href="workspace-notifications.css?v=20261119d">
-  <link rel="stylesheet" href="public-pages.css?v=20261128public">
-  <script defer src="i18n-dashboard.js?v=20261130b"></script>
-  <script defer src="i18n.js?v=20261130b"></script>
+  <link rel="stylesheet" href="public-pages.css?v=20261201a">
+  <script defer src="i18n-dashboard.js?v=20261201a"></script>
+  <script defer src="i18n.js?v=20261201a"></script>
   <script defer src="pilot-i18n.js?v=20261130b"></script>
   <script defer src="pilot.js?v=20261130a"></script>
   <script defer src="nav.js?v=20261116a"></script>
-  <script defer src="payments.js?v=20261130b"></script>
+  <script defer src="founder-admission.js?v=20261201a"></script>
+  <script defer src="payments.js?v=20261201a"></script>
   <script defer src="workspace-notifications.js?v=20261124a"></script>
   <script defer src="overview-return.js?v=20261123h"></script>
   <script defer src="visit.js?v=20261114b"></script>
@@ -50,11 +51,28 @@
       <div class="wrap">
         <p class="eyebrow" data-i18n="y.fund.eyebrow">Annual membership 2027</p>
         <h1 class="pay-title"><span data-i18n="y.fund.titleA">Founder</span> <em data-i18n="y.fund.titleB">Membership</em></h1>
-        <p class="pay-sub" data-i18n="y.fund.intro">Be part of the community building a new way to connect, collaborate and transform our cities through Collaborative Urbanism.</p>
+        <p class="pay-sub" data-i18n="y.fund.intro">By invitation · first payment by 11 January 2027.</p>
+        <a href="#apply" id="founderApplyLink" data-i18n="y.fund.applyLink">No invitation? Apply to join</a>
         <p class="pay-return" id="payReturned" tabindex="-1" hidden></p>
       </div>
     </section>
 
+    <section class="pay-body" id="founderAdmission"><div class="wrap">
+      <form id="verifyInvitation" class="pay-block" hidden>
+        <h2 class="pay-block-title" data-admission-label="invitation">Your invitation</h2>
+        <label for="invitationCode" data-admission-label="code">Invitation code (leave blank to check your account email)</label>
+        <input id="invitationCode" type="text" maxlength="32" autocomplete="off" spellcheck="false">
+        <button class="btn btn-primary" type="submit" data-admission-label="verify">Verify my invitation</button>
+      </form>
+      <form id="apply" class="pay-block" hidden>
+        <h2 class="pay-block-title" data-admission-label="apply">Apply to the founding group</h2>
+        <label for="applicationReason" data-admission-label="reason">Why would you like to take part?</label>
+        <textarea id="applicationReason" maxlength="1000" required></textarea>
+        <button class="btn btn-ghost" type="submit" data-admission-label="send">Send application</button>
+      </form>
+      <p role="status" aria-live="polite"></p>
+      <button id="retryAdmission" class="btn btn-ghost" type="button" data-admission-label="retry" hidden>Try again</button>
+    </div></section>
     <section class="pay-body">
       <form class="wrap pay-grid" id="fundForm" novalidate autocomplete="off">
         <section class="pay-block" id="modalidad" hidden>
@@ -80,26 +98,26 @@
         <section class="pay-block" id="beneficios">
           <h2 class="pay-block-title" data-i18n="y.fund.includesTitle">Your membership includes</h2>
           <ul class="pay-benefits">
-            <li><strong data-i18n="y.fund.b1t">Early access:</strong> <span data-i18n="y.fund.b1">from the approval of your first payment until 31 December 2026, in the Early Access format.</span></li>
-            <li><strong data-i18n="y.fund.b2t">Annual membership:</strong> <span data-i18n="y.fund.b2">from 1 January to 31 December 2027.</span></li>
-            <li><strong data-i18n="y.fund.b3t">Connect:</strong> <span data-i18n="y.fund.b3">access to the community, curated connections and introductions, and networking spaces.</span></li>
-            <li><strong data-i18n="y.fund.b4t">Find opportunities:</strong> <span data-i18n="y.fund.b4">access to selected opportunities, with search and curation tools.</span></li>
-            <li><strong data-i18n="y.fund.b5t">Learn:</strong> <span data-i18n="y.fund.b5">one course and one masterclass included during 2027, and access to the Nodal library and resources.</span></li>
+            <li><strong data-i18n="y.fund.b1t">Early access:</strong> <span data-i18n="y.fund.b1">co-design NODAL 2027 and take part in the January and February pilot. Both months are included at no extra cost.</span></li>
+            <li><strong data-i18n="y.fund.b2t">Annual membership:</strong> <span data-i18n="y.fund.b2">from 1 March 2027 to 29 February 2028.</span></li>
+            <li><strong data-i18n="y.fund.b3t">Connect:</strong> <span data-i18n="y.fund.b3">the 2027 mentoring programme and unlimited priority access to Chelas Urbanas.</span></li>
+            <li><strong data-i18n="y.fund.b4t">Find opportunities:</strong> <span data-i18n="y.fund.b4">curated news and opportunities.</span></li>
+            <li><strong data-i18n="y.fund.b5t">Learn:</strong> <span data-i18n="y.fund.b5">choose one of the three courses offered to the founding group.</span></li>
             <li><strong data-i18n="y.fund.b6t">Make your work visible:</strong> <span data-i18n="y.fund.b6">an expanded profile and opportunities to share your work, linked to your participation and contributions.</span></li>
-            <li><strong data-i18n="y.fund.b7t">Further training:</strong> <span data-i18n="y.fund.b7">20% off additional courses and masterclasses during 2027, not combinable with other promotions or special rates. The most favourable rate applies.</span></li>
+            <li><strong data-i18n="y.fund.b7t">Further training:</strong> <span data-i18n="y.fund.b7">20% off additional training activities.</span></li>
           </ul>
-          <p class="pay-note" data-i18n="y.fund.courseNote">With either payment option, you qualify for the included course and masterclass once your first payment is approved. Both run in 2027, subject to the programme and available places. Keep your membership current to participate.</p>
+          <p class="pay-note" data-i18n="y.fund.courseNote">You can choose your course after the first approved payment, subject to availability and an active membership.</p>
         </section>
 
         <div class="pay-terms">
           <section class="pay-block" aria-labelledby="payTermTitle">
             <h2 class="pay-block-title" id="payTermTitle" data-i18n="y.fund.termTitle">Validity and payments</h2>
-            <p data-i18n="y.fund.term1">The Founder Membership 2027 offer is open to people who sign up and have their first payment approved by 31 December 2026.</p>
-            <p data-i18n="y.fund.term2">Once the single payment, or both payments of the option you chose, are complete, there are no further charges for that membership cycle. Your access continues until 31 December 2027.</p>
+            <p data-i18n="y.fund.term1">The 2027 Founder offer is open to invited members whose first payment is approved by 11 January 2027 (Lima time).</p>
+            <p data-i18n="y.fund.term2">Once the single payment, or both payments of the option you chose, are complete, there are no further charges for that membership cycle. Your access continues until 29 February 2028.</p>
           </section>
           <section class="pay-block" aria-labelledby="payRenewTitle">
             <h2 class="pay-block-title" id="payRenewTitle" data-i18n="y.fund.renewTitle">Automatic renewal</h2>
-            <p data-i18n="y.fund.renew1">Your membership renews on 1 January 2028, unless you ask for it not to renew before that date.</p>
+            <p data-i18n="y.fund.renew1">Your membership renews on 1 March 2028, unless you ask for it not to renew before that date.</p>
             <p data-i18n="y.fund.renew2">The renewal price will be the regular rate in force for your payment option, with a 5% discount while you keep your Founder status active. The renewal price may differ from the 2027 promotional price.</p>
             <p data-i18n="y.fund.renew3">Before renewing, we will tell you the price that applies, the charge dates and how to ask for it not to renew. Charges are subject to your valid authorization and to the features the payment provider enables.</p>
 
@@ -111,10 +129,10 @@
           <h2 class="pay-block-title"><span data-i18n="y.freeName">Community access</span> · <span data-i18n="y.free">Free</span></h2>
           <p data-i18n="y.fund.freeNote">Community access comes with every free NODAL account. Founder Membership is optional.</p>
           <ul class="pay-benefits">
-            <li data-i18n="y.f1">Community sessions and open resources</li>
-            <li data-i18n="y.f2">Library resources and shared reading circles</li>
-            <li data-i18n="y.f3">Learning and opportunity updates</li>
-            <li data-i18n="y.f4">Calls and opportunities in your region</li>
+            <li data-i18n="y.f1">Your community profile and curated news</li>
+            <li data-i18n="y.f2">The 2027 co-design session</li>
+            <li data-i18n="y.f3">Two Chelas Urbanas gatherings</li>
+            <li data-i18n="y.f4">Courses and masterclasses at the regular price</li>
           </ul>
         </section>
 
@@ -155,7 +173,7 @@
               <p class="pay-check-head" data-i18n="y.fund.renewTitle">Automatic renewal</p>
               <label class="pay-check">
                 <input type="checkbox" id="payAcceptRenewal" name="renewal" />
-                <span data-i18n="y.fund.authRenew">I authorize the automatic renewal of my membership from 1 January 2028, and every 1 January after that, unless I ask for it not to renew before the next period starts. I understand that the regular rate in force for my payment option will apply, with a 5% discount while I keep my Founder status active, and that the price and the charge dates will be sent to me before the renewal.</span>
+                <span data-i18n="y.fund.authRenew">I authorize the automatic renewal of my membership from 1 March 2028, and every 1 March after that, unless I ask for it not to renew before the next period starts. I understand that the regular rate in force for my payment option will apply, with a 5% discount while I keep my Founder status active, and that the price and the charge dates will be sent to me before the renewal.</span>
               </label>
             </div>
             <p class="pay-email-line" id="payEmailStep" hidden><span data-i18n="y.fund.payWithEmail">Pay on Mercado Pago with the email of your NODAL account:</span> <strong id="payEmail"></strong></p>
@@ -173,6 +191,7 @@
       <div class="wrap">
         <p class="eyebrow" data-i18n="y.faq">FAQ</p>
         <h2 class="section-title" data-i18n="y.fund.faqTitle">Questions about the Founder Membership</h2>
+        <details><summary data-i18n="y.fund.faqDiscount">Can I combine the training discount with other offers?</summary><p data-i18n="y.fund.faqDiscountAnswer">The 20% discount applies to other training activities. If a promotion or special rate also applies, you receive the most favourable rate.</p></details>
         <details>
           <summary data-i18n="y.fund.q1">How do the two payments work?</summary>
           <p data-i18n="y.fund.a1">You pay the first of two equal payments when you sign up. The second is charged automatically two calendar months after the date your first payment is approved, or on the last day of that month if it has no such day. Once your first payment is approved, NODAL confirms the exact date of the second.</p>
@@ -195,7 +214,7 @@
         </details>
         <details>
           <summary data-i18n="y.fund.q6">Does the membership renew?</summary>
-          <p data-i18n="y.fund.a6">Yes. It renews automatically on 1 January 2028, and every 1 January after that, at the regular rate for your payment option with a 5% discount while you keep your Founder status. Before renewing, NODAL tells you the price and the charge dates. If you do not want it to renew, write to the contact email before 1 January 2028.</p>
+          <p data-i18n="y.fund.a6">Yes. It renews automatically on 1 March 2028, and every 1 March after that, at the regular rate for your payment option with a 5% discount while you keep your Founder status. Before renewing, NODAL tells you the price and the charge dates. If you do not want it to renew, write to the contact email before 1 March 2028.</p>
         </details>
         <details>
           <summary data-i18n="y.fund.q7">Can I get a refund?</summary>

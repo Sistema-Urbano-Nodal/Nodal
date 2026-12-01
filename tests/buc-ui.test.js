@@ -226,26 +226,26 @@ test('dashboard.html carries the readings block in the Learning band, hidden unt
 
 /* ================= B1: the knowledge hub ================= */
 
-// knowledge.html: fiiu-ui.js, buc.js and fiiu-hubs.js drawing into #fiiuHub.
-async function knowledgeHub(respond=()=>ALL,{lang='en'}={}){
- const body=new Node('body'),hub=new Node('div'),status=new Node('p'),requests=[],listeners=[];hub.dataset.hub='knowledge';body.append(status,hub);
+// resources.html: fiiu-ui.js, buc.js and fiiu-hubs.js drawing into #fiiuHub.
+async function resourcesHub(respond=()=>ALL,{lang='en'}={}){
+ const body=new Node('body'),hub=new Node('div'),status=new Node('p'),requests=[],listeners=[];hub.dataset.hub='resources';body.append(status,hub);
  const document={body,documentElement:{lang},getElementById:id=>({fiiuHub:hub,fiiuStatus:status})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
  const ctx=vm.createContext({document,window:{nodalI18n:{lang,onChange:fn=>listeners.push(fn)}},Intl,Date,Error,URL,URLSearchParams,AbortSignal,
   fetch:async path=>{requests.push(path);const r=await respond(path);return{ok:!r.status||r.status<400,status:r.status||200,json:async()=>r.data??r};}});
- for(const name of ['fiiu-ui','buc','fiiu-hubs'])vm.runInContext(script(name),ctx);await flush();
+ for(const name of ['fiiu-ui','buc','programme-hubs','fiiu-hubs'])vm.runInContext(script(name),ctx);await flush();
  return{hub,requests,lang:l=>{ctx.window.nodalI18n.lang=l;listeners.forEach(fn=>fn(l));}};
 }
 
-test('the knowledge hub has a Biblioteca Urbana Colaborativa block with BUC’s eight categories as links',async()=>{
- const h=await knowledgeHub(path=>path.startsWith('/api/readings?')?ALL:{status:404,data:{}});
- const [request]=readingsOf(h.requests);assert.deepEqual(params(request),{context:'knowledge',limit:'6'},'no filters: every category');
+test('the resources hub has a Biblioteca Urbana Colaborativa block with BUC’s eight categories as links',async()=>{
+ const h=await resourcesHub(path=>path.startsWith('/api/readings?')?ALL:{status:404,data:{}});
+ const [request]=readingsOf(h.requests);assert.deepEqual(params(request),{context:'resources',limit:'6'},'no filters: every category');
  const block=h.hub.querySelector('.f-buc');assert.ok(block,'the library block');assert.equal(block.hidden,false);
- assert.deepEqual(h.hub.querySelector('.hub-layout').children,[h.hub.querySelector('.hub-destinations'),block],'the open library follows the catalog and archive links');
- assert.equal(block.children[0].tagName,'h2');assert.equal(block.children[0].dataset.fiiuText,'bucLibrary');assert.ok(key(block,'bucLibraryHint'));
+ assert.ok(key(h.hub,'resLibrary'));
+ assert.equal(key(h.hub,'bucLibrary').href,'https://buc.sistemaurbano.org/');
  assert.deepEqual(anchors(block).map(text),NAMES.en);assert.ok(anchors(block).every(a=>a.href.startsWith('https://buc.sistemaurbano.org/busqueda?')));
  h.lang('es');assert.deepEqual(anchors(block).map(text),NAMES.es);
- const down=await knowledgeHub(()=>({status:503,data:{}}));const none=down.hub.querySelector('.f-buc');
- assert.ok(!none||none.hidden,'no answer, no block');assert.equal(down.hub.querySelector('.hub-destinations').querySelectorAll('a').length,3,'the three destinations still work without the library');
+ const down=await resourcesHub(()=>({status:503,data:{}}));const none=down.hub.querySelector('.f-buc');
+ assert.ok(!none||none.hidden,'no answer, no block');assert.equal(key(down.hub,'bucLibrary').href,'https://buc.sistemaurbano.org/','library remains accessible when the feed fails');
 });
 
 /* ================= B1: strings and script tags ================= */
@@ -258,7 +258,7 @@ test('the festival and course pages carry their BUC headings in three languages'
 });
 
 test('every page with readings loads buc.js with its own cache key, after i18n.js and before the script that uses it',()=>{
- const consumers={'dashboard.html':'dashboard.js','knowledge.html':'fiiu-hubs.js','fiiu-session.html':'fiiu-talk.js','fiiu-talk.html':'fiiu-talk.js','course.html':'courses.js','courses.html':'courses.js'};
+ const consumers={'dashboard.html':'dashboard.js','resources.html':'programme-hubs.js','fiiu-session.html':'fiiu-talk.js','fiiu-talk.html':'fiiu-talk.js','course.html':'courses.js','courses.html':'courses.js'};
  for(const [page,consumer] of Object.entries(consumers)){
   const html=read('web','pages',page),files=[...html.matchAll(/<script\b[^>]*\bsrc="([^"]+)"/g)].map(m=>m[1]);
   const buc=files.findIndex(f=>/^buc\.js\?v=\d{8}[a-z]$/.test(f));
