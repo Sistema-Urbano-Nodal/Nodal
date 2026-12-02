@@ -38,7 +38,7 @@
 .community-subscribe [role="status"] { font-size:.84rem; color:#415c49; }
 .community-manage { border:0; border-radius:0; padding:5px 0; background:transparent; text-decoration:underline; text-underline-offset:.2em; color:#264d40; font:inherit; font-size:.92rem; cursor:pointer; }
 .community-activity { margin-block:clamp(20px,3.4vw,42px); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-.community-activity article { display:flex; flex-direction:column; align-items:flex-start; min-width:0; padding:clamp(16px,2.3vw,26px); border:1px solid #cad8cb; border-top:3px solid #719c6b; }
+.community-activity article { display:flex; flex-direction:column; align-items:flex-start; min-width:0; padding:clamp(16px,2.3vw,26px); border:1px solid #cad8cb; }
 .community-icon { color:#427940; font:1.8rem/1.1 Georgia,serif; margin-bottom:14px; }
 .community-activity h3 { margin:0 0 .6rem; font-size:1.3rem; }
 .community-activity p { margin:0; }
@@ -83,7 +83,6 @@
 }
 [data-page="fiiu"] .f-date-panel {
   border-radius: 0;
-  border-top: 4px solid #86b785;
   padding: clamp(20px, 3.5vw, 46px);
   background: #e2eee2;
 }
@@ -102,7 +101,6 @@
 .f-page:is([data-page="fiiu-session"], [data-page="fiiu-talk"]) #fiiuTalkRoot > .f-locked {
   margin-top: clamp(18px, 3vw, 38px);
   padding: clamp(20px, 3.8vw, 40px);
-  border-top: 3px solid #82a981;
   background: #edf3e9;
 }
 .f-talk-session .f-talk-when {
@@ -183,7 +181,6 @@
   :is(.policy-contents, .terms-contents) {
     padding: clamp(16px, 2.8vw, 26px);
     border: 0;
-    border-top: 3px solid #94b495;
     background: #eef3eb;
   }
   :is(.policy-contents, .terms-contents) h2 {

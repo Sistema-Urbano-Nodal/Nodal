@@ -479,7 +479,6 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .programme-type, .programme-close { display:flex; gap:.45em; flex-wrap:wrap; }
 .programme-type, .programme-date { font-size:.88rem; font-weight:650; color:#33573b; }
 .programme-type strong { color:#284d22; }
-.programme-featured { border-top:3px solid #487a41; }
 .programme-card .f-text-link { margin-top:auto; padding-top:.25rem; }
 .programme-access, .programme-close, .programme-org { font-size:.9rem; }
 .resource-library .buc-links { display:flex; flex-wrap:wrap; gap:.5rem 1rem; }

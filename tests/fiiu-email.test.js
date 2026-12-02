@@ -138,7 +138,7 @@ test('the inbox preview line mentions Google Forms only when the email lists one
  }
 });
 
-test('the HTML is the NODAL letter: the lockup, the FIIU date plate and the press plate, with no web font, rules, boxes or bars',()=>{
+test('the HTML is the NODAL letter: the lockup, the FIIU date plate and the flat button, with no web font, rules, boxes or bars',()=>{
  const months={en:'October 2026',es:'octubre de 2026',pt:'outubro de 2026'};
  for(const language of ['en','es','pt'])for(const [sample,html] of [['forms',render({labStatus:'pending',answers:{applyLab:true}},language).html],['no forms',render({answers:{externalActivities:[]}},language).html]]){
   const at=`${language}, ${sample}`;
@@ -150,9 +150,19 @@ test('the HTML is the NODAL letter: the lockup, the FIIU date plate and the pres
   // The FIIU page's date plate: 20–25 with a leaf dash, the month from the festival dates, Lima, Perú.
   assert.match(html,/>20<span style="color:#59BC53;font-weight:400;">&ndash;<\/span>25</,at);
   assert.ok(html.includes(`>${months[language]}<`)&&html.includes('>Lima, Perú<'),at);
-  // The landing page's press plate, drawn with table cells: no box-shadow and no rowspan.
-  assert.match(html,/<td class="btn-face" bgcolor="#59BC53" style="[^"]*border:2px solid #1d271b;border-radius:7px;/,at);
+  // The website's flat button: one table, one leaf cell with a 2px ink edge and a 4px corner. No offset shadow cells
+  // (the old press plate), no box-shadow and no rowspan.
+  const buttons=html.match(/<table role="presentation"[^>]*><tr><td class="btn-face"[\s\S]*?<\/table>/g)||[];
+  assert.ok(buttons.length>=1,at);
+  for(const button of buttons){
+   assert.equal(button.match(/<td\b/g).length,1,`${at}: ${button}`);assert.doesNotMatch(button,/<tr>[\s\S]*<tr>/,at);
+   assert.match(button,/<td class="btn-face" bgcolor="#59BC53" style="background:#59BC53;background-color:#59BC53;border:2px solid #1d271b;border-radius:4px;mso-padding-alt:12px 22px;"><a class="btn-a" href="[^"]+" style="display:inline-block;padding:12px 22px;[^"]*color:#1d271b;/,at);
+  }
+  assert.doesNotMatch(html,/btn-shadow/,at);
+  assert.match(html,/\.btn-face\{border-color:#F2ECEC!important\}\.btn-a\{color:#18211a!important\}/,at);
   assert.doesNotMatch(html,/box-shadow|rowspan/i,at);
+  // The outline second action shares the button's edge and corner.
+  for(const cell of html.match(/<td class="btn2"[^>]*>/g)||[])assert.match(cell,/border:2px solid #3D5C38;border-radius:4px;/,at);
   // No web font call, no dividing rules, boxes, uppercase labels or left bars; nothing a mail client strips or blocks.
   assert.doesNotMatch(html,/fonts\.googleapis|fonts\.gstatic|<link\b/i,at);
   assert.doesNotMatch(html,/border-(?:top|bottom|left|right)|<hr\b|text-transform|display:\s*(?:flex|grid)|background-image|url\(|<script\b|<form\b|<input\b/i,at);
@@ -162,10 +172,11 @@ test('the HTML is the NODAL letter: the lockup, the FIIU date plate and the pres
   for(const tag of html.match(/<(?:p|h1|h2|a|strong)\b[^>]*>/g))assert.match(tag,/style="[^"]*color:#/,`${at}: ${tag}`);
   for(const tag of html.match(/<(?:p|h1|h2)\b[^>]*>/g))assert.match(tag,/font-family:'Montserrat',Arial,Helvetica,sans-serif;font-size:\d+px;mso-line-height-rule:exactly;line-height:\d+px;/,`${at}: ${tag}`);
   // Outlook for Windows applies mso-line-height-rule only when it precedes line-height: every inline line height that
-  // could be under the font's own (anything but 0) comes straight after it, the 4px press-plate cells included.
+  // could be under the font's own (anything but 0) comes straight after it.
   const inline=html.replace(/<style>[^<]*<\/style>/g,'');
   assert.deepEqual([...inline.matchAll(/(.{0,30})line-height:([1-9]\d*)px/g)].filter(m=>!m[1].endsWith('mso-line-height-rule:exactly;')).map(m=>m[0]),[],at);
-  assert.equal((inline.match(/font-size:4px;mso-line-height-rule:exactly;line-height:4px;/g)||[]).length,3,at);
+  // The old press plate's 4px shadow spacer cells are gone.
+  assert.equal((inline.match(/font-size:4px;mso-line-height-rule:exactly;line-height:4px;/g)||[]).length,0,at);
   assert.match(html,/<meta name="color-scheme" content="light dark"><meta name="supported-color-schemes" content="light dark">/,at);
   assert.match(html,/<!--\[if mso\]><style>[^<]*font-family:Arial,Helvetica,sans-serif!important[^<]*<\/style><!\[endif\]-->/,at);
   // On a phone the time rail folds into one line through a separator hidden everywhere else.
