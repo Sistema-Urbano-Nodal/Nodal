@@ -313,11 +313,10 @@ html:not([data-pilot="false"]) a[href*="payments.html"]:not([data-supporter-link
 .pilot-closeout .pilot-closeout-lead{font-size:14px;margin:0 0 18px}
 .pilot-closeout .pilot-survey-note{font-size:12px;line-height:1.7;color:var(--muted);margin:0 0 16px}
 .pilot-closeout .pilot-survey-note a{font-weight:600}
-/* The one primary action of a survey state: the NODAL press plate (fiiu.css .f-button, admin.css .admin-button-accent). */
-.pilot-page .pilot-plate{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 22px;background:#59bc53;color:#20291e!important;border:2px solid #20291e;border-radius:7px;box-shadow:4px 4px 0 #20291e;font:700 13px/1.3 Montserrat,sans-serif;text-align:center;transition:transform .22s cubic-bezier(.34,1.56,.64,1),box-shadow .22s cubic-bezier(.34,1.56,.64,1),background-color .2s ease}
-.pilot-page .pilot-plate:hover{background:#63c95c;transform:translate(-2px,-2px);box-shadow:6px 6px 0 #20291e}
-.pilot-page .pilot-plate:active{transform:translate(1px,1px);box-shadow:1px 1px 0 #20291e;transition-duration:.08s}
-.pilot-page .pilot-plate:disabled{transform:none;box-shadow:none}
+/* The one primary action of a survey state: the flat NODAL button (fiiu.css .f-button, admin.css .admin-button-accent). */
+.pilot-page .pilot-plate{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:11px 22px;background:#59bc53;color:#20291e!important;border:2px solid #20291e;border-radius:4px;font:700 13px/1.3 Montserrat,sans-serif;text-align:center;transition:background-color .15s ease,border-color .15s ease,color .15s ease}
+.pilot-page .pilot-plate:not(:disabled):hover{background:#3d5c38;border-color:#3d5c38;color:#fff!important}
+.pilot-page .pilot-plate:not(:disabled):active{background:#20291e;border-color:#20291e;color:#fff!important}
 .pilot-survey-screens{margin-top:30px}
 .pilot-survey{display:grid;gap:40px;justify-items:stretch}
 .pilot-survey>.pilot-button,.pilot-survey-submit>.pilot-button{justify-self:start}

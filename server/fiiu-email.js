@@ -107,8 +107,8 @@ function itemView(activity,registration,row){
 
 /* The email is a letter from the NODAL team on the festival's beige paper, in the site's own voice: the NODAL lockup and
    the FIIU date plate (20–25, month, Lima, Perú) as a letterhead, plain prose with the Google Form step marked by the
-   landing page's mint highlighter, the itinerary as a plan sheet with a time rail and no rules, the landing's
-   press-plate button and a sign-off. No boxes, bands, chips or dividing lines. Montserrat where the reader has it,
+   landing page's mint highlighter, the itinerary as a plan sheet with a time rail and no rules, the site's
+   flat leaf button and a sign-off. No boxes, bands, chips or dividing lines. Montserrat where the reader has it,
    tuned for Arial (no web font is loaded: the site self-hosts Montserrat and never calls Google). */
 const festivalDate=(value,lang,options)=>new Intl.DateTimeFormat(LOCALES[lang],{...options,timeZone:FIIU_EVENT.timeZone}).format(new Date(`${value}T12:00:00-05:00`));
 
@@ -117,7 +117,7 @@ const festivalDate=(value,lang,options)=>new Intl.DateTimeFormat(LOCALES[lang],{
    the same letter; the two <style> blocks only add the phone layout and an Apple Mail dark palette (c-* classes).
    Titles and venues from the programme carry lang="es" when the email is in another language. Outlook for Windows
    reads mso-line-height-rule only when it comes before line-height; after it, a line height under the font's own
-   (the date plate, the 4px press-plate cells) falls back to "at least" and grows. */
+   (the date plate) falls back to "at least" and grows. */
 function letterKit(lang,origin,event){
  const i=EMAIL_LANGUAGES.indexOf(lang),row=key=>EMAIL_ROWS[key][i];
  const kit=emailLetter(lang,origin);

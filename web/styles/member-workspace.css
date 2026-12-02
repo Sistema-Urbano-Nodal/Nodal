@@ -70,7 +70,7 @@
 .profile-page .pf-panel :is(h2,dt) { color: inherit; }
 .profile-page .pf-panel dl > div { border-bottom-color: #c8d5c5; }
 .profile-page .pf-panel dd { color: #204732; font-variant-numeric: tabular-nums; }
-.profile-page .pf-panel .pf-links span { color: #243d30; background: #fff; border-color: #c8d5c5; }
+.profile-page .pf-panel .pf-links span { color: #243d30; }
 @media (min-width: 1050px) {
   .profile-page .pf-hero-card { grid-template-columns: auto minmax(0, 1.5fr) minmax(12rem, .8fr); }
   .profile-page .pf-actions { grid-column: auto; }

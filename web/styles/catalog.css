@@ -21,9 +21,9 @@
 
 .dispatch-row:focus-within { outline: 3px solid rgba(89, 188, 83, 0.42); outline-offset: 3px; }
 .dispatch-row.is-closed { background: #f3f4ef; }
+.dispatch-row.is-closed .dispatch-state { color: var(--catalog-muted); }
 .dispatch-rail, .dispatch-main, .dispatch-source { padding: 1.35rem 1.5rem; }
-.dispatch-rail { display: flex; flex-direction: column; justify-content: space-between; border-left: 0.35rem solid var(--catalog-green); border-right: 1px solid var(--catalog-rule); }
-.dispatch-row.is-closed .dispatch-rail { border-left-color: var(--catalog-muted); }
+.dispatch-rail { display: flex; flex-direction: column; justify-content: space-between; border-right: 1px solid var(--catalog-rule); }
 .dispatch-state, .dispatch-kind, .source-stamp { font-size: 0.68rem; line-height: 1.35; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .dispatch-state, .dispatch-kind { color: var(--catalog-map); }
 .dispatch-deadline, .source-date { color: var(--catalog-muted); font-size: 0.78rem; }
@@ -48,7 +48,7 @@
 .catalog-intro h1 { max-width: 26ch; margin: 0; font-size: clamp(2.1rem, 4vw, 3.8rem); line-height: 1.04; letter-spacing: -.05em; color: var(--catalog-ink); }
 .catalog-intro > p:last-child { max-width: 62ch; color: var(--catalog-muted); line-height: 1.65; }
 
-.catalog-filters { display: grid; gap: 1.1rem; padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--catalog-rule); border-top: 3px solid var(--catalog-map); border-radius: 5px; background: #fff; }
+.catalog-filters { display: grid; gap: 1.1rem; padding: clamp(1rem, 2vw, 1.5rem); border: 1px solid var(--catalog-rule); border-radius: 5px; background: #fff; }
 .catalog-filters fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
 .catalog-filters legend, .catalog-filters label > span { margin-bottom: 0.55rem; color: var(--catalog-muted); font-size: .82rem; font-weight: 650; letter-spacing: normal; }
 .kind-fieldset { display: flex; flex-wrap: wrap; gap: 0.65rem; }
@@ -65,7 +65,7 @@
 .catalog-workspace { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(21rem, 0.75fr); gap: 2rem; margin-top: 1.75rem; align-items: start; }
 .catalog-results-head h2 { margin: 0.2rem 0 0; color: var(--catalog-ink); }
 /* A detail taller than the screen scrolls inside the pane, which otherwise stays stuck until the results end. */
-.catalog-detail-pane { position: sticky; top: 7rem; max-height: calc(100vh - 8rem); overflow-y: auto; min-height: 18rem; padding: 1.5rem; border-top: 0.4rem solid var(--catalog-green); background: #fff; box-shadow: 0 1.5rem 4rem rgba(37, 52, 31, 0.08); }
+.catalog-detail-pane { position: sticky; top: 7rem; max-height: calc(100vh - 8rem); overflow-y: auto; min-height: 18rem; padding: 1.5rem; border: 1px solid var(--catalog-rule); background: #fff; box-shadow: 0 1.5rem 4rem rgba(37, 52, 31, 0.08); }
 .catalog-detail-close { float: right; padding: 0; border: 0; background: transparent; color: var(--catalog-muted); font: inherit; font-size: 0.75rem; cursor: pointer; }
 .catalog-detail-kind { color: var(--catalog-green); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
 .catalog-detail-pane h2 { clear: both; margin: 0.5rem 0; font-size: 2rem; line-height: 1.08; color: var(--catalog-ink); }
@@ -76,7 +76,7 @@
 .catalog-detail-meta .dispatch-meta-value { overflow-wrap: anywhere; }
 .catalog-detail-body { margin: 1.5rem 0; white-space: pre-wrap; line-height: 1.75; }
 .catalog-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem; padding: 1rem 0; border-block: 1px solid var(--catalog-rule); }
-.interest-disclosure { margin-top: 1.5rem; padding: 1rem; border-left: 0.25rem solid var(--catalog-green); background: var(--catalog-paper); color: var(--catalog-muted); font-size: 0.8rem; line-height: 1.55; }
+.interest-disclosure { margin-top: 1.5rem; padding: 1rem; background: var(--catalog-paper); color: var(--catalog-muted); font-size: 0.8rem; line-height: 1.55; }
 .catalog-interest-sign-in { margin-top: 1rem; }
 #catalogInterestForm label { display: block; margin: 1rem 0 0.5rem; font-size: 0.76rem; font-weight: 700; }
 #catalogInterestMessage { width: 100%; resize: vertical; }

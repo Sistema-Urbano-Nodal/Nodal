@@ -12,8 +12,8 @@ const HTML=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8
 const HOME_KEYS=[...new Set([...HTML.matchAll(/data-i18n(?:-content|-aria-label)?="((?:home|homeAbout|graph|platform|profile|uc|mem)\.[^"]+)"/g)].map(([,key])=>key))].sort();
 const SNAPSHOTS={
   "home": {
-    "es": "612860247e6bb46d4353b68ea17a6be30cc0962139eb8533259efefe42986998",
-    "pt": "1e180642e4b591a2186002520548cb6fce6e5359479f3d43c199c1c84ed2ef76"
+    "es": "521a63c9890ad563f434badde967f7cc200be39047ebf0ab2bde7ec826875d02",
+    "pt": "02163470ea4fcc1c62b74d3354b8e0d56ec3564069c359c2427242bb774ae846"
   },
   "nonhome": {
     "es": "3b244ad00449ce049e20c6afe7206bac37073649e7167473714e8ebbeb539ed4",

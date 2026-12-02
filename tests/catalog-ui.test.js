@@ -1777,12 +1777,13 @@ test('publishing desk links every editor, keeps the review queue and loads the t
   }
 });
 
-test('publishing desk uses the NODAL ruled sheet: press-plate buttons, no cards, no thick left bars', () => {
+test('publishing desk uses the NODAL ruled sheet: flat buttons, no cards, no thick left bars', () => {
   const css = adminStyles();
   for (const colour of ['#59bc53', '#addea8', '#3d5c38', '#f2ecec']) assert.match(css, new RegExp(colour, 'i'), `official colour ${colour}`);
   assert.match(css, /font-family:\s*Montserrat/);
-  assert.match(css, /\.admin-button\s*\{[^}]*border-radius:\s*7px/);
-  assert.match(css, /\.admin-button-accent\s*\{[^}]*box-shadow:\s*4px 4px 0 var\(--ink\)/);
+  assert.match(css, /\.admin-button\s*\{[^}]*border-radius:\s*4px/);
+  assert.match(css, /\.admin-button-accent\s*\{[^}]*border-color:\s*var\(--ink\)/);
+  assert.doesNotMatch(css, /\.admin-button[^{]*\{[^}]*(?:box-shadow:\s*\dpx \dpx 0|translate\()/, 'buttons are flat: no offset shadow, no movement');
   assert.doesNotMatch(css, /border-left:\s*(?:[3-9]|\d{2,})px/, 'no thick left accent bars');
   assert.doesNotMatch(css, /#cbe66f|#e76f51|#497f89/i, 'the old off-brand acid, coral and teal are gone');
   assert.doesNotMatch(css, /box-shadow:\s*7px 7px/, 'no floating card shadows');
