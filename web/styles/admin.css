@@ -108,18 +108,18 @@ textarea { resize: vertical; }
 .admin-check span { color: var(--ink); font-size: .9375rem; font-weight: 600; }
 .admin-field-error { color: var(--alert); font-size: var(--f-fs-hint); font-weight: 700; }
 
-/* ---------- press-plate buttons (the landing's) ---------- */
-.admin-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 16px; border: 2px solid var(--forest); border-radius: 7px; background: #fff; color: var(--forest); font-size: .875rem; font-weight: 700; line-height: 1.3; text-align: center; cursor: pointer; transition: transform .22s cubic-bezier(.34, 1.56, .64, 1), box-shadow .22s cubic-bezier(.34, 1.56, .64, 1), background-color .2s ease, color .2s ease; }
-.admin-button:hover { transform: translate(-2px, -2px); background: var(--forest); color: #fff; box-shadow: 6px 6px 0 rgba(61, 92, 56, .25); }
-.admin-button:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 rgba(61, 92, 56, .25); transition-duration: .08s; }
-.admin-button-accent { border-color: var(--ink); background: var(--green); color: var(--ink); box-shadow: 4px 4px 0 var(--ink); }
-.admin-button-accent:hover { background: #63c95c; color: var(--ink); box-shadow: 6px 6px 0 var(--ink); }
-.admin-button-accent:active { box-shadow: 1px 1px 0 var(--ink); }
+/* ---------- flat buttons (the landing's) ---------- */
+.admin-button { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 8px 16px; border: 2px solid var(--forest); border-radius: 4px; background: #fff; color: var(--forest); font-size: .875rem; font-weight: 700; line-height: 1.3; text-align: center; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.admin-button:hover { background: var(--forest); color: #fff; }
+.admin-button:active { background: var(--ink); border-color: var(--ink); color: #fff; }
+.admin-button-accent { border-color: var(--ink); background: var(--green); color: var(--ink); }
+.admin-button-accent:hover { border-color: var(--forest); }
 .admin-button-warning { border-color: var(--alert); color: var(--alert); }
-.admin-button-warning:hover { background: var(--alert); color: #fff; box-shadow: 6px 6px 0 rgba(162, 59, 46, .2); }
+.admin-button-warning:hover { background: var(--alert); color: #fff; }
+.admin-button-warning:active { background: var(--alert); border-color: var(--alert); }
 /* "New post" / "New record" sit inside a column head, so they are one size down */
 .admin-button-compact { flex: 0 0 auto; min-height: 36px; padding: 6px 12px; font-size: var(--f-fs-hint); white-space: nowrap; }
-.admin-button:disabled { opacity: .5; cursor: wait; transform: none; box-shadow: none; }
+.admin-button:disabled { opacity: .5; cursor: wait; }
 .admin-more { width: 100%; margin-top: var(--f-sp-3); }
 .admin-actions { display: flex; flex-wrap: wrap; gap: var(--f-sp-3) var(--f-sp-4); align-items: center; }
 /* one press-plate, one outline, then quiet text actions; the destructive one sits apart at the far end, in red */
@@ -311,7 +311,7 @@ textarea { resize: vertical; }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .admin-button { transition: none; }
-  .admin-button:hover, .admin-button:active { transform: none; }
+
 }
 
 .admin-cover { min-width: 0; margin: 0; padding: 0; border: 0; }

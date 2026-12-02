@@ -35,7 +35,7 @@
 
   /* radii */
   --r-card:  6px;    /* content cards — squared, architectural    */
-  --r-btn:   7px;    /* buttons — squared, stamp-like             */
+  --r-btn:   4px;    /* buttons — squared                         */
   --r-pill:  999px;  /* tags & status chips only                  */
 
   --maxw: 1180px;
@@ -62,39 +62,35 @@ h1, h2, h3 {
 
 .wrap { max-width: var(--maxw); margin: 0 auto; padding: 0 clamp(20px, 5vw, 48px); position: relative; z-index: 1; }
 
-/* ---------- buttons — squared plates with print-press physics:
-   they sit on a hard offset shadow, rise toward the cursor, and press
-   down into the page on click ---------- */
+/* ---------- buttons: flat blocks of one colour. No shadow and no movement; hover and press change the fill.
+   The primary is the brand green with ink text (about 5.5:1; white on that green was 2.4:1) and an ink edge,
+   because the green alone is only 2:1 against the beige and white grounds. ---------- */
 .btn {
   display: inline-flex; align-items: center; justify-content: center;
   font-family: inherit; font-weight: 600; font-size: 16px; line-height: 1;
   padding: 15px 28px; border-radius: var(--r-btn); cursor: pointer;
   border: 2px solid transparent;
-  transition: transform .22s cubic-bezier(.34,1.56,.64,1),
-              box-shadow .22s cubic-bezier(.34,1.56,.64,1),
-              background .2s ease, color .2s ease;
+  transition: background-color .15s ease, border-color .15s ease, color .15s ease;
 }
-.btn:hover { transform: translate(-2px,-2px); }
-.btn:active { transform: translate(1px,1px); transition-duration: .08s; }
-.btn:disabled, .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; transform: none; }
+.btn:disabled, .btn[disabled], .btn[aria-disabled="true"] { opacity: .45; pointer-events: none; }
 /* .btn sets display, which would otherwise override the hidden attribute (the Founders page's join links,
    data-fund-join on fundadores.html, ship hidden until fundadores.js shows them). */
 .btn[hidden] { display: none; }
-.btn-primary { background: var(--green-bright); color: #fff; box-shadow: 4px 4px 0 var(--ink); }
-.btn-primary:hover { background: var(--green-hover); box-shadow: 6px 6px 0 var(--ink); }
-.btn-primary:active { box-shadow: 1px 1px 0 var(--ink); }
+.btn-primary { background: var(--green-bright); border-color: var(--ink); color: var(--ink); }
+.btn-primary:hover { background: var(--green-deep); border-color: var(--green-deep); color: #fff; }
+.btn-primary:active { background: var(--ink); border-color: var(--ink); color: #fff; }
 .btn-ghost { background: transparent; color: var(--green-deep); border-color: var(--green-deep); }
-.btn-ghost:hover { background: var(--green-deep); color: #fff; box-shadow: 6px 6px 0 rgba(61,92,56,.25); }
-.btn-ghost:active { box-shadow: 1px 1px 0 rgba(61,92,56,.25); }
+.btn-ghost:hover { background: var(--green-deep); color: #fff; }
+.btn-ghost:active { background: var(--ink); border-color: var(--ink); color: #fff; }
 .btn-ghost-dark { background: transparent; color: #fff; border-color: rgba(255,255,255,.5); }
-.btn-ghost-dark:hover { background: #fff; color: var(--green-deep); box-shadow: 6px 6px 0 rgba(173,222,168,.4); }
+.btn-ghost-dark:hover { background: #fff; border-color: #fff; color: var(--green-deep); }
 .btn-lg { padding: 18px 40px; font-size: 18px; }
 /* "My console": white on the brand green was 2.4:1 at 14px; ink on it reads at about 5.5:1, as the festival's
    primary buttons do. The hover's dark green on white keeps 7:1 (the lighter hover green was 4:1). */
 .btn-pill.btn-nav { padding: 9px 18px; font-size: 14px; font-weight: 500; white-space: nowrap;
   background: var(--green-bright); color: var(--ink); box-shadow: none; border-radius: var(--r-btn); }
-.btn-pill.btn-nav:hover { background: #fff; color: var(--green-deep); transform: translateY(-1px); box-shadow: none; }
-.btn-pill.btn-nav:active { transform: scale(.96); }
+.btn-pill.btn-nav:hover { background: #fff; color: var(--green-deep); }
+.btn-pill.btn-nav:active { background: var(--green-deep); color: #fff; }
 
 /* header */
 .navbar {
@@ -617,10 +613,7 @@ h1, h2, h3 {
 .match-actions { display: flex; gap: 18px; justify-content: center; padding: 18px 0 24px; }
 .match-actions button { width: 56px; height: 56px; border-radius: 16px; border: 0; cursor: pointer;
   display: grid; place-items: center;
-  transition: transform .22s cubic-bezier(.34,1.56,.64,1), box-shadow .22s cubic-bezier(.34,1.56,.64,1); }
-.match-actions button:hover { transform: translate(-1px,-2px) rotate(-2deg); }
-.match-actions button:active { transform: translate(1px,1px); }
-.m-like:hover { box-shadow: 3px 4px 0 rgba(61,92,56,.35); }
+  transition: background-color .15s ease, color .15s ease; }
 .match-card .match-state-label,
 .match-card:not([data-state="member"]) :is(.match-avatar, .tags, .match-role, .match-why, .m-skip, .m-like svg),
 .match-card:is([data-state="loading"], [data-state="empty"]) .match-actions { display: none; }
@@ -749,9 +742,11 @@ h1, h2, h3 {
 .cta-band { background: var(--green-bright); color: var(--ink); text-align: center; padding: clamp(60px,9vh,110px) 0; }
 .cta-band h2 { font-size: clamp(30px,4vw,54px); font-weight: 800; }
 .cta-band p { margin: 14px 0 30px; font-size: clamp(16px,1.8vw,20px); }
-.cta-band .btn-primary { background: #fff; color: var(--green-deep); box-shadow: 4px 4px 0 var(--green-deep); }
-.cta-band .btn-primary:hover { background: var(--green-deep); color: #fff; box-shadow: 6px 6px 0 var(--ink); }
-.cta-band .btn-primary:active { box-shadow: 1px 1px 0 var(--ink); }
+.cta-band .btn-primary { background: var(--ink); border-color: var(--ink); color: #fff; }
+.cta-band .btn-primary:hover { background: #fff; border-color: var(--ink); color: var(--ink); }
+.cta-band .btn-primary:active { background: var(--green-pastel); border-color: var(--ink); color: var(--ink); }
+/* the default ring is the band's own green */
+.cta-band :is(a, button):focus-visible { outline-color: var(--ink); }
 
 /* footer */
 .footer {
@@ -937,12 +932,16 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .plan-pro .price { font-size: clamp(25px, 2.5vw, 36px); font-weight: 700; color: white; }
 .plan-monthly { font-size: .92rem; color: var(--green-pastel); }
 .profile-copy .btn { margin-top: 24px; }
-.profile-example { padding: clamp(22px, 4vw, 45px); border: 1px solid var(--hairline); border-top: 4px solid var(--green-deep); border-radius: 6px; background: white; }
-.example-caption { color: var(--green-deep); font: 600 .82rem var(--font-mono); }
-.profile-example h3 { margin: 16px 0 4px; font-size: clamp(25px, 3vw, 39px); letter-spacing: -.04em; }
-.example-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 6px; margin: 20px 0; }
-.example-tags li { padding: 5px 11px; background: var(--green-soft); color: var(--ink); border-radius: 16px; font-size: .86rem; }
-.example-shared { border-top: 1px solid var(--hairline); padding-top: 14px; font-size: .91rem; color: var(--ink-2); }
+/* The example member sits on the page as type, not in a box. The interest the visitor shares is marked with the
+   hero's highlighter; the other interests are plain lines. */
+.example-caption { color: var(--ink-2); font-size: .91rem; }
+.profile-example h3 { margin: 10px 0 6px; font-size: clamp(34px, 4.4vw, 58px); font-weight: 800; line-height: 1; letter-spacing: -.035em; }
+.example-role { font-size: 18px; line-height: 1.5; color: var(--ink-2); }
+.example-tags { list-style: none; margin: clamp(22px, 3vw, 34px) 0 10px; }
+.example-tags li { width: fit-content; font-size: clamp(19px, 1.9vw, 24px); font-weight: 600; line-height: 1.55; color: var(--ink); }
+.example-tags .is-shared { padding: 0 .16em; margin-inline-start: -.16em; border-radius: 3px; color: var(--green-deep);
+  background: linear-gradient(180deg, transparent 14%, rgba(173,222,168,.92) 14% 90%, transparent 90%); }
+.example-shared { font-size: .91rem; color: var(--ink-2); }
 .member-suggestions { margin-block: 26px clamp(46px, 7vw, 90px); }
 .member-suggestions summary { width: fit-content; padding-block: 8px; color: var(--green-deep); cursor: pointer; font-weight: 600; }
 .member-suggestions[open] summary { margin-bottom: 22px; }
@@ -1052,10 +1051,10 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .pay-status { font-size: 14.5px; font-weight: 600; line-height: 1.5; color: var(--green-pastel); }
 .pay-status[data-tone="error"] { color: var(--beige); }
 .btn-block { width: 100%; }
-/* ink panel — the hard shadow needs a green tint to read against the dark */
-.pay-summary .btn-primary { box-shadow: 4px 4px 0 rgba(89,188,83,.35); }
-.pay-summary .btn-primary:hover { box-shadow: 6px 6px 0 rgba(89,188,83,.35); }
-.pay-summary .btn-primary:active { box-shadow: 1px 1px 0 rgba(89,188,83,.35); }
+/* dark grounds: dark green would sink into them, so hover turns the button white instead */
+:is(.pay-summary, .plan) .btn-primary { border-color: var(--green-bright); }
+:is(.pay-summary, .plan) .btn-primary:hover { background: #fff; border-color: #fff; color: var(--green-deep); }
+:is(.pay-summary, .plan) .btn-primary:active { background: var(--green-pastel); border-color: var(--green-pastel); color: var(--ink); }
 .pay-checkout-note { font-size: 13px; font-weight: 600; line-height: 1.5; color: var(--green-pastel); }
 
 /* faq */
@@ -1212,7 +1211,7 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .pf-match small { display: block; font-family: var(--font-body); font-weight: 600; font-size: 11px;
   color: var(--ink-2); margin-top: 2px; }
 .pf-btns { display: flex; gap: 10px; }
-.btn.is-sent { background: var(--green-deep); }
+.btn.is-sent { background: var(--green-deep); color: #fff; }
 
 .pf-body { padding: clamp(36px, 5vh, 64px) 0 clamp(70px, 9vh, 110px); }
 .pf-grid { display: grid; grid-template-columns: 1.6fr 1fr; gap: clamp(20px, 3vw, 40px); align-items: start; }
