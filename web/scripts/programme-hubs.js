@@ -2,7 +2,8 @@
   'use strict';
   const { el, tr, link, button, api, locale, rows } = window.Fiiu;
   Object.assign(rows, {
-    resIntro: ['Opportunities, guides and projects from the network.','Oportunidades, guías y proyectos de la red.','Oportunidades, guias e projetos da rede.'],
+    resIntro: ['Opportunities, guides and cases from the network.','Oportunidades, guías y casos de la red.','Oportunidades, guias e casos da rede.'],
+    resLoadError: ['We could not load these listings. Try again.','No pudimos cargar estas publicaciones. Intenta de nuevo.','Não foi possível carregar estas publicações. Tente novamente.'],
     resAdd: ['Contribute a resource','Aportar un recurso','Contribuir com um recurso'],
     resOpp: ['Opportunities for Founders','Oportunidades para Fundadores','Oportunidades para Fundadores'],
     resFree: ['Open resources','Recursos de libre acceso','Recursos de livre acesso'],
@@ -20,16 +21,17 @@
     resJob:['Job','Empleo','Emprego'], resGrant:['Grant','Fondo','Financiamento'], resConsulting:['Consultancy','Consultoría','Consultoria'],
     resCall:['Open call','Convocatoria','Chamada'], resFellowship:['Fellowship','Beca','Bolsa'], resOther:['Opportunity','Oportunidad','Oportunidade'],
     resProject:['Project','Proyecto','Projeto'], resCase:['Case study','Caso de estudio','Estudo de caso'],
+    resResource:['Resource','Recurso','Recurso'], resCircle:['Learning circle','Círculo de aprendizaje','Círculo de aprendizagem'],
     learnIntro:['Learn with the network in 2027.','Aprende con la red durante 2027.','Aprenda com a rede em 2027.'],
     learnCalendar:['View calendar','Ver calendario','Ver calendário'],
     learnCourses:['Courses','Cursos','Cursos'],
-    learnChoice:['Founders choose one of the three courses.','Elige uno de los tres cursos con tu Membresía Fundador.','Escolha um dos três cursos com a adesão Fundador.'],
+    learnChoice:['Founders choose one of the three courses.','Elige uno de los tres cursos con tu Membresía Fundador.','Escolha um dos três cursos com a Membresia Fundador.'],
     learnPublic:['Public space','Espacio público','Espaço público'], learnMobility:['Mobility','Movilidad','Mobilidade'], learnClimate:['Climate','Clima','Clima'],
     learnMar:['March','Marzo','Março'], learnJul:['July','Julio','Julho'], learnSep:['September','Septiembre','Setembro'],
     learnCoursePrice:['Paid · one course included for Founders','De pago · un curso incluido para Fundadores','Pago · um curso incluído para Fundadores'],
     learnMaster:['Masterclasses','Masterclasses','Masterclasses'], learnMasterMonths:['April, June, August and November','Abril, junio, agosto y noviembre','Abril, junho, agosto e novembro'],
     learnMasterPrice:['Paid · 20% off for Founders','De pago · 20% de descuento para Fundadores','Pago · 20% de desconto para Fundadores'],
-    learnMentor:['Mentoring','Mentorías','Mentorias'], learnMentorPrice:['Included with Founder membership','Incluidas en la Membresía Fundador','Incluídas na adesão Fundador'],
+    learnMentor:['Mentoring','Mentorías','Mentorias'], learnMentorPrice:['Included with Founder Membership','Incluidas en la Membresía Fundador','Incluídas na Membresia Fundador'],
     learnRequest:['Request mentoring','Solicitar mentoría','Solicitar mentoria'], learnGo:['Go to courses','Ir a los cursos','Ir para os cursos'],
     learnRecord:['Festival recordings','Grabaciones del festival','Gravações do festival']
   });
@@ -64,7 +66,7 @@
     hub.append(link('learnRecord','fiiu.html#materials','f-text-link'));
   }
 
-  const types = { job:'resJob', grant:'resGrant', consulting:'resConsulting', open_call:'resCall', fellowship:'resFellowship', project:'resProject', case_study:'resCase' };
+  const types = { job:'resJob', grant:'resGrant', consulting:'resConsulting', open_call:'resCall', fellowship:'resFellowship', project:'resProject', case_study:'resCase', resource:'resResource', learning_circle:'resCircle' };
   function card(item) {
     const node = el('article','programme-card' + (item.featured ? ' programme-featured' : ''));
     const meta = el('p','programme-type');
@@ -99,7 +101,7 @@
         grid.replaceChildren(...items.map(card));
         if (!items.length && emptyKey) grid.append(tr('p',emptyKey));
       } catch {
-        if (current === version) grid.replaceChildren(tr('p','loadError'), button('retry',read));
+        if (current === version) grid.replaceChildren(tr('p','resLoadError'), button('retry',read));
       } finally {
         if (current === version) grid.setAttribute('aria-busy','false');
       }
@@ -134,7 +136,7 @@
     const copy = el('div', 'programme-intro-copy');
     const knowledge = page === 'knowledge';
     copy.append(heading,tr('p',knowledge ? 'learnIntro' : 'resIntro'),
-      link(knowledge ? 'learnCalendar' : 'resAdd',knowledge ? '#calendar' : 'community.html?propose=resource#proposals','f-text-link'));
+      link(knowledge ? 'learnCalendar' : 'resAdd',knowledge ? '#calendar' : 'community.html?propose=resource#proposals','f-button'));
     intro.prepend(copy);
     if (knowledge) calendar(hub); else resources(hub);
   };

@@ -35,6 +35,12 @@ test('PostgreSQL keeps Founder Membership acceptances server-only, insert-only f
  WHERE code_hash=repeat('a',64) AND status='approved' AND claimed_by IS NULL AND (applicant_id IS NULL OR applicant_id='${id}') RETURNING id;`)));
  assert.equal(consumes.filter(Boolean).length,1);
  assert.equal(await sql("SELECT count(*) FROM founder_admissions WHERE code_hash IS NULL AND claimed_by IS NOT NULL"),'1');
+ // The desk's re-invite (founder-admissions.js invite()) is the service role's UPDATE of status and code_hash on an unclaimed row only.
+ const reissue=email=>sql(`SET ROLE service_role; UPDATE founder_admissions SET status='approved',code_hash=repeat('c',64) WHERE email='${email}' AND claimed_by IS NULL RETURNING status||'|'||code_hash;`);
+ await sql(`SET ROLE service_role; INSERT INTO founder_admissions(id,email,reason,status,applicant_id,created_at) VALUES(gen_random_uuid(),'declined@example.test','Mobility','declined','${first}',now());`);
+ assert.equal(await reissue('declined@example.test'),'approved|'+'c'.repeat(64));
+ assert.equal(await reissue('invitation@example.test'),'','a claimed invitation keeps its state');
+ assert.equal(await sql("SELECT status||'|'||coalesce(code_hash,'-') FROM founder_admissions WHERE email='invitation@example.test'"),'approved|-');
  await sql(`DELETE FROM profiles WHERE id IN ('${first}','${second}')`);
  assert.equal(await sql('SELECT count(*) FROM founder_admissions'),'0');
  assert.equal(await sql(`SELECT relrowsecurity FROM pg_class WHERE oid='public.membership_acceptances'::regclass`),'t');

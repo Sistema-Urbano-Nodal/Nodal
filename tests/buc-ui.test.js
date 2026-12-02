@@ -248,6 +248,16 @@ test('the resources hub has a Biblioteca Urbana Colaborativa block with BUC’s 
  assert.ok(!none||none.hidden,'no answer, no block');assert.equal(key(down.hub,'bucLibrary').href,'https://buc.sistemaurbano.org/','library remains accessible when the feed fails');
 });
 
+test('the resources hub names each open card by its kind: a resource is not an opportunity',async()=>{
+ const item=(kind,title)=>({id:kind+'-1',kind,subtype:null,title,organization:'Sistema Urbano',featured:false});
+ const h=await resourcesHub(path=>path.startsWith('/api/readings?')?ALL:
+  path.includes('kind=resource')?{items:[item('resource','Una caminata para evaluar tu cuadra'),item('learning_circle','Círculo de lectura')]}:{items:[]});
+ const cards=h.hub.querySelectorAll('.programme-card');
+ assert.deepEqual(cards.map(card=>card.querySelector('.programme-type').children[0].dataset.fiiuText),['resResource','resCircle']);
+ h.lang('es');await flush();
+ assert.deepEqual(h.hub.querySelectorAll('.programme-card').map(card=>text(card.querySelector('.programme-type').children[0])),['Recurso','Círculo de aprendizaje']);
+});
+
 /* ================= B1: strings and script tags ================= */
 
 test('the festival and course pages carry their BUC headings in three languages',()=>{

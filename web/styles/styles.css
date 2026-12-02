@@ -122,8 +122,30 @@ h1, h2, h3 {
 
 .nav-main { display: flex; gap: 10px; font-size: 14px; font-weight: 400; }
 .nav-account { margin-left: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 400; }
-/* glass pill nav links */
-.nav-main a, .nav-account a:not(.btn) {
+/* The section menu is plain text on every page: a green line marks the hovered and the current section
+   (team review, 1 Dec 2026). Over a dark section the words turn white with the wordmark. */
+.nav-main a {
+  white-space: nowrap;
+  padding: .5rem .18rem;
+  border-block-end: 2px solid transparent;
+  color: #315648;
+  transition: border-color .2s ease, color .2s ease;
+}
+.nav-main a:is(:hover, [aria-current="page"]) { border-block-end-color: #4a8e45; color: #183c32; }
+.nav-main a[aria-current="page"] { font-weight: 600; }
+/* Over a dark section the header goes dark too, with white words, wordmark and menu bars: white on the light green
+   glass fell under 4.5:1. The open phone menu (below) always sits on its own light ground. */
+.navbar { transition: background-color .25s ease; }
+.navbar.nav-dark { background: rgba(16,20,16,.72); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .navbar.nav-dark { background: #101410; }
+}
+.navbar.nav-dark .nav-main a { color: #fff; }
+.navbar.nav-dark .nav-main a:is(:hover, [aria-current="page"]) { border-block-end-color: #fff; color: #fff; }
+.navbar.nav-dark .nav-toggle span { background: #fff; }
+.navbar.nav-dark:not(.open) .lang-btn:not(.is-on) { color: #fff; }
+/* glass pill account links */
+.nav-account a:not(.btn) {
   position: relative; overflow: hidden; white-space: nowrap;
   padding: 8px 14px; border-radius: 0;
   background: rgba(255,255,255,.38); border: 1px solid rgba(255,255,255,.7);
@@ -131,11 +153,10 @@ h1, h2, h3 {
   transition: background-color .2s ease, border-color .2s ease,
               transform .18s cubic-bezier(.34,1.56,.64,1);
 }
-.nav-main a:hover, .nav-account a:not(.btn):hover {
+.nav-account a:not(.btn):hover {
   background: rgba(255,255,255,.6); border-color: #fff;
 }
-.nav-main a:active, .nav-account a:not(.btn):active { transform: scale(.94); }
-.nav-main a[aria-current="page"] { background: #fff; border-color: #fff; font-weight: 600; }
+.nav-account a:not(.btn):active { transform: scale(.94); }
 .btn-pill.btn-nav { position: relative; overflow: hidden; }
 
 /* minimalist language switcher — glass pill matching the nav language */
@@ -156,7 +177,7 @@ h1, h2, h3 {
 .lang-btn.is-on { background: var(--green-deep); color: #fff; }
 
 /* iOS-style press glint — light burst at the press point (coords set by nav.js) */
-.navbar .glint::after {
+.navbar .nav-account .glint::after {
   content: ""; position: absolute; left: var(--gx, 50%); top: var(--gy, 50%);
   width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; pointer-events: none;
   opacity: 0; /* invisible unless the animation drives it (reduced-motion disables animations) */
@@ -842,7 +863,11 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
 @media (max-width: 1080px) {
   .nav-main, .nav-account { display: none; }
   .nav-toggle { display: flex; }
-  .navbar.open { flex-wrap: wrap; }
+  .navbar.open { flex-wrap: wrap; background: var(--green-pastel); -webkit-backdrop-filter: none; backdrop-filter: none; }
+  .navbar.open.nav-dark .brand-wordmark { filter: brightness(0); }
+  .navbar.open .nav-main a { color: #315648; }
+  .navbar.open .nav-main a:is(:hover, [aria-current="page"]) { border-block-end-color: #4a8e45; color: #183c32; }
+  .navbar.open .nav-toggle span { background: var(--green-deep); }
   .navbar.open .nav-main, .navbar.open .nav-account {
     display: flex; flex-direction: column; width: 100%; gap: 14px; margin: 8px 0 0; padding-bottom: 10px;
   }
@@ -938,7 +963,7 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .pay-title { font-size: clamp(40px, 6vw, 80px); font-weight: 800; line-height: 1.02; letter-spacing: -.025em; color: var(--ink); }
 .pay-title em { font-style: italic; font-weight: 600; color: var(--green-bright); }
 .pay-sub { margin-top: 22px; max-width: 620px; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.6; color: var(--ink-2); }
-.pay-return { margin-top: 22px; max-width: 66ch; padding: 14px 18px; border-inline-start: 4px solid var(--green-deep); background: var(--paper); color: var(--ink); font-weight: 600; }
+.pay-return { margin-top: 22px; max-width: 66ch; padding: 14px 18px; background: var(--paper); color: var(--ink); font-weight: 600; }
 .pay-return, #payCheckoutTitle { scroll-margin-top: 104px; }
 .pay-block .pay-jump { display: none; }
 
@@ -946,7 +971,7 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
    order (options, benefits, conditions, seller, then the purchase), which is what a phone shows. */
 .pay-page [hidden] { display: none !important; }
 .pay-body { padding: clamp(44px, 6vh, 80px) 0 clamp(56px, 8vh, 96px); }
-.pay-hero #founderApplyLink { display: inline-block; margin-top: 12px; }
+.pay-hero #founderApplyLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
 #founderAdmission { padding-block: clamp(28px, 4vh, 50px) 12px; }
 #founderAdmission .wrap { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: 24px; }
 #founderAdmission form { scroll-margin-top: 6rem; padding: clamp(18px,3vw,32px); border: 1px solid var(--hairline); border-radius: 12px; display: grid; justify-items: start; align-content: start; gap: 12px; }

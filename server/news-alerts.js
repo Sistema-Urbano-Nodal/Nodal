@@ -61,9 +61,8 @@ export function createNewsAlerts({db,clients,env,fetchImpl}){
         ORDER BY o.available_at,o.event_id,o.user_id LIMIT 1) RETURNING event_id,user_id`);
     const details=db.prepare(`SELECT o.event_id,o.user_id,o.attempts,e.news_id,e.catalog_id,u.email,p.language,
       coalesce(n.title,json_extract(c.translations_json,'$.'||p.language||'.title')) AS title,n.url,
-      coalesce(n.body,nullif(trim(json_extract(c.translations_json,'$.'||p.language||'.summary')),''),
-        json_extract(c.translations_json,'$.'||p.language||'.body'),'') AS excerpt,
-      coalesce(n.public_byline,c.public_byline,'') AS byline,coalesce(c.organization,'') AS organization,
+      coalesce(n.body,'') AS excerpt,
+      coalesce(n.public_byline,'') AS byline,coalesce(c.organization,'') AS organization,
       CASE WHEN n.status='published' AND n.cover_revision<>'' THEN '/api/publication-covers/news/'||n.id||'/'||n.cover_revision||'.jpg'
            WHEN c.cover_revision<>'' THEN '/api/publication-covers/opportunity/'||c.id||'/'||c.cover_revision||'.jpg'
            ELSE '' END AS cover_url,

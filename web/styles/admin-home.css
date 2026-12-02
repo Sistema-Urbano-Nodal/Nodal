@@ -9,11 +9,6 @@ body[data-page="admin-home"] {
 [data-page="admin-home"] .brand-mark { width: 54px; height: 54px; margin-right: -5px; }
 [data-page="admin-home"] .brand-wordmark { height: 29px; }
 [data-page="admin-home"] .nav-account { margin-left: auto; }
-[data-page="admin-home"] .nav-main a {
-  padding-inline: 8px; border-color: transparent; background: none; backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-}
-[data-page="admin-home"] .nav-main a:hover { text-decoration: underline; text-underline-offset: 4px; }
 [data-page="admin-home"] .staff-nav {
   gap: 0 clamp(6px, 2vw, 28px);
   padding-inline: var(--overview-gutter);

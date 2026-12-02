@@ -99,7 +99,7 @@
   }
 
   function founderLink() {
-    const labels = { en:'Founder membership', es:'Membresía Fundador', pt:'Adesão Fundador' };
+    const labels = { en:'Founder Membership', es:'Membresía Fundador', pt:'Membresia Fundador' };
     const anchor = create('a', 'catalog-text-link', labels[I18N?.lang] || labels.en);
     anchor.href = '/fundadores.html';
     return anchor;

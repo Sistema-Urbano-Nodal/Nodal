@@ -731,23 +731,26 @@ function visibleCatalogItem(item, viewer) {
   return item.visibility === 'public' || Boolean(viewer?.id);
 }
 
-function matchesCatalogQuery(item, query = {}) {
+function matchesCatalogQuery(item, query = {}, viewer = null) {
+  /* A guest or free member sees a locked opportunity as its title and organisation only: matching on the
+     summary, body, location or topics it hides would tell them, word by word, what those say. */
+  const locked = Boolean(viewer?.lockedOpportunities) && item.kind === 'opportunity';
   if (query.status && item.status !== String(query.status).trim()) return false;
   const kinds = String(query.kind || '').split(',').map((part) => part.trim()).filter(Boolean);
   if (kinds.length && !kinds.includes(item.kind)) return false;
   if (query.subtype && item.subtype !== query.subtype) return false;
-  if (query.topic && !item.topics.some((topic) => topic.toLowerCase() === String(query.topic).trim().toLowerCase())) return false;
-  if (query.location && !item.location.toLowerCase().includes(String(query.location).trim().toLowerCase())) return false;
+  if (query.topic && (locked || !item.topics.some((topic) => topic.toLowerCase() === String(query.topic).trim().toLowerCase()))) return false;
+  if (query.location && (locked || !item.location.toLowerCase().includes(String(query.location).trim().toLowerCase()))) return false;
   if (query.featured !== undefined && String(query.featured) !== String(item.featured)) return false;
   if (query.state !== 'all' && isCatalogItemClosed(item)) return false;
   if (query.q) {
     const term = String(query.q).trim().toLowerCase();
-    const text = [
+    const text = (locked ? [item.translations[query.lang || 'en']?.title, item.organization] : [
       ...Object.values(item.translations).flatMap((translation) => [translation.title, translation.summary, translation.body]),
       item.organization,
       item.location,
       ...item.topics,
-    ].join(' ').toLowerCase();
+    ]).join(' ').toLowerCase();
     if (term && !text.includes(term)) return false;
   }
   return true;
@@ -819,7 +822,7 @@ export function listCatalogItems(db, query = {}, viewer = null) {
   const items = db.prepare(`SELECT ${CATALOG_SELECT} FROM catalog_items`).all()
     .map(catalogItemFromRow)
     .filter((item) => visibleCatalogItem(item, viewer))
-    .filter((item) => matchesCatalogQuery(item, query))
+    .filter((item) => matchesCatalogQuery(item, query, viewer))
     .sort((left, right) => query.sort === 'recent'
       ? Number(right.featured) - Number(left.featured) || (right.publishedAt || '').localeCompare(left.publishedAt || '') || left.id.localeCompare(right.id)
       : compareCatalogTuples(catalogSortTuple(left), catalogSortTuple(right)))

@@ -66,17 +66,17 @@ test('the landing card and the course note name the Founder Membership, in all t
  // The course is a 2026 one: members join it during their early access, and it is not the course included in 2027 (sections 4, 8 and 15).
  assert.deepEqual([...rows.supportersOnly],['For members of the Founder Membership','Para miembros de la Membresía Fundador','Para membros da Membresia Fundador']);
  assert.deepEqual([...rows.supportersNote],[
-  "This course is part of the Founder Membership’s 2026 early access. The 2027 course place is separate. Enrolled participants keep access.",
-  "Este curso forma parte del acceso anticipado de la Membresía Fundador en 2026. El cupo de 2027 es independiente. Quienes ya se inscribieron conservan el acceso.",
-  "Este curso faz parte do acesso antecipado da Membresia Fundador em 2026. A vaga de 2027 é separada. Quem já se inscreveu mantém o acesso."]);
+  "This course is part of the Founder Membership’s early access. The 2027 course place is separate. Enrolled participants keep access.",
+  "Este curso forma parte del acceso anticipado de la Membresía Fundador. El cupo de 2027 es independiente. Quienes ya se inscribieron conservan el acceso.",
+  "Este curso faz parte do acesso antecipado da Membresia Fundador. A vaga de 2027 é separada. Quem já se inscreveu mantém o acesso."]);
  assert.deepEqual([...rows.supportersNoteOpen],[
-  "Members of the Founder Membership can take this course during 2026 early access and keep their 2027 course place. Enrolled participants keep access.",
-  "Los miembros de la Membresía Fundador pueden tomar este curso durante el acceso anticipado de 2026 y conservar su cupo de 2027. Quienes ya se inscribieron conservan el acceso.",
-  "Os membros da Membresia Fundador podem fazer este curso durante o acesso antecipado de 2026 e manter a vaga no curso de 2027. Quem já se inscreveu mantém o acesso."]);
+  "Members of the Founder Membership can take this course during early access and keep their 2027 course place. Enrolled participants keep access.",
+  "Los miembros de la Membresía Fundador pueden tomar este curso durante el acceso anticipado y conservar su cupo de 2027. Quienes ya se inscribieron conservan el acceso.",
+  "Os membros da Membresia Fundador podem fazer este curso durante o acesso antecipado e manter a vaga no curso de 2027. Quem já se inscreveu mantém o acesso."]);
  assert.deepEqual([...rows.supportersNoteEnded],[
-  "Early access to this course through the Founder Membership ended on 31 December 2026. The 2027 course place is separate. Enrolled participants keep access.",
-  "El acceso anticipado a este curso con la Membresía Fundador terminó el 31 de diciembre de 2026. El cupo de 2027 es independiente. Quienes ya se inscribieron conservan el acceso.",
-  "O acesso antecipado da Membresia Fundador a este curso terminou em 31 de dezembro de 2026. A vaga de 2027 é separada. Quem já se inscreveu mantém o acesso."]);
+  "Early access to this course through the Founder Membership has ended. The 2027 course place is separate. Enrolled participants keep access.",
+  "El acceso anticipado a este curso con la Membresía Fundador ya terminó. El cupo de 2027 es independiente. Quienes ya se inscribieron conservan el acceso.",
+  "O acesso antecipado da Membresia Fundador a este curso já terminou. A vaga de 2027 é separada. Quem já se inscreveu mantém o acesso."]);
  // The teaching team adds each member whose payment was approved, not "each Supporter who paid".
  assert.deepEqual([...rows.participantsSupporters],['Enrollment is closed to the public. Add here each member of the Founder Membership whose payment was approved on Mercado Pago, with the email of their NODAL account.',
   'Las inscripciones están cerradas al público. Agrega aquí a cada miembro de la Membresía Fundador cuyo pago fue aprobado en Mercado Pago, con el correo de su cuenta de NODAL.',

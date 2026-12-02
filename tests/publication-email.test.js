@@ -24,6 +24,18 @@ test('the plain and HTML versions use the published excerpt and public credits',
   assert.doesNotMatch(text + html, /hidden\(\)|title="A > B"/);
 });
 
+test('an opportunity letter never carries an excerpt or byline, in the text, the HTML or the preheader', () => {
+  const secret = 'Requisitos e valores só para fundadores';
+  for (const organizationName of ['Instituto da Praça', '']) {
+    const {html,text} = render({opportunity:true, excerpt:'<p>'+secret+'</p>', authorName:'Mesa editorial', organizationName});
+    assert.ok(!(text + html).includes('Mesa editorial'), 'the byline is Founders-only too');
+    assert.ok(!text.includes(secret));
+    assert.ok(!html.includes(secret));
+    assert.equal(preheader(html), organizationName ? 'Organização · Instituto da Praça' : 'Confira os detalhes desta oportunidade na NODAL.');
+  }
+  assert.ok(render({excerpt:secret}).text.includes(secret), 'news keeps its excerpt');
+});
+
 test('long summaries stop on whole words and long unspaced tokens on whole graphemes', () => {
   const excerpt = 'calçada '.repeat(100).trim();
   const {text,html} = render({excerpt});
