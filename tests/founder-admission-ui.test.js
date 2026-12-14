@@ -7,7 +7,7 @@ const script=readFileSync(new URL('../web/scripts/founder-admission.js',import.m
 const page=name=>readFileSync(new URL('../web/pages/'+name+'.html',import.meta.url),'utf8');
 const tick=()=>new Promise(resolve=>setImmediate(resolve));
 
-function mount(name,controller,language='en') {
+function mount(name,controller,language='en',signal=AbortSignal) {
   const documentSource=page(name);
   const nodes=new Map(), events=[];
   function node() {
@@ -29,14 +29,65 @@ function mount(name,controller,language='en') {
   root.querySelector=()=>status;
   root.querySelectorAll=()=>[];
   const document={getElementById:get,createElement:()=>node(),documentElement:{lang:language}};
-  const window={nodalI18n:{lang:language,onChange(){}},location:{search:'?apply=1'},dispatchEvent:event=>events.push(event.type)};
+  const window={nodalI18n:{lang:language,onChange(){}},location:{search:'?apply=1',assign(url){this.target=url;}},dispatchEvent:event=>events.push(event.type),
+    addEventListener(event,listener){this[event]=listener;}};
   const fetch=async(url,opts)=>{
     const [status,body]=await controller(url,opts.body?JSON.parse(opts.body):null);
     return Response.json(body,{status});
   };
-  vm.runInNewContext(script,{document,window,fetch,Event,URLSearchParams,AbortSignal});
+  vm.runInNewContext(script,{document,window,fetch,Event,URLSearchParams,AbortSignal:signal});
   return {get,window,events,status};
 }
+
+test('invitation checks still work when the browser lacks AbortSignal.timeout',async()=>{
+  let eligible=false;
+  const ui=mount('payments',(_url,body)=>{
+    if(body?.action==='verify') eligible=true;
+    return [200,{open:true,eligible}];
+  },'es',{});
+  await tick();
+  assert.equal(ui.get('verifyInvitation').hidden,false);
+  ui.get('verifyInvitation').trigger('submit');
+  await tick();
+  assert.equal(ui.window.nodalFounderAdmission.eligible,true);
+});
+
+test('returning to checkout clears cached invitation access before checking the current session',async()=>{
+  let response=[200,{open:true,eligible:true}];
+  const ui=mount('payments',()=>response);
+  await tick();
+  assert.equal(ui.status.textContent,'Invitation verified.');
+  ui.window.pageshow({persisted:false});
+  assert.equal(ui.window.nodalFounderAdmission.eligible,true);
+  response=[503,{}];
+  ui.window.pageshow({persisted:true});
+  assert.equal(ui.window.nodalFounderAdmission.eligible,false);
+  await tick();
+  assert.equal(ui.get('retryAdmission').hidden,false);
+  assert.equal(ui.window.nodalFounderAdmission.eligible,false);
+  response=[200,{open:true,eligible:false}];
+  ui.get('retryAdmission').trigger('click');
+  await tick();
+  assert.equal(ui.get('verifyInvitation').hidden,false);
+});
+
+test('signing in again returns to the application after a session expires',async()=>{
+  const ui=mount('payments',(_url,body)=>body?[401,{}]:[200,{open:true,eligible:false}]);
+  await tick();
+  ui.get('apply').trigger('submit');
+  await tick();
+  assert.equal(ui.window.location.target,'/login.html?next=%2Fpayments.html%3Fapply%3D1');
+});
+
+test('an active Founder sees their current membership instead of another invitation or application',async()=>{
+  const ui=mount('payments',()=>[200,{open:true,activeMembership:true,eligible:false}],'es');
+  await tick();
+  assert.equal(ui.get('verifyInvitation').hidden,true);
+  assert.equal(ui.get('apply').hidden,true);
+  assert.equal(ui.get('founderApplyLink').hidden,true);
+  assert.equal(ui.window.nodalFounderAdmission.activeMembership,true);
+  assert.match(ui.status.textContent,/membresía.*activa/i);
+});
 
 test('Founder application opens after sign-in, retries a failed read and acknowledges the actual reviewed status',async()=>{
   let fail=true, application=null, eligible=false;

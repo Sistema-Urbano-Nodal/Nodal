@@ -72,7 +72,7 @@
   const legacyReturn = ['success','cancelled'].includes(query.get('checkout'));
   let openedCheckout = Boolean(window.history?.state?.nodalFounderCheckout || fromProvider || providerReturn || legacyReturn);
   let offer = nothing('loading'), notice = '', busy = false, leaving = null;
-  let loadNumber = 0;
+  let loadNumber = 0, emailRequest = 0;
 
   // What the page may sell from an answer: only this page's terms version, with an offered option and the contact email.
   function read(data) {
@@ -93,7 +93,8 @@
 
   const chosen = () => OPTIONS.find((option) => radio[option].checked && !radio[option].disabled) ?? null;
 
-  const admitted = () => window.nodalFounderAdmission?.eligible === true;
+  const activeMember = () => window.nodalFounderAdmission?.activeMembership === true;
+  const admitted = () => !activeMember() && window.nodalFounderAdmission?.eligible === true;
   window.addEventListener('nodal-founder-admission', () => render());
   function gate() {
     const ready = admitted() && offer.state === 'open' && Boolean(chosen()) && boxes.every((box) => box.checked);
@@ -107,11 +108,11 @@
     const { state, offers, contact, seller } = offer, open = state === 'open';
     els.choose.hidden = !open || !admitted();
     els.purchase.hidden = !open || !admitted();
-    els.closed.hidden = open && admitted();
+    els.closed.hidden = activeMember() || (open && admitted());
     els.closed.textContent = open ? (admitted() ? '' : t('y.fund.verifyFirst')) : t(CLOSED[state]);
-    els.retry.hidden = state !== 'failed';
-    els.reload.hidden = state !== 'outdated';
-    els.help.hidden = state === 'loading' || (open && !openedCheckout);
+    els.retry.hidden = activeMember() || state !== 'failed';
+    els.reload.hidden = activeMember() || state !== 'outdated';
+    els.help.hidden = state === 'loading' || (open && !openedCheckout && !activeMember());
     els.help.href = contact?.email ? `mailto:${contact.email.replace(/%/g, '%25')}` : '#contact';
     els.bothBenefits.hidden = !(offers.once && offers.installments);
     els.tax.hidden = !!(offers.once && offers.installments);
@@ -144,7 +145,7 @@
     if (contact?.complaints) els.complaints.href = contact.complaints;
     els.status.textContent = notice ? t(notice) : '';
     els.status.dataset.tone = ERRORS.has(notice) ? 'error' : '';
-    els.returned.hidden = !openedCheckout || busy;
+    els.returned.hidden = activeMember() || !openedCheckout || busy;
     els.returned.textContent = openedCheckout ? t(legacyReturn ? 'y.fund.providerReturn' : 'y.fund.returned') : '';
     gate();
   }
@@ -229,7 +230,9 @@
     busy = true;
     lock(true);
     say('y.fund.sending');
+    const submittedLoad = loadNumber;
     const { status, data } = await accept(option);
+    if (submittedLoad !== loadNumber) return;
     // The server only answers with Mercado Pago links; the page still follows nothing but https. The button stays off while the browser leaves.
     const url = status === 201 ? checkoutUrl(data?.url) : null;
     if (url) {
@@ -248,6 +251,13 @@
       return;
     }
     if (status === 401) { location.assign(`/login.html?next=${encodeURIComponent(location.pathname)}`); return; }
+    if ((status === 403 && data?.code === 'invitation_required') ||
+        (status === 409 && data?.code === 'membership_active')) {
+      // Access changed in another session. Discard the old selection before reloading the invitation.
+      untick();
+      location.reload();
+      return;
+    }
     busy = false;
     lock(false);
     if (status === 409) {
@@ -272,9 +282,12 @@
 
   // A page brought back from the back/forward cache (Back from Mercado Pago) keeps its script state: its ticks, and the
   // button off while the browser was leaving. The member starts the acceptance again.
-  window.addEventListener('pageshow', (event) => { if (event.persisted) return reset(); });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) return Promise.all([reset(), showEmail()]); });
 
   async function showEmail() {
+    const request = ++emailRequest;
+    els.emailStep.hidden = true;
+    els.email.textContent = '';
     let email = '';
     try {
       const res = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
@@ -282,6 +295,7 @@
     } catch {
       // Without it the line is hidden, never shown without the address.
     }
+    if (request !== emailRequest) return;
     els.email.textContent = email;
     els.emailStep.hidden = !email;
   }

@@ -1441,7 +1441,13 @@ export function createApp({
   const nodeRequestEmailLimiter=createWindowRateLimiter({windowMs:24*60*60*1000,limit:nodeRequestLimit.perEmail});
   const nodeRequestEmailKey=email=>`node-request-email:${createHash('sha256').update(email).digest('hex')}`;
   const nodeRequestWriteLimiter=createWindowRateLimiter({windowMs:60000,limit:30});
-  const hasFounderAccess = async id => Boolean((await trainingStore?.getTerm(id, new Date(now()).toISOString()))?.active);
+  const founderTerm = (id, at = now()) => trainingStore?.getTerm(id, new Date(at).toISOString());
+  const hasFounderAccess = async id => Boolean((await founderTerm(id))?.active);
+  async function hasActiveFounderMembership(id, at) {
+    const term = await founderTerm(id, at);
+    if (typeof term?.active !== 'boolean') throw new Error('Founder membership status unavailable');
+    return term.active;
+  }
   const nodeRequestApi=nodeRequestStore?createNodeRequestApi({store:nodeRequestStore,notify:nodeRequestNotice,hasFounderAccess,sameOrigin,send,now,
     ipAllowed:(req,res)=>throttle(nodeRequestIpLimiter,res,req,null,'node-request'),
     emailAllowed:(email,res)=>{
@@ -1870,9 +1876,14 @@ export function createApp({
               const rows=await store.listPending();
               send(res,200,{open:now()<OFFER_ENDS_AT,applications:rows.map(({id,email,reason,created_at})=>({id,email,reason,createdAt:created_at}))});
             } else {
+              const at = now(), open = at < OFFER_ENDS_AT;
+              if (await hasActiveFounderMembership(account.id, at)) {
+                send(res, 200, { open, eligible: false, activeMembership: true, application: null });
+                return;
+              }
               const claimed=await store.claimed(account.id);
               const application=claimed ? null : await store.application(account.id);
-              send(res,200,{open:now()<OFFER_ENDS_AT,eligible:Boolean(claimed),application:application?.status || null});
+              send(res,200,{open,eligible:Boolean(claimed),application:application?.status || null});
             }
             return;
           }
@@ -1906,7 +1917,7 @@ export function createApp({
           const eligible=await store.claim(account.id,{codeHash:code?hashInvitation(code):null,verifiedEmail});
           send(res,eligible?200:403,eligible?{eligible:true}:{code:'invitation_invalid'});return;
         } catch(error) {
-          if(error.status && error.status <500 && error.expose !== false) throw error;
+          if(isWrite && error.status && error.status <500 && error.expose !== false) throw error;
           await reportAnswer(req,503,error);send(res,503,{code:'admission_unavailable'});return;
         }
       }
@@ -1923,10 +1934,11 @@ export function createApp({
         if (!option || !accept || typeof accept !== 'object' || ACCEPTANCES.some((key) => accept[key] !== true)) { send(res, 400, { code: 'acceptance_invalid' }); return; }
         if (body.version !== FUNDADORES_2027.version) { send(res, 409, { code: 'terms_changed', version: FUNDADORES_2027.version }); return; }
         const at = now(), membership = membershipState(billingEnv, at);
-        if (membership.state === 'ended') { send(res, 410, { code: 'offer_ended' }); return; }
         const offered = membership.options.find((entry) => entry.id === option);
-        if (!offered) { send(res, 503, { code: 'membership_unavailable' }); return; }
         try {
+          if (await hasActiveFounderMembership(sessionUser.id, at)) { send(res, 409, { code: 'membership_active' }); return; }
+          if (membership.state === 'ended') { send(res, 410, { code: 'offer_ended' }); return; }
+          if (!offered) { send(res, 503, { code: 'membership_unavailable' }); return; }
           if (!repository.admissions || !await repository.admissions.claimed(sessionUser.id)) {send(res,403,{code:'invitation_required'});return;}
         } catch(error) {await reportAnswer(req,503,error);send(res,503,{code:'membership_unavailable'});return;}
         // Only an acceptance that would be stored spends the hourly budget, and one that fails to be gives it back.

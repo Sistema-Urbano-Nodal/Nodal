@@ -143,6 +143,18 @@ test('continuing records the acceptance with exactly the chosen option, the term
  assert.equal(once.posts()[0].body.option,'once');
 });
 
+test('a membership activation or lost invitation clears stale payment authorizations and reloads access',async()=>{
+ for (const answer of [{status:409,data:{code:'membership_active'}},{status:403,data:{code:'invitation_required'}}]) {
+  const p=await page({answers:[answer]});
+  p.choose('once');p.tickAll();
+  await p.submit();await flush();
+  assert.deepEqual(p.assigned,['reload']);
+  assert.equal(p.nodes.payContinue.disabled,true);
+  assert.ok(p.boxes.every(box=>!box.checked));
+  assert.equal(p.posts().length,1);
+ }
+});
+
 test('a double click posts once',async()=>{
  let release;const pending=new Promise(resolve=>{release=resolve;});
  const p=await page({answers:[pending]});
@@ -321,8 +333,15 @@ test('a contact email with a "%" stays the same address in its mail link',async(
 });
 
 test('the purchase box shows the email of the member’s NODAL account to pay with',async()=>{
- const p=await page();
+ const me={user:{email:'ana@example.test'}};
+ const p=await page({me});
  assert.equal(p.nodes.payEmail.textContent,'ana@example.test');assert.equal(p.nodes.payEmailStep.hidden,false);
+ me.user.email='new@example.test';
+ const restored=p.pageshow(true);
+ assert.equal(p.nodes.payEmailStep.hidden,true);
+ assert.equal(p.nodes.payEmail.textContent,'');
+ await restored;
+ assert.equal(p.nodes.payEmail.textContent,'new@example.test');assert.equal(p.nodes.payEmailStep.hidden,false);
  const anonymous=await page({me:null});
  assert.equal(anonymous.nodes.payEmail.textContent,'');assert.equal(anonymous.nodes.payEmailStep.hidden,true,'no empty slot when the email is unknown');
 });

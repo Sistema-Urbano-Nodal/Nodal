@@ -11,6 +11,7 @@ import { createSupabaseRepository } from '../server/supabase.js';
 import { FIIU_COURSE_PERK } from '../server/course-perks.js';
 import { FUNDADORES_2027 } from '../server/membership-offer.js';
 import { createFounderAdmissions, hashInvitation } from '../server/founder-admissions.js';
+import { createTrainingStore } from '../server/training-store.js';
 
 /* The Founder Membership 2027 (docs/superpowers/specs/2026-12-01-nodal-fundadores-design.md). Every app here gets its own
    billing settings and clock: Vercel runs the suite with the production environment, and on any date. */
@@ -52,7 +53,7 @@ async function boot(t, { billingEnv = OPEN, now = () => BEFORE, pilotMode = fals
     if (admitted) seedAdmission(db,user);
     return { user, cookie: createSession(db, user.id).cookie.split(';')[0] };
   };
-  return { db, base, member };
+  return { db, base, member, repository };
 }
 const valid = (option = 'once') => ({ option, version: VERSION, accept: { terms: true, payment: true, renewal: true } });
 const accept = (base, cookie, body, headers = {}) => fetch(`${base}/api/membership/acceptances`, {
@@ -116,6 +117,56 @@ test('Founder admission binds a reviewed application or a one-time invitation to
   at=ENDS;
   assert.equal((await call(route,ana))[1].open,false);
   assert.equal((await call(desk,staff,{action:'invite',email:'late@example.test'}))[0],410);
+});
+
+test('an active 2027 term prevents another checkout including after the offer closes and for legacy members without an invitation', async t => {
+  let at = BEFORE;
+  const {db, base, member, repository} = await boot(t, {admitted:false, now:() => at});
+  const legacy = member('Legacy Founder', 'legacy@example.test');
+  const current = member('Invited Founder', 'invited@example.test');
+  seedAdmission(db, current.user);
+  const training = createTrainingStore({db});
+  const admission = async cookie => {
+    const response = await fetch(base + '/api/membership/admission', {headers:{Cookie:cookie}});
+    assert.equal(response.status, 200);
+    return response.json();
+  };
+
+  await repository.grantFounder(current.user.id, new Date(at).toISOString());
+  assert.deepEqual(await admission(current.cookie), {open:true, eligible:true, application:null});
+  const first = await accept(base, current.cookie, valid());
+  assert.equal(first.status, 201, 'a badge alone permits checkout');
+  assert.deepEqual(await admission(current.cookie), {open:true, eligible:true, application:null}, 'accepting terms is not active membership');
+  const original = rows(db);
+  await training.setMemberTerm(legacy.user.id, 'active', at, 'FUNDADORES-2027-v1');
+  await training.setMemberTerm(current.user.id, 'active', at, VERSION);
+  for (const instant of [BEFORE, ENDS]) {
+    at = instant;
+    for (const {cookie} of [legacy, current]) {
+      assert.deepEqual(await admission(cookie), {open:at < ENDS, eligible:false, activeMembership:true, application:null});
+      for (const option of ['once', 'installments']) {
+        const answer = await accept(base, cookie, valid(option));
+        assert.equal(answer.status, 409);
+        assert.deepEqual(await answer.json(), {code:'membership_active'});
+      }
+    }
+  }
+  assert.deepEqual(rows(db), original, 'the existing consent remains intact and no new acceptance was recorded');
+});
+
+test('member admission and checkout remain unavailable when the reconciled term cannot be read', async t => {
+  const failing = {getTerm:async () => { throw Object.assign(new Error('term lookup failed'), {status:404}); }};
+  for (const trainingStore of [failing, null]) {
+    const {db, base, member} = await boot(t, {trainingStore});
+    const {cookie} = member();
+    const admission = await fetch(base + '/api/membership/admission', {headers:{Cookie:cookie}});
+    assert.equal(admission.status, 503);
+    assert.deepEqual(await admission.json(), {code:'admission_unavailable'});
+    const purchase = await accept(base, cookie, valid());
+    assert.equal(purchase.status, 503);
+    assert.deepEqual(await purchase.json(), {code:'membership_unavailable'});
+    assert.deepEqual(rows(db), []);
+  }
 });
 
 test('the desk re-invites an unclaimed email: a decline is undone and a lost code replaced, a claimed invitation stays as it is', async t => {

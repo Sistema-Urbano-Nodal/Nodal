@@ -15,7 +15,9 @@
     pending:['Your application is under review.','Tu postulación está en revisión.','Sua candidatura está em análise.'],
     approved:['Your application was approved. Verify your invited account email or enter your invitation code.','Tu postulación fue aprobada. Verifica el correo invitado o introduce tu código de invitación.','Sua candidatura foi aprovada. Verifique o e-mail convidado ou informe seu código de convite.'],
     declined:['Your application was not selected for this group.','Tu postulación no fue seleccionada para este grupo.','Sua candidatura não foi selecionada para este grupo.'],
-    eligible:['Invitation verified. You can choose how to pay.','Invitación verificada. Puedes elegir cómo pagar.','Convite verificado. Escolha como pagar.'],
+    eligible:['Invitation verified.','Invitación verificada.','Convite verificado.'],
+    active:['Your 2027 Founder Membership is active.','Tu membresía Fundador 2027 está activa.','Sua membresia Fundador 2027 está ativa.'],
+    signIn:['Sign in again to continue.','Vuelve a iniciar sesión para continuar.','Entre novamente para continuar.'],
     invalid:['We could not verify an invitation for this account or code.','No encontramos una invitación válida para esta cuenta o código.','Não encontramos um convite válido para esta conta ou código.'],
     expired:['Applications closed on 11 January 2027.','Las postulaciones cerraron el 11 de enero de 2027.','As candidaturas encerraram em 11 de janeiro de 2027.'],
     error:['We could not complete this request. Please try again.','No pudimos completar la solicitud. Vuelve a intentarlo.','Não foi possível concluir a solicitação. Tente novamente.'],
@@ -38,8 +40,9 @@
   function render() {
     for (const item of root.querySelectorAll('[data-admission-label]')) item.textContent = t(item.dataset.admissionLabel);
     if (panel) {
-      byId('verifyInvitation').hidden = !current.open || current.eligible;
-      byId('apply').hidden = !current.open || current.eligible || Boolean(current.application);
+      const canApply = current.open && !current.eligible && !current.activeMembership;
+      byId('verifyInvitation').hidden = !canApply;
+      byId('apply').hidden = !canApply || Boolean(current.application);
       byId('founderApplyLink').hidden = byId('apply').hidden;
       byId('retryAdmission').hidden = !loadFailed;
     } else {
@@ -61,17 +64,30 @@
       }
     }
     for (const button of root.querySelectorAll('button')) button.disabled = busy;
-    const state = message || (current.open === false ? 'expired' : panel ? (current.eligible ? 'eligible' : current.application) : (current.open && !list.length ? 'empty' : ''));
+    let state = message;
+    if (!state && current.activeMembership) state = 'active';
+    if (!state && current.open === false) state = 'expired';
+    if (!state && panel) state = current.eligible ? 'eligible' : current.application;
+    if (!state && desk && current.open && !list.length) state = 'empty';
     status.textContent = state ? t(state) + (code ? ' · ' + code : '') : '';
   }
   async function request(body) {
-    const options = {credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout(30000)};
+    const options = {credentials:'same-origin',headers:{Accept:'application/json'}};
+    if (typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function') {
+      options.signal = AbortSignal.timeout(30000);
+    }
     if (body) {
       options.method='POST';
       options.headers['Content-Type']='application/json';
       options.body=JSON.stringify(body);
     }
     const response = await fetch(url,options);
+    if (response.status === 401) {
+      const applying = body?.action === 'apply' || new URLSearchParams(window.location.search).get('apply') === '1';
+      const next = desk ? '/admin.html#founders' : applying ? '/payments.html?apply=1' : '/payments.html';
+      window.location.assign('/login.html?next=' + encodeURIComponent(next));
+      throw new Error('signIn');
+    }
     const result = await response.json();
     if (!response.ok) {
       const errors = {offer_ended:'expired',admission_conflict:'conflict',verify_invitation:'verifyExisting',invitation_invalid:'invalid'};
@@ -79,14 +95,15 @@
     }
     return result;
   }
+  function publishAdmission() {
+    window.nodalFounderAdmission = {eligible:current.eligible === true,activeMembership:current.activeMembership === true};
+    window.dispatchEvent(new Event('nodal-founder-admission'));
+  }
   async function refresh() {
     current = await request();
     loadFailed = false;
     if (desk) list = current.applications;
-    else {
-      window.nodalFounderAdmission = {eligible:current.eligible === true};
-      window.dispatchEvent(new Event('nodal-founder-admission'));
-    }
+    else publishAdmission();
   }
   async function update(body) {
     if (busy) return;
@@ -101,7 +118,7 @@
       try { await refresh(); }
       catch (error) {loadFailed=true; if (!code) throw error;}
     } catch (error) {
-      message=Object.hasOwn(words,error.message) ? error.message : 'error';
+      message=Object.prototype.hasOwnProperty.call(words,error.message) ? error.message : 'error';
       if (message==='expired') current.open=false;
     } finally {
       busy=false;
@@ -113,6 +130,16 @@
     }
   }
   if (panel) {
+    window.addEventListener('pageshow',event=>{
+      if (!event.persisted) return;
+      // A different member may have signed in while this page was in the back/forward cache.
+      current={};
+      byId('invitationCode').value='';
+      byId('applicationReason').value='';
+      publishAdmission();
+      if (busy) {window.location.reload();return;}
+      update();
+    });
     byId('verifyInvitation').addEventListener('submit',event=>{
       event.preventDefault(); update({action:'verify',code:byId('invitationCode').value});
     });
