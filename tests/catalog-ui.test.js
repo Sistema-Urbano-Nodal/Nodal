@@ -367,8 +367,8 @@ test('the homepage explains the benefits and shows the dated count before descri
   for(const id of ['problem','insight','knowledge','partners','leaderRow','urbanismo','platform']){
     assert.equal(html.split('id="'+id+'"').length,2,id);
   }
-  assert.ok(html.includes('<strong>525</strong>'));
-  assert.match(html,/NODAL registration records, 14 November 2026. Includes team accounts/);
+  assert.match(html,/<strong>525<\/strong> <span data-i18n="home\.census">people registered in the NODAL network<\/span>/);
+  assert.match(html,/NODAL registration records, 14 November 2026\. Includes team members\./);
   assert.match(html,/href="resources\.html#opportunities" data-i18n="home\.benefitOpps"/);
   assert.match(html,/href="knowledge\.html" data-i18n="home\.benefitLearn"/);
   assert.doesNotMatch(html,/href="opportunities\.html\?kind=/);

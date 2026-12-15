@@ -124,7 +124,7 @@ test('no page, dictionary or offer the member sees calls the membership Nodal Fu
 test('no copy left from the Supporting membership contradicts the terms: no twelve months from the payment, no membership that does not renew',()=>{
  const dict=console_(),rows=pilot();
  const texts=[payments,landing,...LANGS.flatMap(lang=>Object.entries(dict[lang]).filter(([key])=>key.startsWith('y.fund.')).map(([,value])=>value)),
-  ...['es','pt'].flatMap(lang=>{const api=shared(lang);return ['home.founder','home.founderYear','home.founderPrice','home.founderTraining','home.deadline'].map(key=>api.t(key));}),
+  ...['es','pt'].flatMap(lang=>{const api=shared(lang);return ['home.founder','home.founderYear','home.founderTraining','home.deadline'].map(key=>api.t(key));}),
   ...['supportersOnly','supportersNote','supportersNoteOpen','supportersNoteEnded','becomeSupporter','participantsSupporters'].flatMap(key=>rows[key])];
  for(const text of texts)assert.doesNotMatch(text,/12 months from|12 meses desde|12 meses a partir|doesn['’]t renew|does not renew by itself|no se renueva sola|não renova sozinha|Supporting membership|membresía de apoyo|assinatura de apoio/i,text.slice(0,80));
  // The dictionaries no longer carry the Mercado Pago links page or the Supporter courses lines.

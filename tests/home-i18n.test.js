@@ -12,8 +12,8 @@ const HTML=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8
 const HOME_KEYS=[...new Set([...HTML.matchAll(/data-i18n(?:-content|-aria-label)?="((?:home|homeAbout|graph|platform|profile|uc|mem)\.[^"]+)"/g)].map(([,key])=>key))].sort();
 const SNAPSHOTS={
   "home": {
-    "es": "521a63c9890ad563f434badde967f7cc200be39047ebf0ab2bde7ec826875d02",
-    "pt": "02163470ea4fcc1c62b74d3354b8e0d56ec3564069c359c2427242bb774ae846"
+    "es": "ec210312578c44faa1c80a3c0b3af7aa0719776ad29db89fbbfb79ffbb94a02f",
+    "pt": "1c03d84cc118b64edf3e6488d638fc2dd44c93b05bba42e8e2cc364d7dce5ce4"
   },
   "nonhome": {
     "es": "3b244ad00449ce049e20c6afe7206bac37073649e7167473714e8ebbeb539ed4",
@@ -85,7 +85,7 @@ test('original markup and lazy graph labels switch ES/PT and restore captured En
   api.apply('es');assert.match(hero.textContent,/Conecta, aprende y/);assert.equal(graph.textContent,'Empieza desde necesidades reales y experiencia vivida');
   api.apply('en');assert.equal(hero.textContent,'Original English introduction');assert.equal(graph.textContent,'Start from real needs and lived experience');
 });
-test('the benefits, plan prices, snapshot, fictional profile and framework switch languages and restore the English markup',()=>{
+test('the benefits, network count, fictional profile and framework switch languages and restore the English markup',()=>{
   const rows=[...HTML.matchAll(/data-i18n="(home\.[^"]+)">([^<]+)</g)];
   const nodes=rows.map(([,i18n,textContent])=>({dataset:{i18n},textContent}));
   const english=nodes.map(n=>n.textContent), {api}=load('home',nodes);
@@ -99,13 +99,14 @@ test('the benefits, plan prices, snapshot, fictional profile and framework switc
   assert.match(api.t('home.example'),/ficticio/i);
   for(const lang of ['es','pt']){
     api.apply(lang);
-    assert.match(api.t('home.founderMonthly'),/S\/ 41,58/);
-    assert.match(api.t('home.founderPrice'),/S\/ 499/);
+    assert.equal(api.t('home.census'),lang==='es'?'personas registradas en la red NODAL':'pessoas cadastradas na rede NODAL');
+    assert.doesNotMatch(api.t('home.censusSource'),/cuentas|contas/);
+    assert.doesNotMatch(nodes.map(node=>node.textContent).join(' '),/S\/\s*\d|41[.,]58/);
     for(const node of nodes) assert.notEqual(api.t(node.dataset.i18n), node.dataset.i18n);
   }
   assert.deepEqual(values('mobility','publicSpace','urbanData'),['Mobilidade','Espaço público','Dados urbanos']);
   api.apply('en');
   assert.deepEqual(nodes.map(n=>n.textContent),english);
-  assert.match(api.t('home.founderMonthly'),/S\/ 41\.58/);
+  assert.equal(api.t('home.census'),'people registered in the NODAL network');
   assert.match(HTML,/training-city-684\.webp 684w, \/assets\/training-city\.webp 1368w[\s\S]*Steffen Schmitz[\s\S]*CC BY-SA 4.0/);
 });

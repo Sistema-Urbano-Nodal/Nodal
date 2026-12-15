@@ -33,7 +33,8 @@ test('the public offer describes co-design, pilot, training and renewal consiste
     const part=block(html,lang),text=plain(part);
     for(const phrase of copies[lang])assert.ok(text.includes(phrase),phrase);
     assert.ok(text.includes('Chelas Urbanas'));
-    assert.equal((part.match(/<details>/g)||[]).length,3);
+    const faq=part.split('id="'+lang+'-faq"')[1].split('</section>')[0];
+    assert.equal((faq.match(/<details\b/g)||[]).length,4);
     for(const area of ['fund-hero','cta-band fund-join']){
       const section=part.split('class="'+area+'"')[1].split('</section>')[0];
       assert.match(section,/href="payments\.html\?apply=1#apply" data-fund-join>/);
@@ -69,6 +70,16 @@ test('the monthly equivalents and payment schedules correspond to the offer in a
       assert.ok(row.includes(total),total);
       const monthly=(Number(total.split(' ')[1])/12).toLocaleString(lang==='en'?'en-GB':lang==='es'?'es-PE':'pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2}).replace(lang==='es'?'.':'_',',');
       assert.ok(row.includes('S/ '+monthly),lang+' '+monthly);
+      if(id==='once'){
+        const faq=part.split('id="'+lang+'-faq"')[1].split('</section>')[0];
+        const questions=[...faq.matchAll(/<details data-fund-annual>\s*<summary>([^<]+)<\/summary>\s*<p>([^<]+)<\/p>/g)];
+        assert.equal(questions.length,1,lang);
+        const [,question,answer]=questions[0];
+        assert.ok(question.includes('S/ '+monthly));
+        assert.match(question,({es:/mensual\?/,en:/monthly charge\?/,pt:/mensal\?/})[lang]);
+        assert.ok(answer.includes(total));
+        assert.match(answer,lang==='pt'?/^Não\./:/^No\./);
+      }
       if(id==='installments')assert.equal(row.split(options.installments.each).length-1,options.installments.count);
     }
     assert.ok(part.includes(FUNDADORES_2027.additionalTrainingDiscountPercent+'%'));
@@ -225,7 +236,7 @@ test('the page works under the strict CSP: no inline script, style or handler, a
   assert.ok(scripts.every(([, , body]) => body === ''), 'no inline script');
   assert.ok(html.lastIndexOf('<script') < html.indexOf('</head>'));
   const sheets = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map(match => match[1]);
-  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=20261202b', 'fundadores.css?v=20261201a', 'public-pages.css?v=20261202a']);
+  assert.deepEqual(sheets, ['locale.css?v=20261123h', 'fonts.css?v=20260911b', 'styles.css?v=20261215a', 'fundadores.css?v=20261201a', 'public-pages.css?v=20261202a']);
 });
 
 test('the page has a description, the NODAL icon, and the site’s header and footer', () => {

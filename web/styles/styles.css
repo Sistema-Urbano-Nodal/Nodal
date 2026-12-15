@@ -879,8 +879,8 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
 body[data-page="home"] .headline { text-wrap: balance; }
 body[data-page="home"] .word-infra { color: var(--green-deep); }
 .home-census { padding-block: clamp(35px, 5vw, 64px); background: var(--green-soft); color: var(--ink); }
-.home-census h2 { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; }
-.home-census strong { font-size: clamp(58px, 8vw, 108px); line-height: .95; letter-spacing: -.065em; color: var(--green-deep); }
+.home-census h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 24px; }
+.home-census strong { font-size: clamp(58px, 8vw, 108px); line-height: .95; letter-spacing: normal; color: var(--green-deep); }
 .home-census h2 span { max-width: 23ch; font-size: clamp(22px, 2.8vw, 39px); line-height: 1.1; }
 .home-census p { margin-top: 14px; color: var(--ink-2); font-size: .9rem; }
 .home-about, .profile { padding-bottom: 0; }
@@ -890,8 +890,6 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .home-about .street-steps li { border-top: 1px solid var(--hairline); padding: 16px 0 0; }
 .resources h3 .link-arrow { margin-top: 0; }
 .plan-occasion { margin-top: 7px; }
-.plan-pro .price { font-size: clamp(25px, 2.5vw, 36px); font-weight: 700; color: white; }
-.plan-monthly { font-size: .92rem; color: var(--green-pastel); }
 .profile-copy .btn { margin-top: 24px; }
 /* The example member sits on the page as type, not in a box. The interest the visitor shares is marked with the
    hero's highlighter; the other interests are plain lines. */

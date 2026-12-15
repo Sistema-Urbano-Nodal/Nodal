@@ -690,14 +690,14 @@ test('the payments page remains available during the pilot before and after chec
 
 
 
-test('the public homepage shows the annual price and links to the Founder application information', async t => {
+test('the public homepage directs visitors to the Founder page for pricing and applications', async t => {
   const base=await boot(t);
   const res=await fetch(base+'/');
   assert.equal(res.status,200);
   const html=await res.text();
   assert.match(html,/href="fundadores\.html" data-i18n="home\.apply"/);
-  assert.match(html,/S\/ 499 per year/);
-  assert.match(html,/Equivalent to S\/ 41\.58 per month/);
+  assert.doesNotMatch(html,/S\/\s*(?:499|41[.,]58|275|550)/);
+  assert.match(html,/525<\/strong> <span data-i18n="home\.census">people registered/);
 });
 
 test('city search proxies global city provider for authenticated profile autocomplete', async (t) => {

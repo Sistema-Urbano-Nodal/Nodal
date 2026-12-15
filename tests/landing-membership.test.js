@@ -11,8 +11,7 @@ test('free and Founder plans separate their different levels of access, with the
   assert.deepEqual(keys(free),['home.freeProfile','home.freeNews','home.freeDesign','home.freeChelas','home.freeTraining']);
   assert.match(free,/login\.html\?next=\/dashboard\.html#signupForm/);
   assert.deepEqual(keys(founder),['home.founderBadge','home.founderNews','home.founderMentors','home.founderChelas','home.founderTraining','home.founderProjects']);
-  assert.match(founder,/S\/ 499 per year/);
-  assert.match(founder,/Equivalent to S\/ 41\.58 per month/);
+  assert.doesNotMatch(founder,/class="(?:price|plan-monthly)"|home\.founder(?:Price|Monthly)/);
   assert.match(founder,/href="fundadores\.html" data-i18n="home\.apply"/);
   assert.doesNotMatch(free+founder,/href="payments|data-billing-/);
 });
@@ -32,5 +31,5 @@ test('the hero and closing band invite an application to the public offer, with 
     assert.match(section,/data-i18n="home\.apply"/);
   }
   assert.match(html,/Applications close on 11 January 2027/);
-  assert.match(html,/<details>\s*<summary data-i18n="home\.faqMonthly">/);
+  assert.doesNotMatch(html,/home\.faqMonthly|S\/\s*\d|41[.,]58/);
 });
