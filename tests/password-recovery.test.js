@@ -331,6 +331,18 @@ test('recovery requests still run where AbortSignal has no timeout (Safari befor
   const h=ui(async()=>response({ok:true},202),{search:''});h.context.AbortSignal={};h.nodes.get('recoveryEmail').value='member@example.test';await h.submit('recoveryRequest');
   assert.equal(h.calls.length,1);assert.equal(h.calls[0].options.signal,undefined);assert.match(h.nodes.get('recoveryMessage').textContent,/If an account uses this email/);
 });
+test('a weak new password leaves the reset form and unspent code available',async()=>{
+  const h=ui(async()=>response({code:'recovery_password_weak'},400));
+  h.nodes.get('recoveryPassword').value=h.nodes.get('recoveryConfirm').value='Password123';
+  await h.submit('recoveryReset');
+  assert.equal(h.nodes.get('recoveryReset').hidden,false);
+  assert.match(h.nodes.get('recoveryMessage').textContent,/less common password/);
+  h.lang('es');
+  assert.match(h.nodes.get('recoveryMessage').textContent,/contraseña menos común/);
+  await h.submit('recoveryReset');
+  assert.equal(h.calls[1].body.code,'one-use-code');
+});
+
 test('reset UI refuses passwords over the provider limit of 72 UTF-8 bytes before spending the code',async()=>{
   for(const password of ['x'.repeat(73),'é'.repeat(37),'\u{1F600}'.repeat(19)]){
     const h=ui(async()=>response({ok:true,passwordChanged:true}));

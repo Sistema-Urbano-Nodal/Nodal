@@ -78,13 +78,21 @@ function optionalDate(value, name, { endOfDay = false } = {}) {
   return new Date(parsed).toISOString();
 }
 
+// Recheck stored URLs when projecting older records. Do not publish userinfo from a pasted link.
+export function publicCatalogUrl(value) {
+  if (typeof value !== 'string' || !/^https:\/\/[^/?#\\\s]/i.test(value) || /[\\\u0000-\u001f\u007f]/.test(value)) return '';
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
+  } catch { return ''; }
+}
+
 function httpsUrl(value, name, { required = false } = {}) {
   const text = plainString(value, name, 2000, { required });
   if (!text) return '';
-  let parsed;
-  try { parsed = new URL(text); } catch { throw new Error(`${name} must be a valid HTTPS URL`); }
-  if (parsed.protocol !== 'https:') throw new Error(`${name} must use HTTPS`);
-  return parsed.toString();
+  const url = publicCatalogUrl(text);
+  if (!url) throw new Error(`${name} must be a public HTTPS URL without credentials`);
+  return url;
 }
 
 function readObject(value, name) {

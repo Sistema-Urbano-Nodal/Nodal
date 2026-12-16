@@ -1,4 +1,4 @@
-import { newId, identifier, fail, normalizeCourse, normalizeModule, normalizeIntake, normalizePost, normalizeFeedback, decodeAttachment, attachmentFilename, text, csv, INTAKE_FIELDS, FEEDBACK_ACTIONS, decodeCursor, encodeCursor } from './courses-domain.js';
+import { newId, identifier, fail, normalizeCourse, normalizeModule, normalizeIntake, normalizePost, normalizeFeedback, decodeAttachment, attachmentFilename, text, csv, INTAKE_FIELDS, FEEDBACK_ACTIONS, decodeCursor, encodeCursor, COURSE_ATTACHMENT_TYPES, MAX_ATTACHMENT_BYTES } from './courses-domain.js';
 import {createCourseParticipants} from './course-participants.js';
 import {createFinalSurvey, FINAL_SURVEY, allRows, membersForRows as membersOf} from './course-final-survey.js';
 import {createCoursePerks} from './course-perks.js';
@@ -55,7 +55,7 @@ function samePost(post, input, courseId, moduleId) {
     ['links','attachmentIds'].every(key => sortedJson(post[key]) === sortedJson(input[key]));
 }
 export async function bodyJson(req, limit = 64 * 1024) {
-  if (!String(req.headers['content-type'] || '').toLowerCase().startsWith('application/json')) fail('JSON request required',415);
+  if (!/^application\/json\s*(?:;|$)/i.test(req.headers['content-type'] ?? '')) fail('JSON request required',415);
   let length=0,over=false;const chunks=[];
   // Past the cap the rest is read and dropped: leaving the loop destroys the request and resets the connection (server.js tooLarge).
   for await(const chunk of req) { if(over)continue;length+=chunk.length;if(length>limit){over=true;chunks.length=0;continue;}chunks.push(chunk); }
@@ -310,27 +310,29 @@ export function createCourseApi({store,userRepository,sameOrigin,trainingStore=s
     }
     let match=path.match(/^\/api\/course-attachments\/([^/]+)$/);
     if(match&&req.method==='GET') {
-      const attachment=await findOne('attachments',{id:identifier(match[1])});
-      if(!attachment||attachment.status!=='ready')fail('file unavailable',404);
+      const id=identifier(match[1]);
+      const attachment=await findOne('attachments',{id});
+      if(!attachment || !sameIdentifier(attachment.id,id) || attachment.status!=='ready' ||
+         !['post','material'].includes(attachment.purpose) || !COURSE_ATTACHMENT_TYPES.includes(attachment.mime) ||
+         !Number.isSafeInteger(attachment.size) || attachment.size<1 || attachment.size>MAX_ATTACHMENT_BYTES)fail('file unavailable',404);
       const {module,...fileAccess}=await moduleAccess(attachment.courseId,attachment.moduleId,user);
       if(attachment.purpose==='material'&&!isStaff(user)&&!referencesMaterial(module,attachment.id))fail('file unavailable',404);
       if(attachment.purpose!=='material'&&!isStaff(user)&&attachment.userId!==user.id) {
-        const [posts,hidden]=await Promise.all([all('posts',{moduleId:attachment.moduleId,userId:attachment.userId,deletedAt:null}),newJoinerView(attachment.courseId,user,fileAccess)?hiddenFromNewJoiner(module):null]);
+        const [posts,hidden]=await Promise.all([all('posts',{courseId:attachment.courseId,moduleId:attachment.moduleId,userId:attachment.userId,deletedAt:null}),newJoinerView(attachment.courseId,user,fileAccess)?hiddenFromNewJoiner(module):null]);
         // A new joiner gets a file only from a post they can see.
         if(!posts.some(post=>!post.deletedAt&&post.attachmentIds.some(id=>sameIdentifier(id,attachment.id))&&!hidden?.(post)))fail('file unavailable',404);
       }
-      // An id never names other bytes, so after the access checks above the browser may keep the file privately and
-      // revalidate with its id: a 304 then costs no Storage read.
+      // A post can be withdrawn or a module unpublished in any course. Recheck access on each open.
+      // An id always names the same bytes, so an authorized 304 still costs no Storage read.
       const etag=`"${attachment.id.toLowerCase()}"`;
-      // Founder seats can be withdrawn between opens. Revalidate their files against the current enrollment.
-      const cacheControl=perks.applies(attachment.courseId)||fileAccess.trainingConfigured?'private, no-cache':'private, max-age=86400, immutable';
-      const caching={'Cache-Control':cacheControl,ETag:etag,Vary:'Cookie'};
+      const caching={'Cache-Control':'private, no-cache',ETag:etag,Vary:'Cookie'};
       if(matchesEtag(req.headers['if-none-match'],etag)){send(res,304,'',caching);return true;}
       // The teaching team opens every participant's files, often in one sitting (a class's assignments easily pass
       // 64 MB in ten minutes), so staff accounts are not budgeted.
       const budget=isStaff(user)?{ok:true}:downloads.take(`download:${user.id}`,attachment.size);
       if(!budget.ok){send(res,429,{error:'download limit reached; try again later',code:'download_rate'},{'Retry-After':String(budget.retryAfter)});return true;}
       const bytes=await store.getFile(attachment);
+      if(bytes.length!==attachment.size)fail('attachment storage unavailable',502);
       const filename=attachmentFilename(attachment.name,attachment.mime);
       send(res,200,bytes,{...caching,'Content-Type':attachment.mime,'Content-Disposition':`attachment; filename="${filename.replace(/[^a-zA-Z0-9._ -]/g,'_')}"; filename*=UTF-8''${encodeURIComponent(filename)}`,'Content-Security-Policy':"default-src 'none'; sandbox",'Content-Length':String(bytes.length)});
       return true;

@@ -115,7 +115,7 @@ export async function serveWorkspace({ req, res, url, actor, store, send, sameOr
     const attachmentId = id(fileRoute[2], 'attachmentId');
     const op = fileRoute[1] === 'workspace' ? 'attachment' : 'exportAttachment';
     const file = await store.execute(actor.id, op, {attachmentId});
-    return downloadWorkspaceAttachment({res,send,file,inline:url.searchParams.get('inline')==='1',actorId:actor.id,downloads});
+    return downloadWorkspaceAttachment({res,send,file,attachmentId,inline:url.searchParams.get('inline')==='1',actorId:actor.id,downloads});
   }
   let op, data;
   if (req.method === 'GET') {

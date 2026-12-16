@@ -113,6 +113,25 @@ test('sign-in and signup still send their request where AbortSignal has no timeo
 
 // A tiny localStorage: the login page remembers where a sign-in should return to.
 const memoryStorage=(entries={})=>({data:{...entries},getItem(k){return k in this.data?this.data[k]:null;},setItem(k,v){this.data[k]=String(v);},removeItem(k){delete this.data[k];}});
+test('provider callback fields never enter sign-in history or the saved return, including after a checkout detour', async () => {
+  const storage = memoryStorage();
+  const path = '/payments.html?apply=1&access_token=sample&refresh_token=sample#apply';
+  const search = '?next=' + encodeURIComponent(path) + '&lang=es&token_hash=sample&access_token=sample';
+  const h = harness(undefined, search, storage, '#provider_token=sample');
+  const expected = '/payments.html?apply=1#apply';
+  assert.deepEqual(h.context.history.calls, ['/login.html?next=' + encodeURIComponent(expected) + '&lang=es']);
+  assert.equal(JSON.parse(storage.getItem('nodal.returnTo')).path, expected);
+  h.valid();
+  await h.submit('loginForm');
+  assert.equal(h.assigned(), expected);
+
+  const old = memoryStorage({'nodal.returnTo': JSON.stringify({path:'/profile.html?id=1#token_hash=sample',at:Date.now()})});
+  const back = harness(undefined, '', old);
+  assert.equal(JSON.parse(old.getItem('nodal.returnTo')).path, '/profile.html?id=1');
+  back.valid();
+  await back.submit('loginForm');
+  assert.equal(back.assigned(), '/profile.html?id=1');
+});
 test('a sign-in without a destination opens the member console, not the course pilot',async()=>{
  const h=harness();h.valid();await h.submit('loginForm');assert.equal(h.assigned(),'/dashboard.html');
 });
@@ -144,6 +163,18 @@ test('a remembered check-in never carries its one-minute code, so a later sign-i
  await first.submit('loginForm');assert.equal(first.assigned(),checkin,'signing in straight away still finishes the scan');
  storage.setItem('nodal.returnTo',JSON.stringify({path:checkin,at:Date.now()}));
  const later=harness(undefined,'',storage);later.valid();await later.submit('loginForm');assert.equal(later.assigned(),'/fiiu-checkin.html?a=day0-lab');
+});
+test('check-in aliases also keep the one-time screen code only for the immediate sign-in', async () => {
+  for (const alias of ['/checkin', '/fiiu-checkin', '/fiiu-checkin.htm', '/FIIU-CHECKIN.HTML/']) {
+    const storage = memoryStorage();
+    const scan = alias + '?a=day0-lab&c=ABC123';
+    const h = harness(undefined, '?next=' + encodeURIComponent(scan), storage);
+    assert.equal(JSON.parse(storage.getItem('nodal.returnTo')).path, alias + '?a=day0-lab');
+    assert.deepEqual(h.context.history.calls, ['/login.html?next=' + encodeURIComponent(alias + '?a=day0-lab')]);
+    h.valid();
+    await h.submit('loginForm');
+    assert.equal(h.assigned(), scan);
+  }
 });
 test('a remembered destination stamped in the future is ignored, so a wrong phone clock cannot keep it alive',async()=>{
  for(const at of [Date.now()+5*60000,'soon',null]){

@@ -479,6 +479,11 @@ test('Supabase keeps file bytes at fiiu/<userId>/<id> and .thumb in the private 
  assert.equal(pg.calls.length,4,'one call removes both variants');assert.equal(pg.calls[3].method,'DELETE');
  assert.deepEqual(pg.calls[3].body,{prefixes:[`fiiu/${U}/${F}`,`fiiu/${U}/${F}.thumb`]});
  await assert.rejects(pg.store.getBytes({...file,storagePath:'fiiu/../courses/x'},'full'),/path/,'a stored path outside fiiu/<user>/<id> is never requested');
+ for(const mismatch of [{...file,userId:M},{...file,id:Q}]){
+  await assert.rejects(pg.store.getBytes(mismatch,'thumb'),/path/);
+  await assert.rejects(pg.store.putBytes(mismatch,'full',Buffer.from('png')),/path/);
+  await assert.rejects(pg.store.deleteBytes(mismatch),/path/);
+ }
  assert.equal(pg.calls.length,4);
 });
 

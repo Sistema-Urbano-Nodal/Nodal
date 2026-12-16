@@ -687,12 +687,19 @@ test('festival files: types, sizes, thumbnails, attach rules, download access an
  const full=await call(`/api/fiiu/files/${file.id}`,{actor:'other'});
  assert.equal(full.status,200);assert.equal(full.headers.get('content-type'),'image/jpeg');assert.match(full.headers.get('content-disposition'),/^inline; filename="photo\.jpg"/);
  assert.equal(full.headers.get('content-security-policy'),"default-src 'none'; sandbox");assert.equal(full.headers.get('x-content-type-options'),'nosniff');
- assert.equal(full.headers.get('cache-control'),'private, max-age=86400, immutable');assert.equal(full.headers.get('etag'),`"${file.id}"`);assert.equal(full.headers.get('vary'),'Cookie');
+ assert.equal(full.headers.get('cache-control'),'private, no-cache');assert.equal(full.headers.get('etag'),`"${file.id}"`);assert.equal(full.headers.get('vary'),'Cookie');
  assert.equal(Buffer.from(await full.arrayBuffer()).toString('base64'),jpeg);
  const small=await call(`/api/fiiu/files/${file.id}?size=thumb`,{actor:'other'});
  assert.equal(small.status,200);assert.equal(small.headers.get('etag'),`"${file.id}-thumb"`);assert.equal(Buffer.from(await small.arrayBuffer()).toString('base64'),thumb);
- assert.equal((await call(`/api/fiiu/files/${file.id}`,{actor:'other',headers:{'If-None-Match':`"${file.id}"`}})).status,304);
- assert.equal((await call(`/api/fiiu/files/${file.id}?size=thumb`,{actor:'other',headers:{'If-None-Match':`W/"${file.id}-thumb"`}})).status,304);
+ assert.equal(small.headers.get('cache-control'),'private, no-cache');
+ const revalidate=(suffix,etag)=>call(`/api/fiiu/files/${file.id}${suffix}`,{actor:'other',headers:{'If-None-Match':etag}});
+ const variants=[['',full.headers.get('etag')],['?size=thumb','W/'+small.headers.get('etag')]];
+ for(const [suffix,etag] of variants){
+  const cached=await revalidate(suffix,etag);
+  assert.equal(cached.status,304);
+  assert.equal(cached.headers.get('cache-control'),'private, no-cache');
+  assert.equal(cached.headers.get('vary'),'Cookie');
+ }
  assert.equal((await call(`/api/fiiu/files/${file.id}`,{actor:'stranger'})).status,403);
  const doc=(await upload({name:'notas.pdf',mime:'application/pdf',data:pdf,width:10,height:10})).body.file;
  assert.equal(doc.width,null,'a PDF has no image box');assert.equal(doc.thumb,false);
@@ -703,6 +710,7 @@ test('festival files: types, sizes, thumbnails, attach rules, download access an
  assert.equal((await call(`/api/fiiu/files/${randomUUID()}`)).status,404);
  assert.equal((await json(`/api/admin/fiiu/messages/${sent.body.message.id}/hidden`,{actor:'admin',method:'PUT',body:{}})).status,200);
  assert.equal((await call(`/api/fiiu/files/${file.id}`,{actor:'other'})).status,404,'a hidden message hides its files');
+ for(const [suffix,etag] of variants)assert.equal((await revalidate(suffix,etag)).status,404);
  assert.equal((await call(`/api/fiiu/files/${file.id}`,{actor:'admin'})).status,200,'organisers still open them');
  assert.equal((await json(`/api/fiiu/messages/${sent.body.message.id}`,{method:'DELETE',body:{}})).status,200);
  assert.equal(await talkStore.findFile(file.id),null,'deleting the message releases its files');
@@ -748,6 +756,29 @@ test('?size=thumb never answers with an image too large to draw, whatever size t
  assert.equal((await post(q,'',{fileIds:[legacy]})).status,201);
  const bomb2=await thumbOf(legacy);assert.equal(bomb2.status,404);assert.equal((await bomb2.json()).code,'thumbnail_unavailable');
  assert.equal((await call(`/api/fiiu/files/${legacy}`,{actor:'other'})).status,200);
+});
+
+test('festival files require the requested id and an allowed type before validating an ETag',async t=>{
+ let mismatch;
+ const {call,upload}=await setup(t,{wrapTalk:store=>({...store,findFile:async id=>({...await store.findFile(id),...mismatch})})});
+ const {file}=(await upload()).body;
+ for(mismatch of [{id:randomUUID()},{mime:'text/html'}]){
+  assert.equal((await call(`/api/fiiu/files/${file.id}`,{headers:{'If-None-Match':'*'}})).status,404);
+ }
+});
+
+test('cancelling registration immediately invalidates file access, including cached thumbnails',async t=>{
+ const {call,json,ask,post,upload}=await setup(t,{app:{talkClock:()=>Date.parse('2026-10-21T14:00:00Z')}});
+ const q=await ask(),file=(await upload({thumb:{mime:'image/jpeg',data:thumb,width:480,height:270}})).body.file;
+ assert.equal((await post(q,'mira',{fileIds:[file.id]})).status,201);
+ const url=`/api/fiiu/files/${file.id}`,actor='other';
+ const full=await call(url,{actor}),small=await call(url+'?size=thumb',{actor});
+ assert.equal(full.status,200);assert.equal(small.status,200);
+ const {registration}=(await json('/api/fiiu/registration',{actor})).body;
+ assert.equal((await json('/api/fiiu/registration',{actor,method:'DELETE',body:{version:registration.version,registrationId:registration.id}})).status,200);
+ assert.equal((await call(url+'?size=thumb',{actor,headers:{'If-None-Match':small.headers.get('etag')}})).status,403);
+ assert.equal((await call(url,{actor,headers:{'If-None-Match':full.headers.get('etag')}})).status,403);
+ assert.equal((await call(url,{actor:'admin'})).status,200);
 });
 
 test('a thumbnail is read from Storage once per instance for every viewer, while access is still checked on each request',async t=>{

@@ -3,7 +3,7 @@ import {fail,identifier,csv,attachmentFilename,encodeCursor,decodeCursor} from '
 import {bodyJson,createByteBudget,matchesEtag,DOWNLOAD_LIMITS} from './courses-api.js';
 import {EVENT_ID,FIIU_EVENT} from './fiiu-domain.js';
 import {packBits} from './qr.js';
-import {TALK_LIMITS,talkActivity,normalizeQuestion,normalizeMessage,decodeTalkFile,thumbnailSized,drawable,drawableBytes,namesFor,questionView,messageView,goneView,activityView} from './fiiu-talk-domain.js';
+import {TALK_LIMITS,TALK_FILE_TYPES,talkActivity,normalizeQuestion,normalizeMessage,decodeTalkFile,thumbnailSized,drawable,drawableBytes,namesFor,questionView,messageView,goneView,activityView} from './fiiu-talk-domain.js';
 
 // The page keeps a viewer's unsent text in the tab under this name, so the next person signing in on a shared phone never gets it. A digest, not the
 // id: a conversation read never carries user ids.
@@ -116,9 +116,9 @@ export function createTalkApi({store,sameOrigin,send,rateLimit=()=>true,download
     pass without one; their registration is read only to name their messages. One person's concurrent requests (two tabs,
     several questions) share the read in flight, refusal or not, and nothing is kept once it has answered no. */
  const memo=new Map(),reading=new Map();
- async function registrationOf(userId){
+ async function registrationOf(userId,refresh){
   const t=clock(),hit=memo.get(userId);
-  if(hit&&t-hit.at<MEMO_MS)return hit.registration;
+  if(!refresh&&hit&&t-hit.at<MEMO_MS)return hit.registration;
   memo.delete(userId);
   if(!reading.has(userId)){
    const read=store.findRegistration(EVENT_ID,userId).then(registration=>{
@@ -129,8 +129,8 @@ export function createTalkApi({store,sameOrigin,send,rateLimit=()=>true,download
   }
   return reading.get(userId);
  }
- async function access(user,{names=false}={}){
-  const organiser=user.permission==='admin',registration=organiser&&!names?null:await registrationOf(user.id);
+ async function access(user,{names=false,refresh=false}={}){
+  const organiser=user.permission==='admin',registration=organiser&&!names?null:await registrationOf(user.id,refresh);
   if(!organiser&&!registration)failCode('festival registration required',403,'not_registered');
   return {organiser,registration};
  }
@@ -421,17 +421,18 @@ export function createTalkApi({store,sameOrigin,send,rateLimit=()=>true,download
     send(res,201,{file:{id,name:file.name,mime:file.mime,size:file.size,width:file.width??null,height:file.height??null,thumb:Boolean(input.thumb)}});return true;
    }
    if(name==='file'){
-    // The file is read beside the registration; its message and question (for someone else's file) depend on it.
-    const fileId=identifier(param),[{organiser},file]=await Promise.all([access(user),store.findFile(fileId)]);
-    if(!file||file.status!=='ready'||file.eventId!==EVENT_ID||!(organiser||file.userId===user.id||await shownToPeers(file)))fileUnavailable(404);
+    // Recheck registration beside the file read, even if a recent chat poll cached a positive answer.
+    const fileId=identifier(param),[{organiser},file]=await Promise.all([access(user,{refresh:true}),store.findFile(fileId)]);
+    if(!file||file.id!==fileId||file.status!=='ready'||file.eventId!==EVENT_ID||!TALK_FILE_TYPES.includes(file.mime)||
+       !(organiser||file.userId===user.id||await shownToPeers(file)))fileUnavailable(404);
     /* A file without a thumbnail (a PDF, or a photo the phone could not redraw and sent as it is) answers ?size=thumb with
        itself, an image only within the upload limits, since every chat row and the projector draw it; a stored thumbnail
        only while it is thumbnail sized. A stored size over the limits refuses it without a Storage read; the bytes decide
        for rows stored before sizes were read from them, thumbnails included. */
     const small=url.searchParams.get('size')==='thumb',thumb=small&&Boolean(file.thumbSize),whole=small&&!thumb&&file.mime.startsWith('image/');
     if(whole&&file.width!=null&&file.height!=null&&!drawable(file.width,file.height))noThumbnail();
-    // An id never names other bytes, so the browser keeps the file privately and revalidates for free.
-    const etag=`"${file.id}${small?'-thumb':''}"`,caching={'Cache-Control':'private, max-age=86400, immutable',ETag:etag,Vary:'Cookie'};
+    // Hiding a message also removes access to cached copies. Authorized revalidation avoids another Storage read.
+    const etag=`"${file.id}${small?'-thumb':''}"`,caching={'Cache-Control':'private, no-cache',ETag:etag,Vary:'Cookie'};
     if(matchesEtag(req.headers['if-none-match'],etag)){send(res,304,'',caching);return true;}
     // Organisers moderate and project every conversation, so like the course teaching team they are not budgeted.
     const budget=organiser?{ok:true}:downloads.take(`download:${user.id}`,thumb?file.thumbSize:file.size,clock());

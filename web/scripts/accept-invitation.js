@@ -59,7 +59,8 @@
         }else{
           // After a try that got no answer, "already used" most likely means that try went through.
           const key=unsure&&result.code==='invitation_invalid'?'invitation_uncertain':Object.hasOwn(rows,result.code)?result.code:'invitation_uncertain';
-          if(['invitation_rate','invitation_forbidden'].includes(key))show(key);
+          if(key==='invitation_password_weak')invalid(password,key);
+          else if(['invitation_rate','invitation_forbidden'].includes(key))show(key);
           else finish(key);
         }
       }catch(error){

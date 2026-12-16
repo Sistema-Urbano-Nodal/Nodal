@@ -293,7 +293,8 @@ function supabaseTalk(supa,fetchImpl){
  };
  const one=async(table,filters)=>from(table,(await read(table.name,{select:select(table),...eqs(filters),limit:1}))[0],true);
  const objectPath=(file,variant)=>{
-  if(typeof file?.storagePath!=='string'||!STORAGE_PATH.test(file.storagePath))throw Error('invalid festival file path');
+  if(typeof file?.storagePath!=='string'||!STORAGE_PATH.test(file.storagePath)||typeof file.userId!=='string'||typeof file.id!=='string'||
+     file.storagePath!==`fiiu/${file.userId}/${file.id}`)throw Error('invalid festival file path');
   return variantOf(variant)==='thumb'?`${file.storagePath}.thumb`:file.storagePath;
  };
  return {

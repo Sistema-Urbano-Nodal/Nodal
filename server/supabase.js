@@ -1,7 +1,7 @@
 import {createFounderAdmissions} from './founder-admissions.js';
 import {catalogColumns, catalogCoverUpdate, catalogCoverView, postgresJpeg} from './publication-cover.js';
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { parseCookies, sessionCookie, validateEmail, validatePassword } from './auth.js';
+import { cookieSecure, parseCookies, sessionCookie, validateEmail, validatePassword } from './auth.js';
 import { defaultProfilePreferences, PROFILE_NAME_MAX } from './domain.js';
 import { recordInteraction } from './store.js';
 import {
@@ -85,19 +85,35 @@ function normalizeProjectUrl(value) {
   } catch {
     throw new Error('NEXT_PUBLIC_SUPABASE_URL must be a valid URL');
   }
-  if (parsed.protocol !== 'https:' && parsed.hostname !== 'localhost' && parsed.hostname !== '127.0.0.1') {
+  const localHttp = parsed.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname);
+  if (parsed.protocol !== 'https:' && !localHttp) {
     throw new Error('NEXT_PUBLIC_SUPABASE_URL must be HTTPS outside localhost');
+  }
+  if (parsed.username || parsed.password || parsed.pathname !== '/' || parsed.search || parsed.hash) {
+    throw new Error('NEXT_PUBLIC_SUPABASE_URL must be an origin without credentials, path, query or fragment');
   }
   return parsed.origin;
 }
 
+// Legacy API keys are JWTs. This is a configuration check only. Never use
+// a locally decoded claim as proof of a user's identity or permissions.
+function legacyKeyRole(key) {
+  const parts = key.split('.');
+  if (parts.length !== 3) return null;
+  try {
+    return JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')).role || 'invalid';
+  } catch { return 'invalid'; }
+}
+
 function assertPublicKey(key) {
-  if (key.startsWith('sb_secret_')) throw new Error('public Supabase key must not be a secret key');
+  const role = legacyKeyRole(key);
+  if (key.startsWith('sb_secret_') || (role && role !== 'anon')) throw new Error('public Supabase key must not be a secret key');
   return key;
 }
 
 function assertServerKey(key) {
-  if (key.startsWith('sb_publishable_')) throw new Error('server Supabase key must not be a publishable key');
+  const role = legacyKeyRole(key);
+  if (key.startsWith('sb_publishable_') || (role && role !== 'service_role')) throw new Error('server Supabase key must not be a publishable key');
   return key;
 }
 
@@ -108,7 +124,8 @@ export function resolveSupabaseEnv(env = process.env, { requireServer = false } 
     'NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY',
   ));
   const serverKeyValue = env.SUPABASE_SECRET_KEY || env.SUPABASE_SERVICE_ROLE_KEY;
-  const serverKey = requireServer ? assertServerKey(required(serverKeyValue, 'SUPABASE_SECRET_KEY')) : String(serverKeyValue ?? '').trim();
+  const serverKey = requireServer || serverKeyValue ? assertServerKey(required(serverKeyValue, 'SUPABASE_SECRET_KEY')) : '';
+  if (serverKey === publishableKey) throw new Error('Supabase public and server keys must be distinct');
   return { url, publishableKey, serverKey };
 }
 
@@ -149,7 +166,8 @@ export function unavailableError(cause) {
    nothing about the session) is an outage: 503 with the cookies kept, so the refresh token is never spent on it. The
    log line names the upstream status and code, or the failure, never the provider's wording. */
 function sessionUnavailable(err) {
-  return Object.assign(new Error(`Session service temporarily unavailable: upstream ${err?.upstream || err?.status || err?.name || 'error'}${err?.code ? ` ${err.code}` : ''}`), { status: 503, expose: false });
+  return Object.assign(new Error(`Session service temporarily unavailable: upstream ${err?.upstream || err?.status || err?.name || 'error'}${err?.code ? ` ${err.code}` : ''}`),
+    { status: 503, expose: false, upstreamStatus: err?.status, upstream: err?.code || err?.upstream || err?.name });
 }
 async function sessionProfile(read) {
   try { return await read(); } catch (err) { throw sessionUnavailable(err); }
@@ -179,7 +197,7 @@ function createRestClient({ url, key, fetchImpl = fetch }) {
     }
     let res, text;
     try {
-      res = await fetchImpl(fullUrl, { method, headers: finalHeaders, body: payload, signal: signal || AbortSignal.timeout(15000) });
+      res = await fetchImpl(fullUrl, { method, headers: finalHeaders, body: payload, redirect: 'error', signal: signal || AbortSignal.timeout(15000) });
       text = await res.text();
     } catch (err) {
       throw unavailableError(err);
@@ -216,7 +234,7 @@ export function createSupabaseClients({ env = process.env, fetchImpl = fetch } =
 }
 
 function refreshCookie(value, { env = process.env, maxAge = 60 * 60 * 24 * 30 } = {}) {
-  const secure = env.COOKIE_SECURE === 'true' || env.NODE_ENV === 'production' ? '; Secure' : '';
+  const secure = cookieSecure(env) ? '; Secure' : '';
   return `${REFRESH_COOKIE}=${encodeURIComponent(value)}; HttpOnly; Path=/; Max-Age=${maxAge}; SameSite=Lax${secure}`;
 }
 
@@ -510,6 +528,8 @@ function catalogAfterCursor([featured, deadlineAt, publishedAt, id]) {
     : `(and(featured.eq.false,${deadlineAfter}))`;
 }
 
+const escapeRegex = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 function catalogListQuery(query = {}, viewer = null, { offset = 0, batchSize = 25, cursor = null, openAt = null } = {}) {
   const limit = Math.min(Math.max(Number(query.limit) || 24, 1), 24);
   const out = {
@@ -534,7 +554,12 @@ function catalogListQuery(query = {}, viewer = null, { offset = 0, batchSize = 2
   else if (lockedLocation && asked.length) return { query: out, limit, empty: true };
   else if (lockedLocation) out.kind = 'neq.opportunity';
   if (query.subtype) out.subtype = `eq.${String(query.subtype).trim()}`;
-  if (query.location) out.location = `ilike.*${String(query.location).trim()}*`;
+  if (query.location) {
+    // Match SQLite's literal substring semantics. PostgREST treats * as a
+    // second spelling of %, so even a SQL LIKE escape alone is insufficient.
+    const location = String(query.location).trim();
+    out.location = /[%_*\\]/.test(location) ? 'imatch.' + escapeRegex(location) : `ilike.*${location}*`;
+  }
   if (query.featured !== undefined) out.featured = `eq.${String(query.featured) === 'true'}`;
   return { query: out, limit };
 }
@@ -544,7 +569,7 @@ function matchesCatalogList(item, query, cursor, viewer = null) {
      summary, body, location or topics it hides would tell them, word by word, what those say. catalogListQuery
      already keeps locked opportunities out of a location read; the check here is a backstop. */
   const locked = Boolean(viewer?.lockedOpportunities) && item.kind === 'opportunity';
-  if (query.location && locked) return false;
+  if (query.location && (locked || !item.location.toLowerCase().includes(String(query.location).trim().toLowerCase()))) return false;
   if (query.topic && (locked || !item.topics.some((topic) => topic.toLowerCase() === String(query.topic).trim().toLowerCase()))) return false;
   if (query.state !== 'all' && isCatalogItemClosed(item)) return false;
   if (query.q) {
@@ -624,7 +649,7 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
 
   // Recovery has its own cookie, never a NODAL login session. Standard Supabase
   // email links support PKCE without changing the provider's email template.
-  const recoveryCookie = (value, maxAge = 3600) => `nodal_recovery=${value}; HttpOnly; Path=/api/auth/recovery; Max-Age=${maxAge}; SameSite=Lax${env.COOKIE_SECURE === 'true' || env.NODE_ENV === 'production' ? '; Secure' : ''}`;
+  const recoveryCookie = (value, maxAge = 3600) => `nodal_recovery=${value}; HttpOnly; Path=/api/auth/recovery; Max-Age=${maxAge}; SameSite=Lax${cookieSecure(env) ? '; Secure' : ''}`;
   const signRecovery = value => createHmac('sha256', clients.env.serverKey).update('nodal-password-recovery:' + value).digest('base64url');
   function recoveryVerifier(req) {
     const raw = parseCookies(req?.headers?.cookie).get('nodal_recovery') || '';
@@ -862,7 +887,7 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
       // Anchored, escaped regex gives case-insensitive equality. ILIKE treats
       // '*', '_' and '%' as wildcards, even when they belong to an email address.
       const profiles = await admin.rest('profiles', {
-        query: { email: `imatch.^${email.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, select: 'id,email,full_name,preferred_name,account_status', limit: 2 },
+        query: { email: `imatch.^${escapeRegex(email)}$`, select: 'id,email,full_name,preferred_name,account_status', limit: 2 },
         signal: AbortSignal.timeout(15000),
       });
       if (!profiles?.length) return null;

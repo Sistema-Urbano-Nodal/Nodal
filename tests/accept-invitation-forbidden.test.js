@@ -63,6 +63,18 @@ test('a checkpoint or another non-JSON 403 says to open the page from the newest
   }
 });
 
+test('a password refused locally leaves the invitation available for correction', async () => {
+  const page = invitationPage(() => Response.json({ code: 'invitation_password_weak' }, { status: 400 }));
+  page.fill();
+  await page.submit();
+  assert.equal(page.nodes.invitationForm.hidden, false);
+  assert.match(page.nodes.recoveryMessage.textContent, /less common password/);
+  page.lang('pt');
+  assert.match(page.nodes.recoveryMessage.textContent, /senha menos comum/);
+  await page.submit();
+  assert.equal(page.requests[1].body.tokenHash, TOKEN);
+});
+
 test('any other unreadable answer keeps its "could not confirm" wording', async () => {
   const page = invitationPage(() => new Response('<html>Bad gateway</html>', { status: 502, headers: { 'content-type': 'text/html' } })); page.fill();
   await page.submit();

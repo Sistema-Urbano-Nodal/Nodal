@@ -45,12 +45,12 @@ import { exportCourseData, assertCourseDataDeletable, prepareCourseAccountDeleti
 import {
   paymentsConfig, createCheckoutSession, verifyStripeWebhook, CYCLES,
 } from './payments.js';
-import { parseCookies, validateEmail, validatePassword } from './auth.js';
+import { parseCookies, validateEmail, validatePassword, weakNewPassword } from './auth.js';
 import { createRepository } from './repository.js';
 import { MAX_PHOTO_BYTES, normalizeProfilePhoto } from './profile-photo.js';
 import { profilePhotoFields } from './profile-policy.js';
 import { dataBackend, resolveSupabaseEnv } from './supabase.js';
-import { createErrorReporter, routeOf } from './error-report.js';
+import { createErrorReporter, diagnosticMessage, routeOf } from './error-report.js';
 import { csv } from './courses-domain.js';
 import { FUNDADORES_2027, OFFER_VIEW, OPTION_VIEWS, OPTION_AMOUNT_TEXT } from './membership-offer.js';
 import {
@@ -58,6 +58,7 @@ import {
   decodeCatalogInterestCursor,
   isCatalogItemClosed,
   localizeCatalogItem,
+  publicCatalogUrl,
   validateCatalogDraft,
   validateCatalogInterestMessage,
   validateCatalogPublication,
@@ -252,14 +253,22 @@ function htmlSecurityHeaders(headers = {}, courseRecordings = false) {
   return securityHeaders({ 'Content-Security-Policy': contentSecurityPolicy(process.env, courseRecordings), ...headers });
 }
 
+// Keep provider callback data out of a member's destination, just as web/scripts/auth.js does.
+const CALLBACK_FIELDS = new Set(['code', 'token', 'token_hash', 'access_token', 'refresh_token', 'id_token',
+  'provider_token', 'provider_refresh_token', 'error', 'error_code', 'error_description', 'next']);
 function safeNext(value) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//')) return '/dashboard.html';
   if (value.includes('\\') || /[\u0000-\u001f\u007f]/.test(value)) return '/dashboard.html';
   try {
     const parsed = new URL(value, 'https://nodal.local');
-    if (parsed.origin !== 'https://nodal.local') return '/dashboard.html';
+    if (parsed.origin !== 'https://nodal.local' || parsed.pathname.startsWith('//')) return '/dashboard.html';
     const normalized = path.posix.normalize(parsed.pathname);
     if (!normalized.startsWith('/') || normalized.startsWith('//')) return '/dashboard.html';
+    for (const key of new Set(parsed.searchParams.keys())) {
+      if (CALLBACK_FIELDS.has(key.toLowerCase())) parsed.searchParams.delete(key);
+    }
+    const fragment = new URLSearchParams(parsed.hash.slice(1));
+    if ([...fragment.keys()].some(key => CALLBACK_FIELDS.has(key.toLowerCase()))) parsed.hash = '';
     return `${normalized}${parsed.search}${parsed.hash}`;
   } catch {
     return '/dashboard.html';
@@ -426,6 +435,16 @@ function paymentLink(value, key) {
   } catch { /* reported below */ }
   return rejectSetting(key, raw, 'is not a Mercado Pago Peru checkout link; its payment option stays hidden');
 }
+// Keep this in sync with checkoutUrl() in web/scripts/payments.js. Short links are opaque
+// and still require seller verification. A direct subscription needs exactly one plan.
+function matchesPaymentOption(url, id) {
+  const plans = url.searchParams.getAll('preapproval_plan_id');
+  if (/^\/subscriptions\/checkout\/?$/i.test(url.pathname)) {
+    return id === 'installments' && plans.length === 1 && /^[a-z0-9_-]+$/i.test(plans[0]);
+  }
+  if (plans.length || /^\/subscriptions(?:\/|$)/i.test(url.pathname)) return false;
+  return id === 'once' || /^mpago\.l[ai]$/.test(url.hostname);
+}
 function contactEmail(value, key) {
   const raw = String(value ?? '').trim();
   if (!raw) return null;
@@ -446,18 +465,16 @@ export function paymentOptions(env = process.env) {
     const url = paymentLink(env[key], key);
     return url ? [{ id, key, url }] : [];
   });
-  // A single destination cannot represent both the S/499 payment and the S/550 plan.
-  if (links.length === 2 && links[0].url.href.split('#')[0] === links[1].url.href.split('#')[0]) {
+  // Tracking parameters, fragments and trailing slashes cannot turn one link into two products.
+  const destination = ({url}) => url.origin + url.pathname.replace(/\/+$/, '');
+  if (links.length === 2 && destination(links[0]) === destination(links[1])) {
     rejectSetting('MERCADOPAGO_LINK_ANNUAL and MERCADOPAGO_LINK_INSTALLMENTS', links[0].url.href, 'share a checkout destination; both payment options stay hidden');
     return [];
   }
   return links.flatMap(({ id, key, url }) => {
-    if (/^\/subscriptions\/checkout\/?$/i.test(url.pathname)) {
-      const plans = url.searchParams.getAll('preapproval_plan_id');
-      if (id !== 'installments' || plans.length !== 1 || !plans[0].trim()) {
-        rejectSetting(key, url.href, 'does not identify a subscription plan for the installment option; its payment option stays hidden');
-        return [];
-      }
+    if (!matchesPaymentOption(url, id)) {
+      rejectSetting(key, url.href, 'does not match the configured payment option; its payment option stays hidden');
+      return [];
     }
     return [{ id, url: url.href }];
   });
@@ -669,7 +686,13 @@ function sameOrigin(req) {
   if (site && site !== 'same-origin' && site !== 'none') return false;
   const origin = req.headers.origin;
   if (origin) {
-    try { return new URL(origin).host === req.headers.host; } catch { return false; }
+    try {
+      // Compare the complete origin, including scheme and port. Only a
+      // configured reverse proxy can supply the original request protocol.
+      const forwarded = trustsProxy() && req.headers['x-forwarded-proto'];
+      const scheme = req.socket.encrypted || forwarded === 'https' ? 'https' : 'http';
+      return Boolean(req.headers.host) && origin === new URL(`${scheme}://${req.headers.host}`).origin;
+    } catch { return false; }
   }
   return true;
 }
@@ -680,7 +703,7 @@ const tooLarge = () => Object.assign(new Error('request too large'), { status: 4
 
 function readJsonBody(req, max = MAX_BODY) {
   return new Promise((resolve, reject) => {
-    if (!/^application\/json/.test(req.headers['content-type'] ?? '')) {
+    if (!/^application\/json\s*(?:;|$)/i.test(req.headers['content-type'] ?? '')) {
       reject(Object.assign(new Error('expected application/json'), { status: 415 }));
       return;
     }
@@ -726,18 +749,21 @@ function readRawBody(req, { max = 128 * 1024, binary = false } = {}) {
 
 function stripeTimestampToIso(value) {
   const seconds = Number(value);
-  return Number.isFinite(seconds) && seconds > 0 ? new Date(seconds * 1000).toISOString() : '';
+  const date = new Date(seconds * 1000);
+  return Number.isFinite(date.getTime()) && seconds > 0 ? date.toISOString() : '';
 }
 
-async function recordStripeEvent(repository, event) {
+async function recordStripeEvent(repository, event, config) {
   const object = event?.data?.object;
-  if (!object || typeof object !== 'object') return;
+  if (!object || typeof object !== 'object' || typeof event.id !== 'string' || !event.id.trim() ||
+      typeof object.id !== 'string' || !object.id.trim() || typeof object.customer !== 'string' || !object.customer.trim()) return;
+  if (event.livemode !== undefined && event.livemode !== config.secretKey.startsWith('sk_live_')) return;
   const rank = {
     'checkout.session.completed': 10,
     'customer.subscription.updated': 20,
     'customer.subscription.deleted': 30,
   }[event.type];
-  if (!rank) return;
+  if (!Number.isInteger(rank)) return;
   const mutation = {
     eventId: String(event.id || ''),
     eventType: String(event.type || ''),
@@ -752,14 +778,12 @@ async function recordStripeEvent(repository, event) {
     /* Only a membership checkout counts. Another Checkout flow in the same Stripe
        account (a one-off payment, a Payment Link that accepts client_reference_id
        in its URL) must never mark a member as subscribed. */
-    if ((object.mode !== undefined && object.mode !== 'subscription') || !object.subscription) return;
+    if (object.mode !== 'subscription' || typeof object.subscription !== 'string' || !object.subscription.trim()) return;
     /* createCheckoutSession always sets metadata.nodal_user_id, and a Payment Link
        cannot: one that only carries client_reference_id is not a NODAL checkout. */
-    const reference = String(object.client_reference_id || '');
-    const metadataUserId = String(object.metadata?.nodal_user_id || '');
-    if (!metadataUserId || (reference && reference !== metadataUserId)) return;
-    const userId = metadataUserId;
-    if (!userId || !(await repository.getUserById(userId))) return;
+    const userId = object.metadata?.nodal_user_id;
+    if (typeof userId !== 'string' || !userId || object.client_reference_id !== userId) return;
+    if (!(await repository.getUserById(userId))) return;
     const paid = object.payment_status === 'paid' || object.payment_status === 'no_payment_required';
     await repository.applyStripeEvent({
       ...mutation,
@@ -987,10 +1011,10 @@ function catalogPublicProjection(item, lang, { interestStatus, historical = fals
     deadlineAt: item.deadlineAt,
     endDate: item.endDate,
     sourceLabel: item.sourceLabel,
-    sourceUrl: item.sourceUrl,
+    sourceUrl: publicCatalogUrl(item.sourceUrl),
     sourceVerifiedAt: item.sourceVerifiedAt,
     actionMode: item.actionMode,
-    actionUrl: item.actionUrl,
+    actionUrl: publicCatalogUrl(item.actionUrl),
     featured: Boolean(item.featured),
     isClosed: isCatalogItemClosed(item),
     ...(interestStatus === undefined ? {} : { interestStatus }),
@@ -1088,7 +1112,7 @@ async function serveStatic(req, res, canonical, pilotMode, { status = 200 } = {}
     res.writeHead(status, {
       ...headers,
       ...(canonical==='/dashboard.html'?{'Permissions-Policy':'camera=(), microphone=(), geolocation=(self), payment=()'}:{}),
-      ...(['/reset-password.html','/accept-invitation.html'].includes(canonical) ? { 'Referrer-Policy': 'no-referrer' } : {}),
+      ...(['/login.html','/reset-password.html','/accept-invitation.html'].includes(canonical) ? { 'Referrer-Policy': 'no-referrer' } : {}),
       'Content-Type': type,
       // These shells hide their live contents on departure and confirm the current member on restoration.
       'Cache-Control': ['/dashboard.html', '/profile.html'].includes(canonical) ? 'private, no-cache' : type.startsWith('text/html') ? 'no-store' : STATIC_CACHE_CONTROL,
@@ -1204,7 +1228,7 @@ export function createApp({
   const reportAnswer = (req, status, error, { logged = false } = {}) => {
     if (status < 500) return false;
     const err = error instanceof Error ? error : new Error(String(error));
-    if (!logged) console.error('request error:', safeErrorMessage(err));
+    if (!logged) console.error('request error:', diagnosticMessage(err));
     return errorReport.report(err, { method: req.method, route: routeOf(req.url), status });
   };
   const networkSnapshots = repository ? createNetworkSnapshots(repository) : null;
@@ -1567,10 +1591,10 @@ export function createApp({
              left alone; the rest fail closed, a private page as a page. */
           if (err?.status !== 503) throw err;
           if (!optionalSession) {
-            if (!isApiRequest) { console.error('request error:', safeErrorMessage(err)); await errorReport.report(err, { method: req.method, route: routeOf(req.url), status: 503 }); sendUnavailablePage(req, res); return; }
+            if (!isApiRequest) { console.error('request error:', diagnosticMessage(err)); await errorReport.report(err, { method: req.method, route: routeOf(req.url), status: 503 }); sendUnavailablePage(req, res); return; }
             throw err;
           }
-          console.error('session unavailable, serving signed out:', safeErrorMessage(err));
+          console.error('session unavailable, serving signed out:', diagnosticMessage(err));
         }
       }
       const sessionUser = session.user;
@@ -1658,6 +1682,7 @@ export function createApp({
         if(!courseParticipants||!repository?.completeCourseInvitation){send(res,503,{code:'invitation_unavailable'});return;}
         const input=await readJsonBody(req);
         if(!input||typeof input!=='object'||Array.isArray(input)){send(res,400,{code:'invitation_invalid'});return;}
+        if(weakNewPassword(input.password)){send(res,400,{code:'invitation_password_weak'});return;}
         if(typeof input.tokenHash==='string'){
           const tokenRate=authAccountLimiter.take(`invitation:${createHash('sha256').update(input.tokenHash).digest('hex')}`);
           if(!tokenRate.ok){send(res,429,{code:'invitation_rate'},{'Retry-After':String(tokenRate.retryAfter)});return;}
@@ -1897,11 +1922,15 @@ export function createApp({
               const email=typeof body.email === 'string' ? body.email.trim().toLowerCase() : '';
               if (email.length>254 || !CONTACT_EMAIL.test(email)) {send(res,400,{code:'invalid_email'});return;}
               row=await store.invite(email,hashInvitation(code),new Date(now()).toISOString());
-            } else if (['approve','decline'].includes(body.action) && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.id || '')) {
+            } else if (['approve','decline'].includes(body.action) && typeof body.id === 'string' && /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(body.id)) {
               row=await store.review(body.id,body.action==='approve'?'approved':'declined',body.action==='approve'?hashInvitation(code):null);
             } else {send(res,400,{code:'admission_invalid'});return;}
             if (!row) {send(res,409,{code:'admission_conflict'});return;}
             send(res,200,body.action==='decline'?{status:'declined'}:{status:'approved',email:row.email,code});return;
+          }
+          // A previously opened form can outlive an organizer's manual activation.
+          if (await hasActiveFounderMembership(account.id, now())) {
+            send(res,409,{code:'membership_active'});return;
           }
           if (body.action === 'apply') {
             const reason=typeof body.reason==='string' ? body.reason.trim() : '';
@@ -1929,9 +1958,15 @@ export function createApp({
         if (!requireAuth(res, sessionUser)) return;
         if (!sameOrigin(req)) { send(res, 403, { error: 'cross-origin request rejected' }); return; }
         if (!throttle(writeLimiter, res, req, sessionUser, 'membership')) return;
-        const body = await readJsonBody(req), { accept } = body;
+        const body = await readJsonBody(req, 8192), { accept } = body;
+        // An account switch in another tab replaces the cookie. The form can veto
+        // a stale submission, but only the authenticated session selects the payer.
+        if (body.expectedAccountId !== sessionUser.id) {
+          send(res, 409, { code: 'account_changed' }); return;
+        }
         const option = typeof body.option === 'string' && Object.hasOwn(OPTION_VIEWS, body.option) ? body.option : null;
-        if (!option || !accept || typeof accept !== 'object' || ACCEPTANCES.some((key) => accept[key] !== true)) { send(res, 400, { code: 'acceptance_invalid' }); return; }
+        if (!option || !accept || typeof accept !== 'object' || Array.isArray(accept) ||
+            ACCEPTANCES.some((key) => !Object.hasOwn(accept, key) || accept[key] !== true)) { send(res, 400, { code: 'acceptance_invalid' }); return; }
         if (body.version !== FUNDADORES_2027.version) { send(res, 409, { code: 'terms_changed', version: FUNDADORES_2027.version }); return; }
         const at = now(), membership = membershipState(billingEnv, at);
         const offered = membership.options.find((entry) => entry.id === option);
@@ -2059,6 +2094,7 @@ export function createApp({
         if (fullName.length < 2) { send(res, 400, { error: 'full name is required' }); return; }
         if (email.length > 254 || !validateEmail(email)) { send(res, 400, { error: 'valid email is required' }); return; }
         if (!validatePassword(password)) { send(res, 400, { error: 'password must be 8 to 72 characters' }); return; }
+        if (weakNewPassword(password)) { send(res, 400, { error: 'password is too weak', code: 'weak_password' }); return; }
         if (!authAllowed(authAccountLimiter, authAccountKey('signup', email), res)) return;
         const ceiling = signupEmailCeiling.take('signup-email:all');
         if (!ceiling.ok) {
@@ -2134,6 +2170,7 @@ export function createApp({
           result = await repository.requestPasswordRecovery({ email, req });
         } else {
           if (!repository.completePasswordRecovery) { send(res, 503, { code: 'recovery_unavailable' }); return; }
+          if (weakNewPassword(body.password)) { send(res, 400, { code: 'recovery_password_weak' }); return; }
           result = await repository.completePasswordRecovery({ req, code: body.code, password: body.password });
         }
         await reportAnswer(req, result.status, new Error(`password recovery: ${result.code || 'failed'}`));
@@ -2706,7 +2743,7 @@ export function createApp({
 
       if (useDb && req.method === 'POST' && pathname === '/api/stripe/webhook') {
         if (!payments.config?.webhookSecret) { send(res, 503, { error: 'payments webhook not configured' }); return; }
-        const payload = await readRawBody(req);
+        const payload = await readRawBody(req, {binary:true});
         let event;
         try {
           event = verifyStripeWebhook(payload, req.headers['stripe-signature'], payments.config.webhookSecret);
@@ -2714,7 +2751,7 @@ export function createApp({
           send(res, err.status ?? 400, { error: err.message });
           return;
         }
-        await recordStripeEvent(repository, event);
+        await recordStripeEvent(repository, event, payments.config);
         send(res, 200, { received: true });
         return;
       }
@@ -2729,7 +2766,7 @@ export function createApp({
       /* Only our own wording goes back. A backend's message names columns, constraints and internal state, and this
          is the one place it would reach a caller. Our own refusals (4xx) are answers, not errors to report. */
       if (status >= 500) {
-        console.error('request error:', safeErrorMessage(err));
+        console.error('request error:', diagnosticMessage(err));
         // Before answering: on Vercel the function may be frozen once the response ends. The report waits at most 1.5 s.
         await errorReport.report(err, { method: req.method, route: routeOf(req.url), status });
       }
@@ -2745,8 +2782,8 @@ export function createApp({
 
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain) {
-  process.on('unhandledRejection', (err) => console.error('unhandled rejection:', safeErrorMessage(err)));
-  process.on('uncaughtException', (err) => { console.error('uncaught exception:', safeErrorMessage(err)); process.exit(1); });
+  process.on('unhandledRejection', (err) => console.error('unhandled rejection:', diagnosticMessage(err)));
+  process.on('uncaughtException', (err) => { console.error('uncaught exception:', diagnosticMessage(err)); process.exit(1); });
 
   validateRuntimeConfig();
   const port = Number(process.env.PORT || 4173);

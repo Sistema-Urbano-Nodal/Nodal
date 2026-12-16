@@ -43,10 +43,10 @@
     return node;
   };
   function httpsUrl(value) {
-    if (typeof value !== 'string' || !value) return '';
+    if (typeof value !== 'string' || !/^https:\/\/[^/?#\\\s]/i.test(value) || /[\\\u0000-\u001f\u007f]/.test(value)) return '';
     try {
       const url = new URL(value);
-      return url.protocol === 'https:' ? url.href : '';
+      return url.protocol === 'https:' && !url.username && !url.password ? url.href : '';
     } catch { return ''; }
   }
   const time = (value) => {

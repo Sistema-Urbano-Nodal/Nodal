@@ -90,7 +90,7 @@
     }
     const result = await response.json();
     if (!response.ok) {
-      const errors = {offer_ended:'expired',admission_conflict:'conflict',verify_invitation:'verifyExisting',invitation_invalid:'invalid'};
+      const errors = {offer_ended:'expired',membership_active:'active',admission_conflict:'conflict',verify_invitation:'verifyExisting',invitation_invalid:'invalid'};
       throw new Error(errors[result.code] || 'error');
     }
     return result;
@@ -120,6 +120,12 @@
     } catch (error) {
       message=Object.prototype.hasOwnProperty.call(words,error.message) ? error.message : 'error';
       if (message==='expired') current.open=false;
+      if (panel && message==='active') {
+        current = {activeMembership:true};
+        byId('invitationCode').value='';
+        byId('applicationReason').value='';
+        publishAdmission();
+      }
     } finally {
       busy=false;
       render();
@@ -148,6 +154,15 @@
     });
     byId('retryAdmission').addEventListener('click',()=>update());
   } else {
+    window.addEventListener('pageshow', event => {
+      if (!event.persisted) return;
+      // Do not redisplay an issued code or applicants' details from an old session.
+      current = {}; list = []; message = ''; code = '';
+      byId('invitedEmail').value = '';
+      render();
+      if (busy) {window.location.reload();return;}
+      update();
+    });
     byId('issueInvitation').addEventListener('submit',event=>{
       event.preventDefault(); update({action:'invite',email:byId('invitedEmail').value});
     });

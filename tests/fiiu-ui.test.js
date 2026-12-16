@@ -25,6 +25,20 @@ async function harness({registration=null,write=async()=>({status:503,data:{erro
  return{...h,form,fill,submit:()=>form().listeners.submit({preventDefault(){}})};
 }
 
+test('festival cards and chat keep malformed and credential-bearing links inactive', async () => {
+ const {ctx} = await harness();
+ const {contentCards, linkify, link} = ctx.window.Fiiu;
+ const cards = new Node(), text = new Node();
+ const urls = ['https://member:sample@example.test/', 'http://site.example/', '//site.example', 'https://site.example/info'];
+ contentCards(cards, urls.map(url => ({kind:'news',title:'News',url})));
+ assert.deepEqual(cards.querySelectorAll('a').map(node => node.href), ['https://site.example/info']);
+ linkify(text, urls.join(' '), {http:true});
+ assert.deepEqual(text.querySelectorAll('a').map(node => node.href), ['http://site.example/', 'https://site.example/info']);
+ assert.ok(content(text).includes(urls[0]));
+ assert.equal(link('officialProgram',urls[0]).href, undefined);
+ assert.equal(link('registration','#registration').href, '#registration');
+});
+
 test('registration saving locks the full form, ignores duplicate submits and restores disabled controls after failure',async()=>{
  let finish;const h=await harness({write:()=>new Promise(resolve=>{finish=resolve;})});h.fill();const form=h.form(),name=field(form,'firstName'),lab=field(form,'applyLab'),institution=field(form,'institution');
  assert.equal(lab.disabled,true);assert.equal(institution.disabled,true);const pending=h.submit(),duplicate=h.submit();

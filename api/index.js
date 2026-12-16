@@ -1,6 +1,6 @@
 import { createApp, validateRuntimeConfig } from '../server/server.js';
 import { createCache } from '../server/cache.js';
-import { createErrorReporter, routeOf } from '../server/error-report.js';
+import { createErrorReporter, diagnosticMessage, routeOf } from '../server/error-report.js';
 
 /* The Vercel function. boot() builds the app once per instance; reporter sends server errors to Sentry when
    SENTRY_DSN is set. createHandler is exported so a test can give it its own boot and reporter. */
@@ -24,7 +24,7 @@ export function createHandler({ boot, reporter }) {
       server = await app();
     } catch (err) {
       // An instance that cannot start (a bad setting; see above) is the worst outage: report why, then answer.
-      console.error('instance could not start:', err instanceof Error ? err.message : String(err));
+      console.error('instance could not start:', diagnosticMessage(err));
       await reporter.report(err, { method: req.method, route: routeOf(req.url), status: 500 });
       if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); }
       res.end(JSON.stringify({ error: 'internal error' }));

@@ -100,10 +100,13 @@ test('Supabase answers a catalog item or a member that cannot exist without aski
    permissions and opener policies, besides framing. */
 test('the CDN pages get the server\'s page policy, referrer, permissions and opener headers', async t => {
   const { base } = await bootDb(t);
-  const served = await fetch(`${base}/login.html`);
-  await served.arrayBuffer();
   const vercel = JSON.parse(readFileSync(path.join(ROOT, 'vercel.json'), 'utf8'));
   for (const page of STATIC_PAGES) {
+    // The login callback intentionally has a stricter referrer policy.
+    const served = await fetch(`${base}/${page}`);
+    assert.equal(served.status, 200);
+    assert.equal(served.headers.get('referrer-policy'), 'strict-origin-when-cross-origin');
+    await served.arrayBuffer();
     const rule = vercel.headers.find(route => new RegExp(`^${route.source}$`).test(`/${page}`));
     assert.ok(rule, page);
     const header = key => rule.headers.find(entry => entry.key.toLowerCase() === key.toLowerCase())?.value;

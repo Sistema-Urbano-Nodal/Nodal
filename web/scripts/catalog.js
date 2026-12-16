@@ -22,9 +22,10 @@
   const statusKey = (status) => `catalog.status.${status}`;
 
   function safeHttps(value) {
+    if (typeof value !== 'string' || !/^https:\/\/[^/?#\\\s]/i.test(value) || /[\\\u0000-\u001f\u007f]/.test(value)) return '';
     try {
       const parsed = new URL(value);
-      return parsed.protocol === 'https:' ? parsed.href : '';
+      return parsed.protocol === 'https:' && !parsed.username && !parsed.password ? parsed.href : '';
     } catch { return ''; }
   }
 

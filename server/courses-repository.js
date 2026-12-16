@@ -12,14 +12,20 @@ function postAttachmentIds(ids) {
   if(unique.length>90)throw new Error('discussion attachment batch exceeds page limit');
   return unique.map(identifier);
 }
-/* Course certificates share the private bucket with post and material files, so every certificate operation first
-   checks that its path is the server's own certificates/<course>/<user>/<id>.pdf (the table CHECKs the prefix): no
-   other object, and no '..' segment, can ever be named. */
-const CERTIFICATE_PATH=/^certificates\/(?:[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\/){2}[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}\.pdf$/;
-function certificatePath(certificate) {
-  const path=certificate?.storagePath;
-  if(typeof path!=='string'||!CERTIFICATE_PATH.test(path))throw new Error('invalid certificate path');
-  return path;
+// Storage is shared with festival files. Require the exact object issued for this record before
+// reads, uploads and cleanup, including cleanup that runs without a member session.
+const storedId = value => typeof value === 'string' && /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/.test(value);
+function attachmentPath({id, purpose, userId, courseId, moduleId, storagePath}) {
+  if (purpose === 'post' && storedId(id) && storedId(userId) && storagePath === `${userId}/${id}`) return storagePath;
+  if (purpose === 'material' && userId === null && [courseId,moduleId,id].every(storedId) &&
+      storagePath === `courses/${courseId}/${moduleId}/${id}`) return storagePath;
+  throw new Error('invalid course attachment path');
+}
+function certificatePath({id, courseId, userId, storagePath}) {
+  if (![courseId,userId,id].every(storedId) || storagePath !== `certificates/${courseId}/${userId}/${id}.pdf`) {
+    throw new Error('invalid certificate path');
+  }
+  return storagePath;
 }
 function tableInfo(name) { const info = COURSE_TABLES[name]; if (!info) throw new Error('unknown course table'); return info; }
 function checkedFields(info, record) {
@@ -217,7 +223,7 @@ export function createCourseStore({ db, env = process.env, fetchImpl = fetch, cl
       const credentials=supa.env;
       let response;
       // No answer (the timeout, a dropped connection) is an outage, a 503 as from every other course read, not a 500.
-      try { response=await fetchImpl(`${credentials.url}/rest/v1/${info.table}?${new URLSearchParams(query)}`,{method:'HEAD',headers:{apikey:credentials.serverKey,Authorization:`Bearer ${credentials.serverKey}`,Prefer:'count=exact'},signal:AbortSignal.timeout(15000)}); }
+      try { response=await fetchImpl(`${credentials.url}/rest/v1/${info.table}?${new URLSearchParams(query)}`,{method:'HEAD',redirect:'error',headers:{apikey:credentials.serverKey,Authorization:`Bearer ${credentials.serverKey}`,Prefer:'count=exact'},signal:AbortSignal.timeout(15000)}); }
       catch(error) { throw unavailableError(error); }
       const total=response.headers.get('content-range')?.split('/')[1];
       if(!response.ok||!/^\d+$/.test(total??''))fail('course totals unavailable',502);
@@ -264,9 +270,9 @@ export function createCourseStore({ db, env = process.env, fetchImpl = fetch, cl
       const query=queryFor(info,filters,{});delete query.order;delete query.limit;
       await supa.admin.rest(info.table,{method:'DELETE',query});
     },
-    async putFile(attachment,bytes) { await objects.put(attachment.storagePath,attachment.mime,bytes); },
-    async getFile(attachment) { return objects.get(attachment.storagePath,attachment.mime); },
-    async deleteFile(attachment) { await objects.remove([attachment.storagePath]); },
+    async putFile(attachment,bytes) { await objects.put(attachmentPath(attachment),attachment.mime,bytes); },
+    async getFile(attachment) { return objects.get(attachmentPath(attachment),attachment.mime); },
+    async deleteFile(attachment) { await objects.remove([attachmentPath(attachment)]); },
     async putCertificate(certificate,bytes) { await objects.put(certificatePath(certificate),'application/pdf',bytes); },
     async getCertificate(certificate) { return objects.get(certificatePath(certificate),'application/pdf'); },
     async deleteCertificate(certificate) { await objects.remove([certificatePath(certificate)]); },

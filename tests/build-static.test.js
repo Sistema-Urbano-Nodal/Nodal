@@ -3,7 +3,17 @@ import assert from 'node:assert/strict';
 import { access, mkdtemp, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { buildStatic } from '../scripts/build-static.js';
+import { buildStatic, checkBrowserSource } from '../scripts/build-static.js';
+
+test('browser source preflight blocks embedded keys and configured private links without echoing them', () => {
+  const env = { MERCADOPAGO_LINK_ANNUAL: 'https://mpago.la/private-fixture' };
+  for (const value of ['sb_secret_' + 'x'.repeat(32), 'sk_live_' + 'z'.repeat(24), 'smtps://user:fixture@mail.invalid',
+    env.MERCADOPAGO_LINK_ANNUAL, '-----BEGIN PRIVATE KEY-----']) {
+    assert.throws(() => checkBrowserSource('member.js', 'const config = ' + JSON.stringify(value), env), error =>
+      error.message === 'Private configuration detected in browser source: member.js');
+  }
+  assert.doesNotThrow(() => checkBrowserSource('member.js', 'sb_publishable_' + 'x'.repeat(32), env));
+});
 
 async function workspace(t) {
   const root = await mkdtemp(path.join(tmpdir(), 'nodal-build-test-'));

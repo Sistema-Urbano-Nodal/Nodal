@@ -122,8 +122,9 @@ export async function normalizeWorkspaceAttachments(files) {
   return normalized;
 }
 
-export function downloadWorkspaceAttachment({res,send,file,inline,downloads,actorId}) {
-  if (!Object.hasOwn(extensions,file?.mime) || !Number.isSafeInteger(file.size) || file.size<1 ||
+export function downloadWorkspaceAttachment({res,send,file,attachmentId,inline,downloads,actorId}) {
+  if (file?.id!==attachmentId || typeof file.mime!=='string' || !Object.hasOwn(extensions,file.mime) ||
+      typeof file.name!=='string' || file.name.length>160 || !Number.isSafeInteger(file.size) || file.size<1 ||
       file.size>MAX_ATTACHMENT_BYTES || typeof file.data!=='string' || file.data.length!==Math.ceil(file.size/3)*4) fail('attachment unavailable',502);
   const bytes=Buffer.from(file.data,'base64');
   if (bytes.length!==file.size) fail('attachment unavailable',502);

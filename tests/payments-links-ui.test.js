@@ -18,7 +18,9 @@ const OPEN={checkout:true,provider:'mercadopago',state:'open',offer:OFFER,annual
  options:[{id:'once',amount:'S/ 499'},{id:'installments',amount:'S/ 550',each:'S/ 275',count:2,monthsApart:2}],contact:CONTACT};
 const CLOSED=state=>({checkout:false,provider:null,state,offer:OFFER,annual:{amount:'Soon',per:''},options:[],contact:state==='ended'?CONTACT:null});
 const MP='https://www.mercadopago.com.pe/subscriptions/checkout?preapproval_plan_id=2c938084';
-const CREATED={status:201,data:{url:MP,acceptance:{id:'a1',option:'installments',version:VERSION,acceptedAt:'2026-10-21T15:00:00.000Z'}}};
+const MP_ONCE='https://link.mercadopago.com.pe/nodal';
+const CREATED={status:201,data:{url:MP,acceptance:{id:'a1',option:'installments',version:VERSION,acceptedAt:'2026-12-02T15:00:00.000Z'}}};
+const CREATED_ONCE={status:201,data:{url:MP_ONCE,acceptance:{...CREATED.data.acceptance,option:'once'}}};
 // An amount as the page prints it: "S/" and its number held together by a no-break space.
 const NB='\u00a0';
 // A /api/billing/config answer with an HTTP status other than 200.
@@ -40,7 +42,7 @@ function elements(){
 // config: the /api/billing/config answer (or a function of the request count, or a promise of it); answers: what each acceptance
 // POST gets, in turn; restored: the ids of the inputs a browser ticks again from its saved form state before the page script runs;
 // abortSignal: the page's AbortSignal (by default it has none, as Safari before 16 has no AbortSignal.timeout).
-async function page({admitted=true,config=OPEN,me={user:{email:'ana@example.test'}},answers=[CREATED],i18n:dictionary,restored=[],abortSignal,historyState=null,referrer='',search=''}={}){
+async function page({admitted=true,config=OPEN,me={user:{id:'ana',email:'ana@example.test'}},answers=[],i18n:dictionary,restored=[],abortSignal,historyState=null,referrer='',search=''}={}){
  const nodes=elements(),requests=[],assigned=[],listeners=[],windowListeners={},documentListeners={},timers=[],focused=[];let configs=0;
  for(const id of restored)nodes[id].checked=true;
  for(const node of Object.values(nodes))node.focus=()=>focused.push(node.id);
@@ -63,7 +65,7 @@ async function page({admitted=true,config=OPEN,me={user:{email:'ana@example.test
     return{ok:true,status:200,json:async()=>answer};
    }
    if(path==='/api/auth/me')return me?{ok:true,status:200,json:async()=>me}:{ok:false,status:401,json:async()=>({error:'sign in required'})};
-   if(path==='/api/membership/acceptances'){const answer=await settle(queue.length>1?queue.shift():queue[0]);if(answer instanceof Error)throw answer;return{ok:answer.status<400,status:answer.status,json:async()=>answer.data??{}};}
+   if(path==='/api/membership/acceptances'){const answer=await settle(queue.length>1?queue.shift():queue[0] ?? (request.body.option==='once'?CREATED_ONCE:CREATED));if(answer instanceof Error)throw answer;return{ok:answer.status<400,status:answer.status,json:async()=>answer.data??{}};}
    throw Error('unexpected request '+path);
   }};
  vm.createContext(context);vm.runInContext(script,context);await flush();
@@ -136,15 +138,16 @@ test('continuing records the acceptance with exactly the chosen option, the term
  p.choose('installments');p.tickAll();await p.submit();await flush();
  const [post]=p.posts();
  assert.equal(post.path,'/api/membership/acceptances');assert.equal(post.credentials,'same-origin');assert.equal(post.headers['Content-Type'],'application/json');
- assert.deepEqual(post.body,{option:'installments',version:VERSION,accept:{terms:true,payment:true,renewal:true}});
+ assert.deepEqual(post.body,{expectedAccountId:'ana',option:'installments',version:VERSION,accept:{terms:true,payment:true,renewal:true}});
  assert.deepEqual(p.assigned,[MP]);
  assert.equal(p.nodes.payContinue.disabled,true,'the button stays off while the browser leaves for Mercado Pago');
  const once=await page();once.choose('once');once.tickAll();await once.submit();await flush();
  assert.equal(once.posts()[0].body.option,'once');
+ assert.deepEqual(once.assigned,[MP_ONCE]);
 });
 
-test('a membership activation or lost invitation clears stale payment authorizations and reloads access',async()=>{
- for (const answer of [{status:409,data:{code:'membership_active'}},{status:403,data:{code:'invitation_required'}}]) {
+test('a changed account, membership activation or lost invitation clears stale payment authorizations and reloads access',async()=>{
+ for (const answer of [{status:409,data:{code:'account_changed'}},{status:409,data:{code:'membership_active'}},{status:403,data:{code:'invitation_required'}}]) {
   const p=await page({answers:[answer]});
   p.choose('once');p.tickAll();
   await p.submit();await flush();
@@ -161,18 +164,42 @@ test('a double click posts once',async()=>{
  p.choose('once');p.tickAll();
  const first=p.submit(),second=p.submit();
  assert.equal(p.nodes.payContinue.disabled,true,'the button is off while the acceptance is saved');
- release(CREATED);await Promise.all([first,second]);await flush();
- assert.equal(p.posts().length,1);assert.deepEqual(p.assigned,[MP]);
+ release(CREATED_ONCE);await Promise.all([first,second]);await flush();
+ assert.equal(p.posts().length,1);assert.deepEqual(p.assigned,[MP_ONCE]);
 });
 
 test('only an https link from the answer is followed; anything else is an error the member can retry',async()=>{
  for(const url of ['http://link.mercadopago.com.pe/nodal','javascript:alert(1)','//evil.example/pay','https://example.test/pay','https://mpago.la/','https://mpago.li:8000/id','https://user:pass@link.mercadopago.com.pe/x','not a url',42,undefined]){
-  const p=await page({answers:[{status:201,data:{url}},CREATED]});
+  const p=await page({answers:[{status:201,data:{...CREATED_ONCE.data,url}},CREATED_ONCE]});
   p.choose('once');p.tickAll();await p.submit();await flush();
   assert.deepEqual(p.assigned,[],String(url));
   assert.equal(p.nodes.payStatus.textContent,'en:y.fund.error',String(url));assert.equal(p.nodes.payContinue.disabled,false,String(url));
-  await p.submit();await flush();assert.deepEqual(p.assigned,[MP],'the retry goes through');
+  await p.submit();await flush();assert.deepEqual(p.assigned,[MP_ONCE],'the retry goes through');
  }
+});
+
+test('checkout requires a matching acceptance, payment destination and terms version',async()=>{
+ const {acceptance}=CREATED_ONCE.data;
+ for(const data of [{url:MP_ONCE}, {...CREATED.data,url:MP_ONCE}, {url:MP_ONCE,acceptance:{...acceptance,id:''}},
+   {url:MP_ONCE,acceptance:{...acceptance,version:'FUNDADORES-2027-v1'}}, {url:MP,acceptance}]) {
+  const p=await page({answers:[{status:201,data}]});
+  p.choose('once');p.tickAll();await p.submit();
+  assert.deepEqual(p.assigned,[]);
+  assert.equal(p.nodes.payStatus.textContent,'en:y.fund.error');
+ }
+ const split=await page({answers:[{status:201,data:{...CREATED.data,url:MP_ONCE}}]});
+ split.choose('installments');split.tickAll();await split.submit();
+ assert.deepEqual(split.assigned,[]);
+});
+
+test('checkout skips price and schedule mismatches with the terms the member sees',async()=>{
+ for(const patch of [{amount:'S/ 450'},{each:'S/ 270'},{count:3},{monthsApart:1}]){
+  const p=await page({config:{...OPEN,options:[{...OPEN.options[1],...patch},OPEN.options[0]]}});
+  assert.equal(p.nodes.payChoiceInstallments.hidden,true);
+  assert.equal(p.nodes.payChoiceOnce.hidden,false);
+ }
+ const p=await page({config:{...OPEN,options:[{id:'once',amount:'S/ 550'}]}});
+ assert.equal(p.nodes.payPurchase.hidden,true);
 });
 
 test('changed terms reload the configuration, clear every tick and say so',async()=>{
@@ -202,6 +229,9 @@ test('an offer that ended meanwhile shows the closed offer, and a signed-out mem
  const out=await page({answers:[{status:401,data:{error:'authentication required'}}]});
  out.choose('once');out.tickAll();await out.submit();await flush();
  assert.deepEqual(out.assigned,['/login.html?next=%2Fpayments.html']);
+ const applying=await page({search:'?apply=1',answers:[{status:401}]});
+ applying.choose('once');applying.tickAll();await applying.submit();
+ assert.deepEqual(applying.assigned,['/login.html?next=%2Fpayments.html%3Fapply%3D1']);
 });
 
 test('any other refusal, or no answer, keeps the choices and says in the live region that it can be tried again',async()=>{
@@ -280,7 +310,7 @@ test('coming back from Mercado Pago never brings the acceptances back ticked',as
  assert.equal(n.payReturned.textContent,'en:y.fund.returned');assert.equal(n.payContinue.disabled,true);assert.equal(n.payHint.hidden,false);
  p.choose('once');p.tickAll();assert.equal(n.payContinue.disabled,false,'the button is no longer stuck off');
  await p.submit();await flush();
- assert.equal(p.posts().length,2);assert.equal(p.posts()[1].body.option,'once');assert.deepEqual(p.assigned,[MP,MP]);
+ assert.equal(p.posts().length,2);assert.equal(p.posts()[1].body.option,'once');assert.deepEqual(p.assigned,[MP,MP_ONCE]);
  // An ordinary show (the first load) leaves what the member ticked.
  const first=await page();first.choose('once');first.tickAll();await first.pageshow(false);
  assert.deepEqual(first.boxes.map(box=>box.checked),[true,true,true]);assert.equal(first.nodes.payContinue.disabled,false);
@@ -333,7 +363,7 @@ test('a contact email with a "%" stays the same address in its mail link',async(
 });
 
 test('the purchase box shows the email of the member’s NODAL account to pay with',async()=>{
- const me={user:{email:'ana@example.test'}};
+ const me={user:{id:'ana',email:'ana@example.test'}};
  const p=await page({me});
  assert.equal(p.nodes.payEmail.textContent,'ana@example.test');assert.equal(p.nodes.payEmailStep.hidden,false);
  me.user.email='new@example.test';
@@ -344,6 +374,16 @@ test('the purchase box shows the email of the member’s NODAL account to pay wi
  assert.equal(p.nodes.payEmail.textContent,'new@example.test');assert.equal(p.nodes.payEmailStep.hidden,false);
  const anonymous=await page({me:null});
  assert.equal(anonymous.nodes.payEmail.textContent,'');assert.equal(anonymous.nodes.payEmailStep.hidden,true,'no empty slot when the email is unknown');
+ assert.equal(anonymous.nodes.payPurchase.hidden,true);
+ const unavailable={user:{}};
+ const missing=await page({me:unavailable});
+ assert.equal(missing.nodes.payPurchase.hidden,true);
+ assert.equal(missing.nodes.payRetry.hidden,false);
+ unavailable.user={id:'bea',email:'bea@example.test'};
+ await missing.retry();
+ assert.equal(missing.nodes.payPurchase.hidden,false);
+ missing.choose('once');missing.tickAll();await missing.submit();
+ assert.equal(missing.posts()[0].body.expectedAccountId,'bea');
 });
 
 test('in Spanish the authorizations read as the terms’ section 3 with the amounts of the offer',async()=>{
@@ -453,24 +493,24 @@ test('a request that never answers gives up after 45 seconds, and the member can
  // AbortSignal.timeout as in a browser, except that the test says when the time has passed.
  const abortSignal={timeout:ms=>{const controller=new AbortController();limits.push({ms,signal:controller.signal,expire:()=>controller.abort(Object.assign(new Error('signal timed out'),{name:'TimeoutError'}))});return controller.signal;}};
  const stalled=new Promise(()=>{});
- const p=await page({answers:[stalled,CREATED],abortSignal}),n=p.nodes;
- assert.deepEqual(limits.map(limit=>limit.ms),[45000],'the offer is read with a time limit');assert.equal(p.requests.find(request=>request.path==='/api/billing/config').signal,limits[0].signal);
+ const p=await page({answers:[stalled,CREATED_ONCE],abortSignal}),n=p.nodes;
+ assert.deepEqual(limits.map(limit=>limit.ms),[45000,45000],'the offer and account are read with a time limit');assert.equal(p.requests.find(request=>request.path==='/api/billing/config').signal,limits[0].signal);
  p.choose('once');p.tickAll();const sent=p.submit();await flush();
  assert.equal(n.payStatus.textContent,'en:y.fund.sending');assert.equal(n.payChoices.disabled,true);
- assert.equal(limits[1].ms,45000);assert.equal(p.posts()[0].signal,limits[1].signal,'and so is the acceptance');
- limits[1].expire();await sent;await flush();
+ assert.equal(limits[2].ms,45000);assert.equal(p.posts()[0].signal,limits[2].signal,'and so is the acceptance');
+ limits[2].expire();await sent;await flush();
  assert.equal(n.payStatus.textContent,'en:y.fund.error');assert.equal(p.focused(),'payStatus');
  assert.equal(n.payChoices.disabled,false);assert.deepEqual(p.boxes.map(box=>[box.disabled,box.checked]),[[false,true],[false,true],[false,true]]);
  assert.equal(n.payContinue.disabled,false);
- await p.submit();await flush();assert.deepEqual(p.assigned,[MP],'the next try goes through');
+ await p.submit();await flush();assert.deepEqual(p.assigned,[MP_ONCE],'the next try goes through');
  const offer=await page({config:count=>count===1?stalled:OPEN,abortSignal});
  assert.equal(offer.nodes.payClosed.textContent,'en:y.fund.loading');
- limits.at(-1).expire();await flush();
+ limits.find(entry=>entry.signal===offer.requests.find(req=>req.path==='/api/billing/config').signal).expire();await flush();
  assert.equal(offer.nodes.payClosed.textContent,'en:y.fund.loadError');assert.equal(offer.nodes.payRetry.hidden,false);
  await offer.retry();await flush();assert.equal(offer.nodes.payPurchase.hidden,false);
  // Without AbortSignal.timeout (Safari before 16) both requests still go out, with no limit.
  const old=await page({abortSignal:{}});old.choose('once');old.tickAll();await old.submit();await flush();
- assert.deepEqual(old.requests.filter(request=>request.path!=='/api/auth/me').map(request=>request.signal),[undefined,undefined]);assert.deepEqual(old.assigned,[MP]);
+ assert.deepEqual(old.requests.filter(request=>request.path!=='/api/auth/me').map(request=>request.signal),[undefined,undefined]);assert.deepEqual(old.assigned,[MP_ONCE]);
 });
 
 // The footer's email link has no translation, so it shows the addresses alone, as the landing and Founder pages do: an

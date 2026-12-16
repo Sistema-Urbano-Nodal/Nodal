@@ -658,7 +658,7 @@ test('a Mercado Pago link reaches an acceptance trimmed and normalised', async (
   const { db, base } = await bootDbHandle(t, { billingEnv: { MERCADOPAGO_LINK_ANNUAL: ' https://MERCADOPAGO.com.pe/x ', ...FOUNDER_SALE_SETTINGS }, now: offerClock });
   const member = createUser(db, { fullName: 'Supporter To Be', email: 'supporter@example.test', passwordHash: 'unused' });
   db.prepare("INSERT INTO founder_admissions (id,email,status,claimed_by,created_at) VALUES (?,?, 'approved',?,?)").run(member.id,member.email,member.id,new Date(OFFER_OPEN_AT).toISOString());
-  const res = await postJson(base, '/api/membership/acceptances', { option: 'once', version: 'FUNDADORES-2027-v2', accept: { terms: true, payment: true, renewal: true } },
+  const res = await postJson(base, '/api/membership/acceptances', { expectedAccountId: member.id, option: 'once', version: 'FUNDADORES-2027-v2', accept: { terms: true, payment: true, renewal: true } },
     { Cookie: createSession(db, member.id).cookie.split(';')[0], Origin: base });
   assert.equal(res.status, 201);
   assert.equal((await res.json()).url, 'https://mercadopago.com.pe/x');

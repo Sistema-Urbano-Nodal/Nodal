@@ -43,14 +43,45 @@ test('courses-2: downloads are privately cacheable by id, revalidate without Sto
  const download=`/api/course-attachments/${file.id}`;
  const first=await f.call(download,{actor:'other'});
  assert.equal(first.status,200);assert.equal(await first.text(),'Field observation');
- assert.equal(first.headers.get('cache-control'),'private, max-age=86400, immutable');
+ assert.equal(first.headers.get('cache-control'),'private, no-cache');
+ assert.equal(first.headers.get('vary'),'Cookie');
  assert.equal(first.headers.get('etag'),`"${file.id}"`);
  const again=await f.call(download,{actor:'other',headers:{'If-None-Match':`W/"other", "${file.id}"`}});
  assert.equal(again.status,304);assert.equal(await again.text(),'');assert.equal(again.headers.get('etag'),`"${file.id}"`);
+ assert.equal(again.headers.get('cache-control'),'private, no-cache');
  assert.equal(reads,1,'a revalidation never reads Storage');
  // Access is still checked before any 304: a viewer without access learns nothing from a matching tag.
  await f.call(`/api/courses/${f.course.id}/intake`,{actor:'other',method:'DELETE'});
  assert.equal((await f.call(download,{actor:'other',headers:{'If-None-Match':`"${file.id}"`}})).status,403);
+ assert.equal(reads,1,'revoked access does not read Storage');
+});
+
+test('course writes accept only the JSON media type and allow charset parameters',async t=>{
+ const {call,enter,modulePath}=await setup(t);await enter();
+ const post=type=>call(modulePath+'/posts',{method:'POST',body:{clientId:randomUUID(),kind:'question',body:'Hello'},headers:{'Content-Type':type}});
+ for(const type of ['text/plain','application/jsonp','application/json-seq'])assert.equal((await post(type)).status,415);
+ assert.equal((await post('Application/JSON; charset=utf-8')).status,201);
+});
+
+test('course downloads only return the requested file with supported metadata and exact stored length',async t=>{
+ const {enter,upload,call,store}=await setup(t);await enter();
+ const file=await upload('Materials'),download=`/api/course-attachments/${file.id}`;
+ const find=store.find.bind(store);
+ let reads=0,change;
+ store.find=async(...args)=>{
+  const rows=await find(...args);
+  return args[0]==='attachments'?rows.map(row=>({...row,...change})):rows;
+ };
+ store.getFile=async()=>{reads++;return Buffer.from('incomplete');};
+ for(change of [{id:randomUUID()},{mime:'text/html'},{size:0},{purpose:'unknown'}]) {
+  assert.equal((await call(download,{headers:{'If-None-Match':'*'}})).status,404);
+ }
+ assert.equal(reads,0);
+ change={};
+ const incomplete=await call(download);
+ assert.equal(incomplete.status,502);
+ assert.deepEqual(await incomplete.json(),{error:'attachment storage unavailable'});
+ assert.equal(reads,1);
 });
 
 test('courses-2: one account cannot loop 3 MB downloads past the default budget',async t=>{

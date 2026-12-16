@@ -42,3 +42,12 @@ docs/nodal-member-journey/
 .env.*
 !.env.example
 *.local
+.envrc
+.netrc
+*.key
+*.pem
+*.p12
+*.pfx
+*.jks
+*.log
+.npmrc.local

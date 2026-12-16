@@ -35,6 +35,13 @@ const OPTION_TWICE = { id: 'installments', amount: 'S/ 550', each: 'S/ 275', cou
 const CONTACT_VIEW = { email: 'membresias@nodal.example', complaintsUrl: 'https://reclamos.example/nodal' };
 const closed = (state, contact = null) => ({ checkout: false, state, offer: OFFER, options: [], contact });
 
+const accounts = new Map();
+function memberCookie(t, db, user) {
+  const cookie = createSession(db, user.id).cookie.split(';')[0];
+  accounts.set(cookie, user.id);
+  t.after(() => accounts.delete(cookie));
+  return cookie;
+}
 function seedAdmission(db,user) {
   db.prepare("INSERT INTO founder_admissions(id,email,status,claimed_by,created_at) VALUES(?,?,'approved',?,?)").run(user.id,user.email,user.id,new Date(BEFORE).toISOString());
 }
@@ -51,7 +58,7 @@ async function boot(t, { billingEnv = OPEN, now = () => BEFORE, pilotMode = fals
   const member = (fullName = 'Ana Fundadora', email = 'ana@example.test', role = 'member') => {
     const user = createUser(db, { fullName, email, passwordHash: 'unused', role });
     if (admitted) seedAdmission(db,user);
-    return { user, cookie: createSession(db, user.id).cookie.split(';')[0] };
+    return { user, cookie: memberCookie(t, db, user) };
   };
   return { db, base, member, repository };
 }
@@ -59,7 +66,7 @@ const valid = (option = 'once') => ({ option, version: VERSION, accept: { terms:
 const accept = (base, cookie, body, headers = {}) => fetch(`${base}/api/membership/acceptances`, {
   method: 'POST',
   headers: { 'Content-Type': 'application/json', Origin: base, ...(cookie ? { Cookie: cookie } : {}), ...headers },
-  body: JSON.stringify(body),
+  body: JSON.stringify({ expectedAccountId: accounts.get(cookie), ...body }),
 });
 const rows = (db) => db.prepare('SELECT * FROM membership_acceptances ORDER BY accepted_at ASC, rowid ASC').all().map((row) => ({ ...row }));
 
@@ -71,6 +78,7 @@ test('Founder admission binds a reviewed application or a one-time invitation to
   const staff=member('Organizer','staff@example.test','admin');
   const route='/api/membership/admission', desk='/api/admin/membership/admissions';
   const call=async(path,who,body,origin=base)=>{
+    if (body && path === '/api/membership/acceptances') body = { expectedAccountId: who.user.id, ...body };
     const res=await fetch(base+path,{method:body?'POST':'GET',headers:{Origin:origin,...(who?{Cookie:who.cookie}:{}),'Content-Type':'application/json'},
       ...(body?{body:JSON.stringify(body)}:{})});
     return [res.status,await res.json()];
@@ -336,7 +344,11 @@ test('only distinct checkout destinations for the advertised payment terms can r
   const { cookie } = member();
   for (const [once, installments] of [
     [ONCE, ONCE + '#details'],
+    [ONCE, ONCE + '/?utm_source=mail'],
+    ['https://mpago.la/nodal?utm_source=web', 'https://mpago.la/nodal?utm_source=mobile'],
     [TWICE, TWICE],
+    [TWICE, ONCE],
+    [ONCE + '?preapproval_plan_id=wrong', TWICE + '%20invalid'],
     ['https://mpago.la/', 'https://www.mercadopago.com.pe/'],
     ['https://mpago.la:8443/plan', 'https://www.mercadopago.com.pe/subscriptions/checkout?preapproval_plan_id='],
     [TWICE, 'https://www.mercadopago.com.pe/subscriptions/checkout?preapproval_plan_id=a&preapproval_plan_id=b'],
@@ -353,6 +365,38 @@ test('only distinct checkout destinations for the advertised payment terms can r
   assert.deepEqual(rows(db), []);
   billingEnv.MERCADOPAGO_LINK_ANNUAL = ONCE;
   assert.deepEqual(publicBillingConfig(billingEnv, BEFORE).options, [OPTION_ONCE], 'an invalid plan leaves the genuine one-time payment available');
+});
+
+test('a stale payment form cannot record an acceptance for a different signed-in member', async t => {
+  const { db, base, member } = await boot(t);
+  const ana = member(), bea = member('Bea','bea@example.test');
+  const body = { ...valid(), expectedAccountId: ana.user.id };
+  const missing = await accept(base, ana.cookie, { ...body, expectedAccountId: undefined });
+  assert.equal(missing.status, 409);
+  assert.deepEqual(await missing.json(), {code:'account_changed'});
+  const stale = await accept(base, bea.cookie, body);
+  assert.equal(stale.status, 409);
+  assert.deepEqual(await stale.json(), {code:'account_changed'});
+  assert.deepEqual(rows(db), []);
+  assert.equal((await accept(base, ana.cookie, body)).status, 201);
+  assert.equal(rows(db)[0].user_id, ana.user.id);
+});
+
+test('active Founders cannot accidentally redeem an outstanding invitation or apply again', async t => {
+  const { db, base, member, repository } = await boot(t, {admitted:false});
+  const { user, cookie } = member();
+  await createTrainingStore({db}).setMemberTerm(user.id, 'active', BEFORE, VERSION);
+  const code = 'A'.repeat(32);
+  const invite = await repository.admissions.invite('guest@example.test', hashInvitation(code), new Date(BEFORE).toISOString());
+  for (const body of [{action:'verify',code}, {action:'apply',reason:'Community'}]) {
+    const result = await fetch(base+'/api/membership/admission', {
+      method:'POST', headers:{Origin:base,Cookie:cookie,'Content-Type':'application/json'}, body:JSON.stringify(body),
+    });
+    assert.equal(result.status, 409);
+    assert.deepEqual(await result.json(), {code:'membership_active'});
+  }
+  assert.equal(db.prepare('SELECT code_hash FROM founder_admissions WHERE id=?').get(invite.id).code_hash, hashInvitation(code));
+  assert.equal(await repository.admissions.application(user.id), undefined);
 });
 
 test('expiration closes the offer permanently even with checkout paused', async (t) => {
@@ -514,7 +558,7 @@ test('a storage failure is answered 503 and reported; a deliberate refusal is no
   const base = `http://127.0.0.1:${server.address().port}`;
   const user = createUser(db, { fullName: 'Ana', email: 'ana@example.test', passwordHash: 'unused' });
   seedAdmission(db,user);
-  const cookie = createSession(db, user.id).cookie.split(';')[0];
+  const cookie = memberCookie(t, db, user);
   assert.equal((await accept(base, cookie, valid('installments'))).status, 503, 'not offered');
   assert.deepEqual(reports, [], 'a closed option is not an error');
   const failed = await accept(base, cookie, valid('once'));

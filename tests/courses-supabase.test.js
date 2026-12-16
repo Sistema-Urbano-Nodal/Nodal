@@ -57,17 +57,43 @@ test('Supabase totals and private storage use server credentials and preserve bi
   }});
   assert.equal(await store.count('enrollments',{courseId:'course'}),742);
   assert.equal(calls[0].headers.Prefer,'count=exact');
-  const attachment={storagePath:'member/file',mime:'image/png'};
+  const userId='a0000000-0000-4000-8000-000000000002',id='e0000000-0000-4000-8000-000000000003';
+  const attachment={id,userId,purpose:'post',storagePath:`${userId}/${id}`,mime:'image/png'};
   await store.putFile(attachment,bytes);
   assert.deepEqual(await store.getFile(attachment),bytes);
   await store.deleteFile(attachment);
-  assert.ok(calls.every(call=>call.headers.Authorization==='Bearer test-service-key'));
-  assert.match(calls[1].url,/\/storage\/v1\/object\/course-attachments\/member\/file$/);
+  assert.ok(calls.every(call=>call.headers.Authorization==='Bearer test-service-key' && call.redirect==='error'));
+  assert.equal(calls[1].url,`https://project.supabase.co/storage/v1/object/course-attachments/${attachment.storagePath}`);
   assert.equal(calls[1].headers['x-upsert'],'false');
-  assert.deepEqual(JSON.parse(calls.at(-1).body),{prefixes:['member/file']});
+  assert.deepEqual(JSON.parse(calls.at(-1).body),{prefixes:[attachment.storagePath]});
   const failing=createCourseStore({clients,fetchImpl:async()=>new Response('',{status:503})});
   await assert.rejects(failing.count('enrollments'),{status:502});
   await assert.rejects(failing.deleteFile(attachment),{status:502});
+});
+
+test('Supabase course files stay bound to the exact owner, module and object for every operation',async()=>{
+  const calls=[],bytes=Buffer.from('reading');
+  const clients={env:{url:'https://project.supabase.co',serverKey:'test-service-key'},admin:{}};
+  const store=createCourseStore({clients,fetchImpl:async(url,args)=>{calls.push({url,...args});return new Response(bytes);}});
+  const courseId='c0000000-0000-4000-8000-000000000001',moduleId='b0000000-0000-4000-8000-000000000004';
+  const userId='a0000000-0000-4000-8000-000000000002',id='e0000000-0000-4000-8000-000000000003';
+  const material={id,courseId,moduleId,purpose:'material',userId:null,storagePath:`courses/${courseId}/${moduleId}/${id}`,mime:'text/plain'};
+  await store.putFile(material,bytes);
+  assert.deepEqual(await store.getFile(material),bytes);
+  await store.deleteFile(material);
+  assert.equal(calls[0].url,`https://project.supabase.co/storage/v1/object/course-attachments/${material.storagePath}`);
+  assert.equal(calls[1].url,calls[0].url);
+  assert.deepEqual(JSON.parse(calls[2].body),{prefixes:[material.storagePath]});
+  const post={...material,purpose:'post',userId,storagePath:`${userId}/${id}`};
+  for(const record of [
+    {...material,courseId:moduleId},{...material,moduleId:courseId},{...material,userId},
+    {...material,storagePath:post.storagePath},{...post,storagePath:material.storagePath},
+    {...post,userId:courseId},{...post,id:courseId},{...post,purpose:'unknown'},
+    {...post,storagePath:`certificates/${courseId}/${userId}/${id}.pdf`},
+    {...post,userId:'fiiu',storagePath:`fiiu/${id}`},
+  ]) for(const operation of ['putFile','getFile','deleteFile'])
+    await assert.rejects(store[operation](record,bytes),/invalid course attachment path/);
+  assert.equal(calls.length,3,'no storage request for inconsistent metadata');
 });
 
 // No answer at all (a dropped connection, the 15 s timeout) is an outage for a count as for every other course read:
@@ -121,7 +147,7 @@ test('Supabase certificates use the private bucket under certificates/ only, as 
  const clients={env:{url:'https://project.supabase.co',serverKey:'test-service-key'},admin:{}};
  const store=createCourseStore({clients,fetchImpl:async(url,args)=>{calls.push({url,...args});return args.method==='GET'?new Response(bytes):new Response('[]');}});
  const [course,member,id]=['c0000000-0000-4000-8000-000000000001','a0000000-0000-4000-8000-000000000002','e0000000-0000-4000-8000-000000000003'];
- const path=`certificates/${course}/${member}/${id}.pdf`,certificate={id,storagePath:path,mime:'text/html'};
+ const path=`certificates/${course}/${member}/${id}.pdf`,certificate={courseId:course,userId:member,id,storagePath:path,mime:'text/html'};
  await store.putCertificate(certificate,bytes);
  assert.deepEqual(await store.getCertificate(certificate),bytes);
  await store.deleteCertificate(certificate);
@@ -136,7 +162,9 @@ test('Supabase certificates use the private bucket under certificates/ only, as 
  assert.ok(calls.every(call=>call.headers.Authorization==='Bearer test-service-key'&&call.headers.apikey==='test-service-key'));
  // A record outside certificates/ (a post or material file in the same bucket) is never touched.
  for(const storagePath of ['member/file',`certificates/${course}/../${id}.pdf`,`certificates/${course}/${member}/${id}.txt`,`certificates/course/member/${id}.pdf`,path.toUpperCase(),undefined])
-  for(const operation of ['putCertificate','getCertificate','deleteCertificate'])await assert.rejects(store[operation]({id:'x',storagePath},bytes),/invalid certificate path/);
+  for(const operation of ['putCertificate','getCertificate','deleteCertificate'])await assert.rejects(store[operation]({...certificate,storagePath},bytes),/invalid certificate path/);
+ for(const changed of [{userId:course},{id:member},{courseId:id}])
+  for(const operation of ['putCertificate','getCertificate','deleteCertificate'])await assert.rejects(store[operation]({...certificate,...changed},bytes),/invalid certificate path/);
  assert.equal(calls.length,3);
  const failing=createCourseStore({clients,fetchImpl:async()=>new Response('',{status:503})});
  await assert.rejects(failing.putCertificate(certificate,bytes),{status:502});

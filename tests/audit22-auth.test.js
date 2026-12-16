@@ -33,8 +33,19 @@ test('a signed-in visit to sign-in is sent on with an empty fragment, so a confi
   assert.equal(await location('/login.html'), '/dashboard.html#');
   assert.equal(await location('/login.html?next=' + encodeURIComponent('/courses.html?id=c1')), '/courses.html?id=c1#');
   assert.equal(await location('/login.html?next=' + encodeURIComponent('/courses.html#module-2')), '/courses.html#module-2');
+  assert.equal(await location('/login.html?next=' + encodeURIComponent('/payments.html?apply=1&access_token=sample#apply')), '/payments.html?apply=1#apply');
+  assert.equal(await location('/login.html?next=' + encodeURIComponent('/profile.html?id=1#token_hash=sample')), '/profile.html?id=1#');
+  assert.equal(await location('/login.html?next=' + encodeURIComponent('/fiiu-checkin.html?a=day1-am&c=ABCD12')), '/fiiu-checkin.html?a=day1-am&c=ABCD12#');
   // The unsafe-target fallback is the dashboard, with the empty fragment too.
   assert.equal(await location('/login.html?next=' + encodeURIComponent('//evil.example')), '/dashboard.html#');
+});
+
+test('the sign-in page suppresses callback URLs in referrers before scripts load', async t => {
+  const { base } = await bootDb(t);
+  const response = await fetch(base + '/login.html?code=sample');
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get('referrer-policy'), 'no-referrer');
+  assert.match(await response.text(), /name="referrer" content="no-referrer"/);
 });
 
 const goTrueEnv = { NEXT_PUBLIC_SUPABASE_URL: 'https://project.supabase.co', NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'public-test-key', SUPABASE_SECRET_KEY: 'server-test-key', PUBLIC_BASE_URL: 'https://nodal.example' };
@@ -44,7 +55,7 @@ async function signupAgainst(t, status, payload) {
     throw new Error('unexpected provider call ' + raw);
   };
   const base = await listen(t, createApp({ repository: createSupabaseRepository({ env: goTrueEnv, fetchImpl }), courseStore: null, fiiuStore: null, newsStore: null, nodeRequestStore: null, visitStore: null, metricsStore: null }));
-  return fetch(base + '/api/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fullName: 'Ana Pérez', email: 'ana@gmail.con', password: 'password123' }) });
+  return fetch(base + '/api/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fullName: 'Ana Pérez', email: 'ana@gmail.con', password: 'a-unique-provider-fixture' }) });
 }
 
 /* The provider's own address and password checks used to come back as "If you already confirmed your email, sign in",

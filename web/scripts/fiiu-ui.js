@@ -277,7 +277,22 @@
  const el=(tag,cls,text)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n;};
  const tr=(tag,key,cls)=>{const n=el(tag,cls,t(key));n.dataset.fiiuText=key;return n;};
  const button=(key,fn,cls='f-button')=>{const b=tr('button',key,cls);b.type='button';if(fn)b.addEventListener('click',fn);return b;};
- const link=(key,href,cls='f-button secondary')=>{const a=tr('a',key,cls);a.href=href;if(/^https:\/\//.test(href)){a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-describedby','f-newtab');}return a;};
+ function webUrl(value,http=false){
+  if(typeof value!=='string'||!/^https?:\/\/[^/?#\\\s]/i.test(value)||/[\\\u0000-\u001f\u007f]/.test(value))return null;
+  try{
+   const url=new URL(value);
+   return !url.username&&!url.password&&(url.protocol==='https:'||(http&&url.protocol==='http:'))?url:null;
+  }catch{return null;}
+ }
+ // Local controls use page names or fragments. Only external links open a separate tab.
+ function link(key,href,cls='f-button secondary'){
+  const local=typeof href==='string'&&/^(?:#|\/?[\w-]+\.html(?:[?#]|$))/.test(href);
+  const url=local?null:webUrl(href);
+  if(!local&&!url)return tr('span',key,cls);
+  const a=tr('a',key,cls);a.href=local?href:url.href;
+  if(url){a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-describedby','f-newtab');}
+  return a;
+ }
  const source=(tag,text,cls)=>{const n=el(tag,cls,text);n.lang='es';n.translate=true;return n;};
  function field(key,{value='',type='text',required=false,options,max=200}={}){
   const wrap=el('label','f-field'),label=tr('span',key),star=el('span','f-required',' *'),input=el(options?'select':type==='textarea'?'textarea':'input');
@@ -425,8 +440,8 @@
  function linkify(node,text,{http=false,cls='f-text-link'}={}){
   String(text).split(URLS).forEach((part,i)=>{
    if(!part)return;if(i%2===0){node.append(document.createTextNode(part));return;}
-   const trail=TRAIL.exec(part)?.[0]||'',href=part.slice(0,part.length-trail.length);let url=null;try{url=new URL(href);}catch{url=null;}
-   if(!url||!(url.protocol==='https:'||(http&&url.protocol==='http:'))){node.append(document.createTextNode(part));return;}
+   const trail=TRAIL.exec(part)?.[0]||'',href=part.slice(0,part.length-trail.length),url=webUrl(href,http);
+   if(!url){node.append(document.createTextNode(part));return;}
    const a=el('a',cls,href);a.href=url.href;a.target='_blank';a.rel='noopener noreferrer';a.setAttribute('aria-describedby','f-newtab');node.append(a);if(trail)node.append(document.createTextNode(trail));
   });
   return node;
@@ -449,7 +464,7 @@
    meta.append(tr('span',KIND[item.kind]||'newsKind','f-chip'));
    if(item.createdAt&&Number.isFinite(Date.parse(item.createdAt)))meta.append(dateNode(limaDate(new Date(item.createdAt)),'span','short','f-news-date'));
    card.append(meta,title,source('p',item.body,'f-news-body'));
-   if(item.url){const a=link(OPEN[item.kind]||'open',item.url,'f-text-link');if(item.id){title.id='f-c-'+item.id;describe(a,title.id);}card.append(a);}
+   if(webUrl(item.url)){const a=link(OPEN[item.kind]||'open',item.url,'f-text-link');if(item.id){title.id='f-c-'+item.id;describe(a,title.id);}card.append(a);}
    container.append(card);
   }
  }

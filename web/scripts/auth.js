@@ -1,16 +1,27 @@
 (() => {
   'use strict';
 
-  // A signup confirmation link lands here with ?code= (PKCE: worthless, nobody kept its verifier) or an error in the query
-  // and the fragment; links sent before PKCE carry the session tokens in the fragment. Sign-in never uses them, so they
-  // leave the address bar and the history entry before anything else runs, next= stays; only the outcome is kept.
-  const linkQuery = new URLSearchParams(location.search), linkKeys = ['code', 'error', 'error_code', 'error_description'].filter(key => linkQuery.has(key));
-  const linkFragment = /(?:^#|&)(?:access_token|refresh_token|error)=/.test(location.hash || '');
-  const arrival = (() => { const f = new URLSearchParams((location.hash || '').slice(1)); return [linkQuery, f].some(p => p.has('error') || p.has('error_code')) ? 'linkExpired' : linkQuery.has('code') || f.has('access_token') && f.get('type') === 'signup' ? 'confirmed' : null; })();
-  if (linkKeys.length || linkFragment) {
-    linkKeys.forEach(key => linkQuery.delete(key));const rest = String(linkQuery);
-    const hash = linkFragment || (arrival && location.hash === '#signupForm') ? '' : location.hash;
-    history.replaceState(null, '', location.pathname + (linkKeys.length ? (rest ? '?' + rest : '') : location.search) + hash);
+  // Sign-in only needs the outcome of the provider callback. Strip its fields from both
+  // the displayed URL and any return destination before writing browser history or storage.
+  const callbackFields = new Set(['code', 'token', 'token_hash', 'access_token', 'refresh_token', 'id_token',
+    'provider_token', 'provider_refresh_token', 'error', 'error_code', 'error_description']);
+  const callbackKeys = (params, nested = false) => [...new Set(params.keys())].filter(key =>
+    callbackFields.has(key.toLowerCase()) || (nested && key.toLowerCase() === 'next'));
+  const linkQuery = new URLSearchParams(location.search);
+  const fragment = new URLSearchParams((location.hash || '').slice(1));
+  const arrival = [linkQuery, fragment].some(p => p.has('error') || p.has('error_code')) ? 'linkExpired'
+    : linkQuery.has('code') || fragment.has('access_token') && fragment.get('type') === 'signup' ? 'confirmed' : null;
+  const linkKeys = callbackKeys(linkQuery);
+  const rawNext = linkQuery.get('next');
+  const explicit = rawNext && safeReturnPath(rawNext);
+  const returnPath = explicit && withoutCode(explicit);
+  const replaceNext = returnPath !== rawNext || linkQuery.getAll('next').length > 1;
+  const dropHash = callbackKeys(fragment).length || (arrival && location.hash === '#signupForm');
+  if (linkKeys.length || replaceNext || dropHash) {
+    linkKeys.forEach(key => linkQuery.delete(key));
+    if (replaceNext) linkQuery.set('next', returnPath);
+    const query = linkQuery.toString();
+    history.replaceState(null, '', location.pathname + (query ? '?' + query : '') + (dropHash ? '' : location.hash));
   }
 
   // Bytes of UTF-8 the auth provider counts (it accepts at most 72): accents take two, most emoji four.
@@ -23,6 +34,9 @@
       const parsed = new URL(value, location.origin);
       // Dot segments ('/.//host', '/x/..//host') normalise into '//host', which location.assign reads as another site.
       if (parsed.origin !== location.origin || parsed.pathname.startsWith('//')) return '/dashboard.html';
+      for (const key of callbackKeys(parsed.searchParams, true)) parsed.searchParams.delete(key);
+      const hash = new URLSearchParams(parsed.hash.slice(1));
+      if (callbackKeys(hash, true).length) parsed.hash = '';
       return `${parsed.pathname}${parsed.search}${parsed.hash}`;
     } catch {
       return '/dashboard.html';
@@ -35,23 +49,33 @@
   // confirmation or asks for the screen code, so nobody is checked in by someone else's abandoned scan.
   const RETURN_KEY = 'nodal.returnTo', RETURN_TTL = 30 * 60000;
   const storage = (() => { try { return globalThis.localStorage || null; } catch { return null; } })();
-  const withoutCode = path => {
+  function withoutCode(path) {
     const url = new URL(path, location.origin);
-    if (url.pathname === '/fiiu-checkin.html') url.searchParams.delete('c');
+    // The only use of c is FIIU check-in, including its short links and older aliases.
+    if (url.searchParams.has('c')) url.searchParams.delete('c');
     return `${url.pathname}${url.search}${url.hash}`;
+  }
+  const forgetReturn = () => { try { storage?.removeItem(RETURN_KEY); } catch { /* storage blocked */ } };
+  const remember = (path, at) => {
+    try { storage?.setItem(RETURN_KEY, JSON.stringify({ path, at })); } catch { /* storage blocked */ }
   };
   const remembered = () => {
     try {
-      const saved = JSON.parse(storage?.getItem(RETURN_KEY) || 'null'), age = Date.now() - Number(saved?.at);
-      return typeof saved?.path === 'string' && Number.isFinite(age) && age >= 0 && age < RETURN_TTL ? withoutCode(safeReturnPath(saved.path)) : null;
-    } catch { return null; }
+      const raw = storage?.getItem(RETURN_KEY);
+      if (!raw) return null;
+      const saved = JSON.parse(raw), age = Date.now() - Number(saved?.at);
+      if (typeof saved?.path !== 'string' || !Number.isFinite(age) || age < 0 || age >= RETURN_TTL) {
+        forgetReturn();
+        return null;
+      }
+      const path = withoutCode(safeReturnPath(saved.path));
+      if (path !== saved.path) remember(path, saved.at);
+      return path;
+    } catch { forgetReturn(); return null; }
   };
-  const params = new URLSearchParams(location.search);
-  const explicit = params.get('next');
-  if (explicit) try { storage?.setItem(RETURN_KEY, JSON.stringify({ path: withoutCode(safeReturnPath(explicit)), at: Date.now() })); } catch { /* storage blocked */ }
+  if (returnPath) remember(returnPath, Date.now());
   // Without a destination, a sign-in opens the member console.
-  const safeNext = safeReturnPath(explicit || remembered() || '/dashboard.html');
-  const forgetReturn = () => { try { storage?.removeItem(RETURN_KEY); } catch { /* storage blocked */ } };
+  const safeNext = explicit || remembered() || '/dashboard.html';
 
   // These messages belong to authentication only; the public homepage dictionary
   // and its cache version do not need to change with form feedback.

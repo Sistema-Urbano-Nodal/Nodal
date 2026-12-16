@@ -309,7 +309,11 @@
 
   const text = (value) => String(value ?? '').trim();
   const isHttps = (value) => {
-    try { return new URL(value).protocol === 'https:'; } catch { return false; }
+    if (typeof value !== 'string' || !/^https:\/\/[^/?#\\\s]/i.test(value) || /[\\\u0000-\u001f\u007f]/.test(value)) return false;
+    try {
+      const url = new URL(value);
+      return url.protocol === 'https:' && !url.username && !url.password;
+    } catch { return false; }
   };
   const label = (prefix, value) => (value ? t(`${prefix}.${value}`) : '');
   const formatDate = (value) => {
@@ -738,12 +742,11 @@
       card.append(create('p', 'admin-preview-summary', row.summary || t('ops.preview.noSummary')));
       card.append(create('p', null, row.body || t('ops.preview.noBody')));
       card.append(create('p', null, row.cta ? t('ops.preview.cta', { cta: row.cta }) : t('ops.preview.noCta')));
-      if (item.sourceUrl) {
+      if (isHttps(item.sourceUrl)) {
         const link = create('a', null, item.sourceLabel || item.sourceUrl);
-        try {
-          const url = new URL(item.sourceUrl);
-          if (url.protocol === 'https:') { link.href = url.toString(); link.target = '_blank'; link.rel = 'noopener noreferrer'; }
-        } catch { /* server validation reports malformed URLs on save */ }
+        link.href = item.sourceUrl;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
         card.append(link);
       }
       return card;

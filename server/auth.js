@@ -23,6 +23,18 @@ export function validatePassword(password) {
   return typeof password === 'string' && password.length >= 8 && Buffer.byteLength(password, 'utf8') <= PASSWORD_MAX_BYTES;
 }
 
+// Check only new passwords, before spending a one-use link. Never normalize
+// the submitted value itself or change the rules for an existing sign-in.
+export function weakNewPassword(password) {
+  if (!validatePassword(password)) return false; // existing length errors take precedence
+  const value = password.normalize('NFKC').toLowerCase().trim();
+  if (!value || !password.isWellFormed() || password.includes('\0')) return true;
+  if (/^(.{1,4})\1+$/su.test(value)) return true;
+  if (['01234567890123456789', '98765432109876543210', 'abcdefghijklmnopqrstuvwxyz', 'qwertyuiopasdfghjklzxcvbnm']
+    .some(sequence => sequence.includes(value))) return true;
+  return /^(?:password|passw0rd|contraseña|contrasena|senha|qwerty|abc123|admin|letmein|welcome|iloveyou|nodal|nodalurbano|sistemaurbano)[\d\p{P}\p{S}\s]*$/u.test(value);
+}
+
 export async function hashPassword(password) {
   const salt = randomBytes(16);
   const hash = await scrypt(password, salt, 64, SCRYPT);
@@ -61,8 +73,8 @@ export function tokenHash(token) {
   return createHash('sha256').update(token).digest('base64url');
 }
 
-function cookieSecure(env = process.env) {
-  return env.COOKIE_SECURE === 'true' || env.NODE_ENV === 'production';
+export function cookieSecure(env = process.env) {
+  return env.COOKIE_SECURE === 'true' || env.NODE_ENV === 'production' || env.VERCEL === '1' || env.VERCEL_ENV === 'production';
 }
 
 export function sessionCookie(token, { env = process.env, maxAge = SESSION_DAYS * 24 * 60 * 60 } = {}) {

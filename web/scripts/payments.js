@@ -28,12 +28,22 @@
     try { const url = new URL(String(value)); return url.protocol === 'https:' && !url.username && !url.password ? url.href : null; } catch { return null; }
   };
 
-  function checkoutUrl(value) {
-    const href = httpsUrl(value);
+  function checkoutUrl(data, option) {
+    const receipt = data?.acceptance;
+    if (receipt?.option !== option || receipt.version !== TERMS || !text(receipt.id) ||
+        !Number.isFinite(Date.parse(text(receipt.acceptedAt)))) return null;
+    const href = httpsUrl(text(data.url));
     if (!href) return null;
     const url = new URL(href);
     const host = /^(?:[a-z0-9-]+\.)*mercadopago\.com\.pe$|^mpago\.l[ai]$/;
-    return host.test(url.hostname) && !url.port && /[^/]/.test(url.pathname) ? href : null;
+    if (!host.test(url.hostname) || url.port || !/[^/]/.test(url.pathname)) return null;
+    // Mirror matchesPaymentOption() on the server before leaving the page.
+    const plans = url.searchParams.getAll('preapproval_plan_id');
+    if (/^\/subscriptions\/checkout\/?$/i.test(url.pathname)) {
+      return option === 'installments' && plans.length === 1 && /^[a-z0-9_-]+$/i.test(plans[0]) ? href : null;
+    }
+    if (plans.length || /^\/subscriptions(?:\/|$)/i.test(url.pathname)) return null;
+    return option === 'once' || /^mpago\.l[ai]$/.test(url.hostname) ? href : null;
   }
 
   const IDS = {
@@ -72,7 +82,7 @@
   const legacyReturn = ['success','cancelled'].includes(query.get('checkout'));
   let openedCheckout = Boolean(window.history?.state?.nodalFounderCheckout || fromProvider || providerReturn || legacyReturn);
   let offer = nothing('loading'), notice = '', busy = false, leaving = null;
-  let loadNumber = 0, emailRequest = 0;
+  let loadNumber = 0, emailRequest = 0, accountId = null;
 
   // What the page may sell from an answer: only this page's terms version, with an offered option and the contact email.
   function read(data) {
@@ -83,8 +93,10 @@
     const offers = {};
     for (const option of valid && Array.isArray(data.options) ? data.options : []) {
       const amount = amountText(option?.amount), each = amountText(option?.each);
-      if (option?.id === 'once' && amount) offers.once = { amount };
-      if (option?.id === 'installments' && amount && each) offers.installments = { total: amount, each };
+      // Only offer the exact prices and schedule described in this page's terms.
+      if (option?.id === 'once' && amount === amountText('S/ 499')) offers.once = { amount };
+      if (option?.id === 'installments' && amount === amountText('S/ 550') && each === amountText('S/ 275') &&
+          option.count === 2 && option.monthsApart === 2) offers.installments = { total: amount, each };
     }
     let state = !valid || !data.state ? 'failed' : data.state === 'ended' ? 'ended' : 'disabled';
     if (valid && data.state === 'open' && data.checkout === true && data.paused !== true && contact?.email && Object.keys(offers).length) state = data.offer?.version === TERMS ? 'open' : 'outdated';
@@ -97,7 +109,7 @@
   const admitted = () => !activeMember() && window.nodalFounderAdmission?.eligible === true;
   window.addEventListener('nodal-founder-admission', () => render());
   function gate() {
-    const ready = admitted() && offer.state === 'open' && Boolean(chosen()) && boxes.every((box) => box.checked);
+    const ready = admitted() && Boolean(accountId) && offer.state === 'open' && Boolean(chosen()) && boxes.every((box) => box.checked);
     els.submit.disabled = busy || !ready;
     els.hint.hidden = ready;
     // The hint describes the button only while it shows.
@@ -105,7 +117,10 @@
   }
 
   function render() {
-    const { state, offers, contact, seller } = offer, open = state === 'open';
+    const { offers, contact, seller } = offer;
+    const state = offer.state === 'open' && admitted() && !accountId
+      ? (accountId === null ? 'loading' : 'failed') : offer.state;
+    const open = state === 'open';
     els.choose.hidden = !open || !admitted();
     els.purchase.hidden = !open || !admitted();
     els.closed.hidden = activeMember() || (open && admitted());
@@ -196,7 +211,7 @@
     offer = nothing('loading');
     render();
     els.closed.focus();   // the button is hidden while the offer loads
-    await load();
+    await Promise.all([load(), accountId ? null : showEmail()]);
     if (!els.purchase.hidden) (radio.once.disabled ? radio.installments : radio.once).focus();
     else els.closed.focus();
   });
@@ -208,7 +223,7 @@
       const res = await fetch('/api/membership/acceptances', {
         method: 'POST', credentials: 'same-origin',
         headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ option, version: offer.version, accept: { terms: true, payment: true, renewal: true } }),
+        body: JSON.stringify({ expectedAccountId: accountId, option, version: offer.version, accept: { terms: true, payment: true, renewal: true } }),
         ...limit(),
       });
       return { status: res.status, data: await res.json().catch(() => null) };
@@ -233,8 +248,8 @@
     const submittedLoad = loadNumber;
     const { status, data } = await accept(option);
     if (submittedLoad !== loadNumber) return;
-    // The server only answers with Mercado Pago links; the page still follows nothing but https. The button stays off while the browser leaves.
-    const url = status === 201 ? checkoutUrl(data?.url) : null;
+    // Check the receipt and destination against the choice the member authorized.
+    const url = status === 201 ? checkoutUrl(data, option) : null;
     if (url) {
       openedCheckout = true;
       // Back may restore the previous scroll position after scripts run. Keep focus and the viewport on the return reminder.
@@ -250,9 +265,13 @@
       document.addEventListener('visibilitychange', back);
       return;
     }
-    if (status === 401) { location.assign(`/login.html?next=${encodeURIComponent(location.pathname)}`); return; }
+    if (status === 401) {
+      const next = query.get('apply') === '1' ? '/payments.html?apply=1' : location.pathname;
+      location.assign('/login.html?next=' + encodeURIComponent(next));
+      return;
+    }
     if ((status === 403 && data?.code === 'invitation_required') ||
-        (status === 409 && data?.code === 'membership_active')) {
+        (status === 409 && ['membership_active', 'account_changed'].includes(data?.code))) {
       // Access changed in another session. Discard the old selection before reloading the invitation.
       untick();
       location.reload();
@@ -286,18 +305,22 @@
 
   async function showEmail() {
     const request = ++emailRequest;
+    accountId = null;
     els.emailStep.hidden = true;
     els.email.textContent = '';
-    let email = '';
+    let user;
     try {
-      const res = await fetch('/api/auth/me', { headers: { Accept: 'application/json' } });
-      if (res.ok) { const data = await res.json(); if (typeof data?.user?.email === 'string') email = data.user.email; }
+      const res = await fetch('/api/auth/me', { headers: { Accept: 'application/json' }, ...limit() });
+      if (res.ok) user = (await res.json())?.user;
     } catch {
-      // Without it the line is hidden, never shown without the address.
+      // An unavailable identity keeps the form closed until the member retries.
     }
     if (request !== emailRequest) return;
+    const email = text(user?.email);
+    accountId = email && text(user?.id);
     els.email.textContent = email;
     els.emailStep.hidden = !email;
+    render();
   }
 
   // A browser that restored the form's saved state did so while parsing it, before this deferred script.

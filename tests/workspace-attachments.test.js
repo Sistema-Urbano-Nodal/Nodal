@@ -69,6 +69,31 @@ test('file sends reach a version-aware hosted operation and never fall back to s
   }
 });
 
+test('workspace and export downloads require the requested file and valid metadata before releasing bytes',async t=>{
+  const db=createDatabase({filename:':memory:'});
+  const actor=createUser(db,{fullName:'Ana',email:'ana@example.test',city:'Lima',passwordHash:'unused'});
+  const cookie=createSession(db,actor.id).cookie.split(';')[0];
+  const saved={id:randomUUID(),...file('notes.txt','text/plain',Buffer.from('Private'))};
+  let change;
+  const workspaceStore=createHostedWorkspace({admin:{rest:async()=>({...saved,...change})}});
+  const server=createApp({db,workspaceStore});
+  server.listen(0,'127.0.0.1');await once(server,'listening');
+  t.after(async()=>{await new Promise(resolve=>server.close(resolve));db.close();});
+  const origin='http://127.0.0.1:'+server.address().port;
+  for(const path of ['/api/workspace','/api/me/export']) {
+    const download=()=>fetch(`${origin}${path}/attachments/${saved.id}`,{headers:{Cookie:cookie}});
+    for(change of [{id:randomUUID()},{mime:['text/plain']},{mime:'text/html'},{size:saved.size+1}]) {
+      const refused=await download();
+      assert.equal(refused.status,502);
+      assert.doesNotMatch(await refused.text(),/Private/);
+    }
+    change={};
+    const ok=await download();
+    assert.equal(ok.status,200);
+    assert.equal(await ok.text(),'Private');
+  }
+});
+
 test('workspace uploads validate content, canonical encoding, filenames, count and aggregate bytes',async()=>{
   const csv=file('survey"\n/summary','text/csv',Buffer.from('city,visits\nLima,2'));
   const image=file('Portrait.JPEG','image/jpeg',jpeg.encode({width:1,height:1,data:Buffer.from([210,30,40,255])}).data);

@@ -73,6 +73,22 @@ const STATIC_FONTS = [
   'OFL.txt',
 ];
 
+// Also check HTML rendered by the Node handler. The script and asset
+// allowlists cannot prevent accidentally pasting a credential into a file.
+const privateSettings = [
+  'SUPABASE_SECRET_KEY', 'SUPABASE_SERVICE_ROLE_KEY', 'STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET',
+  'FIIU_CHECKIN_SECRET', 'CRON_SECRET', 'EMAIL_SMTP_URL', 'REDIS_URL', 'MERCADOPAGO_LINK_ANNUAL',
+  'MERCADOPAGO_LINK_INSTALLMENTS',
+];
+const credentialPattern = /(?:sb_secret_|[sr]k_live_|whsec_|github_pat_|gh[pousr]_|sbp_)[\w-]{16,}|APP_USR-\d{12,}-|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|eyJ[\w-]{12,}\.eyJ[\w-]{32,}\.[\w-]{24,}|(?:postgres(?:ql)?|smtps?|rediss?):\/\/[^/\s@]+:[^/\s@]+@/;
+
+export function checkBrowserSource(file, source, env = process.env) {
+  if (credentialPattern.test(source) || privateSettings.some(key => {
+    const value = env[key]?.trim();
+    return value?.length >= 12 && source.includes(value);
+  })) throw new Error('Private configuration detected in browser source: ' + file);
+}
+
 export async function buildStatic({ output = OUTPUT, webRoot = WEB_ROOT, pilotMode = process.env.PILOT_MODE !== 'false' } = {}) {
   const copies = [
     ...STATIC_SCRIPTS.map(file => [path.join('scripts', file), file]),
@@ -87,6 +103,10 @@ export async function buildStatic({ output = OUTPUT, webRoot = WEB_ROOT, pilotMo
     ...STATIC_PAGES.map(file => path.join('pages', file)),
     ...copies.map(([source]) => source),
   ].map(file => access(path.join(webRoot, file))));
+  await Promise.all([
+    ...[...SERVER_PAGES, ...STATIC_PAGES].map(file => path.join('pages', file)),
+    ...copies.map(([source]) => source).filter(file => /\.(?:js|css)$/.test(file)),
+  ].map(async file => checkBrowserSource(file, await readFile(path.join(webRoot, file), 'utf8'))));
   const pages = await Promise.all(STATIC_PAGES.map(async file => [
     file, preparePageHtml(await readFile(path.join(webRoot, 'pages', file), 'utf8'), { pilotMode }),
   ]));

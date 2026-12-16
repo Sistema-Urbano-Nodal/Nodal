@@ -447,6 +447,17 @@ test('landing restores the live recommendation deck as an honest translated stat
   assert.doesNotMatch(deck, /data-user|member-id|@[\w.-]+|Urban (?:planner|leader)|member since/i, 'static sign-in UI must not pose as a member record');
 });
 
+test('the catalog treats source and application URLs with credentials as unavailable', () => {
+  const h = catalogHarness(() => Promise.resolve(response({ authenticated: true })));
+  const bad = 'https://member:sample@source.example/path';
+  const item = catalogItem('legacy', { actionMode:'external', actionUrl:bad, sourceUrl:bad, sourceLabel:'Office' });
+  const row = h.api.renderDispatch(item, () => {});
+  h.api.renderDetail(item);
+  for (const node of [row, h.ids.get('catalogDetailActions')]) {
+    assert.equal(descendants(node).some(link => link.href === bad), false);
+  }
+});
+
 test('result rows open their details in place and detail metadata uses source-backed localized actions', () => {
   const harness = catalogHarness((url) => {
     if (url === '/api/auth/state') return Promise.resolve(response({ authenticated: true }));
@@ -2023,7 +2034,7 @@ test('desk validates news before writing and shows server field errors as sent',
   assert.equal(h.ids.get('adminNewsTitleError').hidden, false);
   assert.equal(h.ids.get('adminNewsTitle').focused, true);
   h.ids.get('adminNewsTitle').value = 'Title';
-  for (const bad of ['http://plain.example', 'javascript:alert(1)', `https://x.example/${'a'.repeat(500)}`]) {
+  for (const bad of ['http://plain.example', 'https://member@plain.example', 'javascript:alert(1)', `https://x.example/${'a'.repeat(500)}`]) {
     h.ids.get('adminNewsUrl').value = bad;
     assert.equal(await h.api.saveNews('draft'), false);
     assert.equal(h.ids.get('adminNewsUrlError').textContent, 'Use a full https:// link of up to 500 characters, or leave it empty.');

@@ -6,8 +6,36 @@ import { once } from 'node:events';
 import { createHmac } from 'node:crypto';
 import { createApp } from '../server/server.js';
 import { createDatabase } from '../server/db.js';
+import { createCheckoutSession, verifyStripeWebhook } from '../server/payments.js';
 
 const SECRET = 'whsec_review_fix_1';
+
+test('Stripe validates one timestamp and complete signatures over the raw delivery, including during secret rotation', () => {
+  const timestamp = 1800000000;
+  const payload = Buffer.from(JSON.stringify({id:'evt_delivery',description:'Membresía'}));
+  const digest = createHmac('sha256', SECRET).update(timestamp + '.').update(payload).digest('hex');
+  const header = 't=' + timestamp + ', v1=' + digest;
+  const verify = (signature, seconds = timestamp, bytes = payload) =>
+    verifyStripeWebhook(bytes, signature, SECRET, {now:() => seconds * 1000});
+  assert.equal(verify('v1=' + '0'.repeat(64) + ', ' + header).id, 'evt_delivery');
+  for (const signature of [header + 'x', header + '00', header + ',t=' + timestamp, header.slice(0,-1)]) {
+    assert.throws(() => verify(signature), {status:400});
+  }
+  assert.throws(() => verify(header, timestamp + 301), {status:400});
+  assert.throws(() => verify(header, timestamp - 301), {status:400});
+  assert.throws(() => verify(header, timestamp, Buffer.concat([payload,Buffer.from(' ')])), {status:400});
+});
+
+test('Stripe checkout does not follow redirects or return credentialed and off-port destinations', async () => {
+  for (const url of ['https://user@checkout.stripe.com/c/pay/example','https://checkout.stripe.com:8080/c/pay/example','https://checkout.stripe.com/']) {
+    await assert.rejects(createCheckoutSession({cycle:'annual', user:{id:'ana'}, origin:'https://nodal.example'},
+      {secretKey:'test',prices:{annual:'price_a'}}, async (_endpoint, options) => {
+        assert.equal(options.redirect, 'error');
+        assert.ok(options.signal);
+        return {ok:true, json:async()=>({url})};
+      }), {status:502});
+  }
+});
 
 async function fixture(t) {
   const oldBase = process.env.PUBLIC_BASE_URL;
@@ -104,4 +132,17 @@ test('the renewal date is read from the subscription item on current Stripe API 
     data: { object: { id: 'sub_a', customer: 'cus_a', status: 'active', metadata: { nodal_user_id: f.user.id }, items: { data: [{ id: 'si_a', current_period_end: periodEnd }] } } },
   })).status, 200);
   assert.equal((await f.status()).currentPeriodEnd, '2026-11-03T00:00:00.000Z');
+});
+
+test('an incomplete Stripe checkout or a different environment never changes a subscription', async t => {
+  const f = await fixture(t);
+  const checkout = {id:'cs_test', mode:'subscription', customer:'cus_test', subscription:'sub_test',
+    client_reference_id:f.user.id, metadata:{nodal_user_id:f.user.id}, payment_status:'paid'};
+  for (const [i, change] of [{mode:undefined},{client_reference_id:undefined},{customer:''},{subscription:''},{id:''},{}].entries()) {
+    const result = await f.webhook({id:'evt_pending_' + i, created:100, type:'checkout.session.completed',
+      livemode:i === 5, data:{object:{...checkout,...change}}});
+    assert.equal(result.status, 200);
+    assert.equal((await f.status()).status,'none');
+  }
+  await f.subscribe();
 });

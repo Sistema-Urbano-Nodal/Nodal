@@ -48,6 +48,22 @@ function completeItem(overrides = {}) {
   };
 }
 
+test('older catalog links with embedded credentials are withheld on list and detail responses', async t => {
+  const { db, repo, base } = await bootCatalogApp(t);
+  const admin = createUser(db, { fullName: 'Catalog Admin', email: 'admin@example.test', passwordHash: 'hash', role: 'admin' });
+  const item = await repo.createCatalogItem(completeItem({kind:'resource', subtype:null}), admin.id);
+  const legacy = 'https://member:sample@example.test/doc';
+  db.prepare('UPDATE catalog_items SET source_url = ?, action_url = ? WHERE id = ?').run(legacy, legacy, item.id);
+  for (const path of ['/api/catalog', '/api/catalog/' + item.id]) {
+    const result = await (await fetch(base + path)).json();
+    const row = result.item || result.items[0];
+    assert.equal(row.title, 'English role');
+    assert.equal(row.sourceUrl, '');
+    assert.equal(row.actionUrl, '');
+    assert.equal(JSON.stringify(result).includes(legacy), false);
+  }
+});
+
 test('GET /api/catalog validates query values and filters localized visible records', async (t) => {
   // A missing HTTP query parser or an authorization-before-localization regression must fail this test.
   const { db, repo, base } = await bootCatalogApp(t);

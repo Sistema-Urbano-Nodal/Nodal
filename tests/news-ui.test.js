@@ -102,6 +102,8 @@ test('only https links are linked, in a new tab with noopener', async () => {
     post('c', { url: 'javascript:alert(1)' }),
     post('d', { url: 'data:text/html,hi' }),
     post('e', { url: '//cdn.example/x' }),
+    post('f', { url: 'https://member:sample@cdn.example/x' }),
+    post('g', { url: 'https:cdn.example/x' }),
   ], nextCursor: null }));
   const links = all(feed).filter((child) => child.tagName === 'a');
   assert.equal(links.length, 1);

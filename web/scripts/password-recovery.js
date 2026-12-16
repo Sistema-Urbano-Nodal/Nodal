@@ -81,6 +81,9 @@
     try{
       const result=await post('/api/auth/recovery/complete',{code,password:password.value});
       if(result.passwordChanged){code='';resetForm.hidden=true;another.hidden=true;password.value='';confirm.value='';heading('doneTitle');show(result.code||'done');}
+      else if(result.code==='recovery_password_weak'){
+        password.setAttribute('aria-invalid','true');show(result.code);
+      }
       else{
         // After a save that got no answer, "already used" most likely means that save went through. A refused request
         // never reached the provider, but the code is no longer in the address, so a reload would lose it.
@@ -92,7 +95,7 @@
       // server refuses a used code with recovery_invalid, and only a server answer lets the link go.
       unsure=true;show(error?.lost==='offline'?'recovery_connection':'recovery_retry');
     }
-    finally{setBusy(resetForm,false);button.dataset.recoveryText='save';apply();if(resetForm.hidden)focusTitle();else refocus(button);}
+    finally{setBusy(resetForm,false);button.dataset.recoveryText='save';apply();if(resetForm.hidden)focusTitle();else if(message.dataset.recoveryText==='recovery_password_weak')password.focus();else refocus(button);}
   });
   for(const form of [requestForm,resetForm])form.querySelector('button[type="submit"]').disabled=false;
 })();

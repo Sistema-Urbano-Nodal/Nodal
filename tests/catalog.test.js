@@ -70,6 +70,17 @@ test('publication rejects missing locale, organization, verified source metadata
   assert.throws(() => validateCatalogPublication(completeCatalogInput({ actionMode: 'external', actionUrl: 'http://example.test/apply' })), /HTTPS/);
 });
 
+test('drafts and publications require public HTTPS links without embedded credentials', () => {
+  for (const field of ['sourceUrl', 'actionUrl']) {
+    for (const url of ['https://member@example.test/jobs', 'https://member:sample@example.test/', 'https:example.test/path']) {
+      const item = completeCatalogInput({ [field]: url });
+      assert.throws(() => validateCatalogDraft(item), /HTTPS/);
+      assert.throws(() => validateCatalogPublication(item), /HTTPS/);
+    }
+  }
+  assert.equal(validateCatalogPublication(completeCatalogInput({sourceUrl:'https://example.test/@nodal'})).sourceUrl, 'https://example.test/@nodal');
+});
+
 test('catalog field limits and plain text requirements are enforced', () => {
   assert.throws(() => validateCatalogDraft(completeCatalogInput({ translations: { en: { title: 'x'.repeat(121) } } })), /120/);
   assert.throws(() => validateCatalogDraft(completeCatalogInput({ topics: Array.from({ length: 9 }, (_, i) => `topic-${i}`) })), /8/);

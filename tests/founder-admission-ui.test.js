@@ -115,6 +115,41 @@ test('Founder application opens after sign-in, retries a failed read and acknowl
   assert.equal(flow.events.at(-1),'nodal-founder-admission');
 });
 
+test('activation while a form was open clears it and informs the rest of the payments page',async()=>{
+  const ui = mount('payments', (_url,body) => body ? [409,{code:'membership_active'}] : [200,{open:true,eligible:false}]);
+  await tick();
+  ui.get('invitationCode').value='UNUSED';
+  ui.get('verifyInvitation').trigger('submit');
+  await tick();
+  assert.equal(ui.get('invitationCode').value,'');
+  assert.equal(ui.get('verifyInvitation').hidden,true);
+  assert.equal(ui.get('apply').hidden,true);
+  assert.equal(ui.window.nodalFounderAdmission.activeMembership,true);
+  assert.match(ui.status.textContent,/Membership is active/);
+});
+
+test('a restored administrator page clears the invitation code, applicant details and email before refreshing',async()=>{
+  let denied = false;
+  const ui = mount('admin',(_url,body) => {
+    if (denied) return [403,{}];
+    if (body) return [200,{status:'approved',email:'ana@example.test',code:'ONLY-ONCE'}];
+    return [200,{open:true,applications:[{id:'one',email:'bea@example.test',reason:'Cities'}]}];
+  });
+  await tick();
+  ui.get('invitedEmail').value='ana@example.test';
+  ui.get('issueInvitation').trigger('submit');
+  await tick();
+  assert.match(ui.status.textContent,/ONLY-ONCE/);
+  assert.equal(ui.get('admissionQueue').children.length,1);
+  denied = true;
+  ui.window.pageshow({persisted:true});
+  assert.equal(ui.get('invitedEmail').value,'');
+  assert.equal(ui.get('admissionQueue').children.length,0);
+  assert.doesNotMatch(ui.status.textContent,/ONLY-ONCE/);
+  await tick();
+  assert.equal(ui.get('issueInvitation').hidden,true);
+});
+
 test('Organizer reviews an application and receives the shareable code once; a closed desk permits refresh only',async()=>{
   const item={id:'one',email:'ana@example.test',reason:'Urbanismo'};
   let open=true,applications=[item];

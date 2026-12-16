@@ -74,6 +74,8 @@ export async function createCheckoutSession({ cycle, origin, user }, config, fet
     .digest('hex');
   const res = await fetchImpl(STRIPE_SESSIONS_URL, {
     method: 'POST',
+    redirect: 'error',
+    signal: AbortSignal.timeout(15000),
     headers: {
       Authorization: `Bearer ${config.secretKey}`,
       'Content-Type': 'application/x-www-form-urlencoded',
@@ -83,29 +85,27 @@ export async function createCheckoutSession({ cycle, origin, user }, config, fet
   });
   if (!res.ok) throw Object.assign(new Error('payment provider error'), { status: 502 });
   const session = await res.json();
-  if (typeof session.url !== 'string') throw Object.assign(new Error('payment provider error'), { status: 502 });
+  if (typeof session?.url !== 'string') throw Object.assign(new Error('payment provider error'), { status: 502 });
   try {
     const url = new URL(session.url);
-    if (url.protocol !== 'https:' || url.hostname !== 'checkout.stripe.com') throw new Error('bad checkout URL');
+    if (url.origin !== 'https://checkout.stripe.com' || url.username || url.password || !/[^/]/.test(url.pathname)) {
+      throw new Error('bad checkout URL');
+    }
+    return { url: url.href };
   } catch {
     throw Object.assign(new Error('payment provider error'), { status: 502 });
   }
-  return { url: session.url };
 }
 
 function parseStripeSignature(header = '') {
-  const parts = new Map();
+  const timestamps = [], signatures = [];
   for (const part of String(header).split(',')) {
-    const [key, value] = part.split('=');
-    if (key && value) parts.set(key.trim(), value.trim());
+    const field = part.trim();
+    if (field.startsWith('t=')) timestamps.push(field.slice(2));
+    // Rotation may produce several v1 signatures. Only complete SHA-256 digests qualify.
+    if (/^v1=[0-9a-fA-F]{64}$/.test(field)) signatures.push(field.slice(3));
   }
-  // trimmed: a single space after a comma would drop every signature and
-  // reject the delivery as unsigned
-  const signatures = String(header).split(',')
-    .map((p) => p.trim())
-    .filter((p) => p.startsWith('v1='))
-    .map((p) => p.slice(3));
-  return { timestamp: parts.get('t'), signatures };
+  return { timestamp: timestamps.length === 1 ? timestamps[0] : '', signatures };
 }
 
 function safeEqualHex(a, b) {
@@ -118,17 +118,18 @@ export function verifyStripeWebhook(payload, signatureHeader, secret, { now = Da
   if (!secret) throw Object.assign(new Error('webhook secret is not configured'), { status: 503 });
   const { timestamp, signatures } = parseStripeSignature(signatureHeader);
   const ts = Number(timestamp);
-  if (!Number.isFinite(ts) || !signatures.length) {
+  if (!/^\d+$/.test(timestamp) || !Number.isSafeInteger(ts) || !signatures.length) {
     throw Object.assign(new Error('invalid webhook signature'), { status: 400 });
   }
   const age = Math.abs(Math.floor(now() / 1000) - ts);
   if (age > WEBHOOK_TOLERANCE_SEC) throw Object.assign(new Error('stale webhook signature'), { status: 400 });
-  const expected = createHmac('sha256', secret).update(`${timestamp}.${payload}`).digest('hex');
+  // Sign the original bytes before decoding JSON.
+  const expected = createHmac('sha256', secret).update(timestamp + '.').update(payload).digest('hex');
   if (!signatures.some((sig) => safeEqualHex(sig, expected))) {
     throw Object.assign(new Error('invalid webhook signature'), { status: 400 });
   }
   try {
-    return JSON.parse(payload);
+    return JSON.parse(typeof payload === 'string' ? payload : new TextDecoder('utf-8', {fatal:true}).decode(payload));
   } catch {
     throw Object.assign(new Error('invalid webhook payload'), { status: 400 });
   }

@@ -28,6 +28,10 @@ export function sentryEndpoint(dsn) {
 // has no digit and stays readable; so do short numbers like a line or an HTTP status.
 export function scrub(text) {
   return String(text ?? '').slice(0, SCRUB_INPUT_MAX).replace(/%40/gi, '@')
+    .replace(/[\r\n\u2028\u2029]+/g, ' ')
+    .replace(/\b(?:cookie|set-cookie|authorization|proxy-authorization|apikey|x-api-key)\s*[:=].*/gi, '[credentials]')
+    .replace(/(?:^|[\s{,"'])(?:password|passwd|secret|(?:access_|refresh_|id_|provider_)?token|token_hash|tokenHash|nodal_session|nodal_refresh|nodal_recovery|api_key|smtp_url|supabase_secret_key|supabase_service_role_key|stripe_secret_key|cron_secret)["']?\s*[:=].*/gi, ' [credentials]')
+    .replace(/\b(?:(?:sk|rk)_(?:live|test)_|whsec_|gh[pousr]_|github_pat_|sbp_)[A-Za-z0-9_-]+/g, '[token]')
     .replace(/[^\s"<>]+@[^\s"<>]+/g, '[email]')
     .replace(/([?&][^=\s&?#"'<>]+=)[^\s&#"'<>]+/g, '$1[value]')
     .replace(/\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+(?:\.[A-Za-z0-9_-]+)?/g, '[token]')
@@ -38,6 +42,17 @@ export function scrub(text) {
     .replace(/\b(?=[A-Za-z0-9_-]*\d)(?=[A-Za-z0-9_-]*[A-Za-z])[A-Za-z0-9_-]{24,}\b/g, '[token]')
     .replace(/\+?\d(?:[\s().-]?\d){6,}/g, '[number]')
     .slice(0, MESSAGE_MAX).toWellFormed();
+}
+
+// The provider may quote submitted values, even in a 4xx validation error.
+// Only carry its status and machine code to both logging destinations.
+export function diagnosticMessage(error) {
+  if (error?.expose === false) {
+    const status = Number.isInteger(error.upstreamStatus) ? error.upstreamStatus : Number.isInteger(error.status) ? error.status : 'error';
+    const code = error.code || error.upstream;
+    return scrub('Upstream ' + status + (/^[a-z0-9_]{1,48}$/i.test(code || '') ? ' ' + code : ''));
+  }
+  return scrub(error instanceof Error ? error.message : error);
 }
 
 // The route a request took, without its query string. Only NODAL's own path words survive (lowercase letters, dots,
@@ -86,7 +101,7 @@ export function createErrorReporter({
       const at = now();
       // Sentry answered 429: nothing more until the wait it asked for has passed.
       if (at < pausedUntil) return false;
-      const type = error instanceof Error ? (error.name || 'Error') : 'Error', message = scrub(error instanceof Error ? error.message : error);
+      const type = error instanceof Error ? scrub(error.name || 'Error') : 'Error', message = diagnosticMessage(error);
       while (sent.length && at - sent[0] >= 60_000) sent.shift();
       for (const [key, time] of lastSent) if (at - time >= 60_000) lastSent.delete(key);
       const key = `${type}\n${message}\n${route ?? ''}`;
@@ -106,7 +121,7 @@ export function createErrorReporter({
       const limit = new Promise((resolve) => { timer = setTimeout(() => { controller.abort(new Error('error report timed out')); resolve(null); }, timeoutMs); });
       try {
         const res = await Promise.race([fetchImpl(endpoint.url, {
-          method: 'POST', body, signal: controller.signal,
+          method: 'POST', body, redirect: 'error', signal: controller.signal,
           headers: { 'Content-Type': 'application/x-sentry-envelope', 'X-Sentry-Auth': `Sentry sentry_version=7, sentry_key=${endpoint.key}, sentry_client=nodal-server/1` },
         }), limit]);
         if (res?.status === 429) pausedUntil = at + (Number(res.headers?.get?.('retry-after')) || 60) * 1000;
