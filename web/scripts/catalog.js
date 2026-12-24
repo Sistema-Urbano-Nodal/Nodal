@@ -99,7 +99,8 @@
     return anchor;
   }
 
-  function founderLink() {
+  function founderAccess() {
+    if (document.documentElement?.dataset?.enrollment === 'paused') return create('span', '', t('mem.fund.notice'));
     const labels = { en:'Founder Membership', es:'Membresía Fundador', pt:'Membresia Fundador' };
     const anchor = create('a', 'catalog-text-link', labels[I18N?.lang] || labels.en);
     anchor.href = '/fundadores.html';
@@ -127,7 +128,7 @@
 
     const source = create('div', 'dispatch-source');
     if (item.locked) {
-      source.append(founderLink());
+      source.append(founderAccess());
       row.append(rail, main, source);
       return row;
     }
@@ -312,7 +313,7 @@
     detailMeta(item);
     const actions = byId('catalogDetailActions');
     clear(actions);
-    if (item.locked) actions.append(founderLink());
+    if (item.locked) actions.append(founderAccess());
     const sourceHref = safeHttps(item.sourceUrl);
     if (sourceHref) {
       const source = create('a', 'catalog-text-link', item.sourceLabel || t('catalog.openSource'));

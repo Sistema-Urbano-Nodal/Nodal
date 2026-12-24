@@ -1,7 +1,6 @@
 (() => {
  'use strict';
  const rows={
-  communityIntro:["Urban news, local meetups and projects from across the network.", "Noticias urbanas, encuentros locales y proyectos de la red.", "Notícias urbanas, encontros locais e projetos da rede."],
   communityActivity:["See community activity", "Ver actividad", "Ver atividades"],
   communityNews:["Urban news", "Noticias urbanas", "Notícias urbanas"],
   communitySchedule:["Up next · Programme co-design", "Próximo encuentro · Codiseño del programa", "Próximo encontro · Cocriação do programa"],

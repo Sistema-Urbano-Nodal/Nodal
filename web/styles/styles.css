@@ -482,8 +482,6 @@ h1, h2, h3 {
    .wrap, the card opened far from its node. */
 .graph-panel { position: relative; }
 #graph { width: 100%; height: auto; display: block; }
-.graph-hint { font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .14em; font-weight: 600;
-  font-size: 11px; color: var(--muted); margin-top: 14px; text-align: right; }
 .gnode { cursor: grab; outline: none; transition: opacity .25s ease; touch-action: none; }
 .gnode.is-drag { cursor: grabbing; }
 .gnode circle { transform-box: fill-box; transform-origin: center; }
@@ -659,6 +657,8 @@ h1, h2, h3 {
   background: var(--green-pastel); color: var(--ink); font-size: 12px; font-weight: 700;
 }
 .plan header { text-align: center; }
+.plan-coming-soon { margin-block: auto; padding-block: 32px; }
+.plan-coming-soon .price { color: var(--green-pastel); font-weight: 600; }
 .plan h3 { color: white; font-size: clamp(23px, 2.2vw, 32px); line-height: 1.13; letter-spacing: -.035em; text-wrap: balance; }
 .plan .price { margin-top: 10px; font-size: 15px; line-height: 1.5; text-wrap: balance; }
 .plan .plan-note {
@@ -875,6 +875,18 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
   .nav-toggle span { transition: none; }
 }
 
+/* With the offer paused, the graph flows directly into the community illustration. */
+html[data-enrollment="paused"] body[data-page="home"] .platform {
+  border-bottom: 0;
+  padding-bottom: clamp(40px, 6vw, 84px);
+}
+html[data-enrollment="paused"] body[data-page="home"] .footer-top {
+  background: linear-gradient(#fff, var(--plaster-2) 72%, var(--beige));
+}
+html[data-enrollment="paused"] body[data-page="home"] .footer-blob {
+  mask-image: linear-gradient(transparent, #000 42%);
+}
+
 /* Homepage */
 body[data-page="home"] .headline { text-wrap: balance; }
 body[data-page="home"] .word-infra { color: var(--green-deep); }
@@ -885,7 +897,6 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .home-census p { margin-top: 14px; color: var(--ink-2); font-size: .9rem; }
 .home-about, .profile { padding-bottom: 0; }
 .home-about .collab { margin-top: clamp(40px, 6vw, 82px); padding-block: clamp(55px, 8vw, 105px); }
-.collab-text + .collab-text { margin-top: 12px; }
 .home-about .street-steps { list-style: none; padding-left: 0; }
 .home-about .street-steps li { border-top: 1px solid var(--hairline); padding: 16px 0 0; }
 .resources h3 .link-arrow { margin-top: 0; }

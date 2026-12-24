@@ -1,6 +1,6 @@
 # Founder Membership payments (Mercado Pago links)
 
-Set `MERCADOPAGO_CHECKOUT_ENABLED=true` in Vercel Production to open checkout during the offer period. Set it to `false` and redeploy to pause new purchases through NODAL. The seller manages previously shared links and existing subscriptions in Mercado Pago.
+NODAL shows “Coming soon” by default. To restore the public offer, confirm the dates and terms, set `NODAL_ENROLLMENT_OPEN=true` for the build and server, and redeploy. Checkout also requires `MERCADOPAGO_CHECKOUT_ENABLED=true`. To pause the offer again, unset `NODAL_ENROLLMENT_OPEN` and redeploy. Setting only the Mercado Pago switch to false stops checkout but leaves applications visible when enrollment is open. The seller manages previously shared links and existing subscriptions in Mercado Pago.
 
 The **Founder Membership 2027** (*Membresía Fundador 2027* in Spanish, *Membresia Fundador 2027* in Portuguese) is NODAL's paid annual membership. Its commercial terms are at `/terminos-fundadores.html` (version `FUNDADORES-2027-v2`, source text in [membership/terminos-fundadores-2027.md](membership/terminos-fundadores-2027.md)). This routine follows them. "Section 7" and the like are sections of the terms.
 
@@ -22,6 +22,7 @@ Members pay on Mercado Pago, through links Mariana creates in her own Mercado Pa
 
 | Variable | What it holds | Used for |
 |---|---|---|
+| `NODAL_ENROLLMENT_OPEN` | `true` to show the offer | public enrollment and applications |
 | `MERCADOPAGO_CHECKOUT_ENABLED` | `true` to open sales | checkout availability |
 | `MERCADOPAGO_LINK_ANNUAL` | the S/ 499 payment link | the *Pago único* option |
 | `MERCADOPAGO_LINK_INSTALLMENTS` | the 2-charge plan's link | the *Dos pagos* option |

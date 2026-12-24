@@ -66,12 +66,12 @@ test('the hero headline shows when scripts are off, and still rises in when scri
 
 /* ---------- M98: the landing captions reach WCAG AA ---------- */
 
-test('the graph hint on the white platform and the hero kicker on plaster read at 4.5:1 or more', () => {
+test('the graph labels on the white platform and the hero kicker on plaster read at 4.5:1 or more', () => {
   const white = declared('.platform', 'background');
   const plaster = declared('body', 'background');
   assert.equal(white, '#ffffff');
-  for (const [selector, ground] of [['.graph-hint', white], ['.hero-kicker', plaster]]) {
-    const ratio = contrast(declared(selector, 'color'), ground);
+  for (const [selector, ground] of [['.glabel', white], ['.hero-kicker', plaster]]) {
+    const ratio = contrast(declared(selector, selector === '.glabel' ? 'fill' : 'color'), ground);
     assert.ok(ratio >= 4.5, `${selector} reads at ${ratio.toFixed(2)}:1`);
   }
 });

@@ -279,7 +279,7 @@ test('the page ships to the CDN like the terms page, with the same headers for i
 test('a signed-out visitor reads the page, and its button takes them to sign in and back to the payments page', async (t) => {
   const db = createDatabase({filename: ':memory:'});
   t.after(() => db.close());
-  const server = createApp({db, billingEnv: {}, pilotMode: false, citySearch: {search: async () => ({cities: []})}});
+  const server = createApp({db, billingEnv: {}, enrollmentOpen: true, pilotMode: false, citySearch: {search: async () => ({cities: []})}});
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());

@@ -50,3 +50,23 @@ test('missing sources fail before removing the previous build', async t => {
   await assert.rejects(buildStatic({ output, webRoot: path.join(root, 'missing') }), { code: 'ENOENT' });
   assert.equal(await readFile(path.join(output, 'previous.js'), 'utf8'), 'previous working build');
 });
+
+test('static membership and terms pages follow the enrollment pause across rebuilds', async t => {
+  const output = await workspace(t);
+  const page = name => readFile(path.join(output, name + '.html'), 'utf8');
+  for (const enrollmentOpen of [true, false]) {
+    await buildStatic({ output, enrollmentOpen });
+    const [offer, terms] = await Promise.all([page('fundadores'), page('terminos-fundadores')]);
+    assert.doesNotMatch(offer + terms, /<template/);
+    if (enrollmentOpen) {
+      assert.match(offer, /payments\.html\?apply=1/);
+      assert.match(terms, /FUNDADORES-2027-v2/);
+      assert.doesNotMatch(offer, /Coming soon/);
+    } else {
+      assert.equal(terms, offer);
+      assert.match(offer, /Founders Membership · Coming soon/);
+      assert.doesNotMatch(offer, /S\/ *\d|payments\.html|fundadores\.js|membership-terms\.js|data-fund-join|January 2027/);
+      assert.match(await page('opportunities'), /data-enrollment="paused"/);
+    }
+  }
+});

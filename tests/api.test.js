@@ -1,5 +1,5 @@
 import test from 'node:test';
-// Existing billing regressions exercise the full product outside pilot mode.
+// Existing billing regressions exercise the full product with enrollment open outside pilot mode.
 process.env.PILOT_MODE = 'false';
 import assert from 'node:assert/strict';
 import { once } from 'node:events';
@@ -21,7 +21,7 @@ const LIVE_STRIPE_WEBHOOK_SECRET = ['whsec', 'live123'].join('_');
 
 // Ordinary API fixtures must never call the external geocoder. Provider tests
 // supply their own citySearch implementation explicitly.
-const createApp = (options) => createProductionApp({ citySearch: { search: async () => ({ cities: [] }) }, ...options });
+const createApp = (options) => createProductionApp({ enrollmentOpen: true, citySearch: { search: async () => ({ cities: [] }) }, ...options });
 
 async function bootApp(t, server) {
   server.listen(0, '127.0.0.1');

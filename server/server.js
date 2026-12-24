@@ -37,7 +37,7 @@ import { createVisitStore, VISIT_WRITE_MS } from './visits-repository.js';
 import { createVisitApi } from './visits-api.js';
 import { createMetricsStore } from './metrics-repository.js';
 import { createMetricsApi } from './metrics-api.js';
-import { preparePageHtml } from './page-shell.js';
+import { ENROLLMENT_OPEN, enrollmentPage, preparePageHtml } from './page-shell.js';
 import {createLocationProvider,validatePosition,validateCityId} from './location.js';
 import { createCourseParticipants } from './course-participants.js';
 import { bucFeedFromEnv, bucReadings, parseReadingsQuery, READINGS_ERROR } from './buc.js';
@@ -1094,10 +1094,10 @@ function notFound(req, res) {
 /* Takes the canonical path — already decoded and normalised by
    canonicalPathname — so the private-page check and the file lookup can never
    disagree, and nothing is decoded a second time. */
-async function serveStatic(req, res, canonical, pilotMode, { status = 200 } = {}) {
+async function serveStatic(req, res, canonical, pilotMode, { status = 200, enrollmentOpen = ENROLLMENT_OPEN } = {}) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, { error: 'method not allowed' }); return; }
 
-  const filePath = staticSourcePath(canonical);
+  const filePath = staticSourcePath(enrollmentPage(canonical, enrollmentOpen));
   if (!filePath) { notFound(req, res); return; }
 
   const type = MIME[path.extname(filePath).toLowerCase()];
@@ -1105,7 +1105,7 @@ async function serveStatic(req, res, canonical, pilotMode, { status = 200 } = {}
 
   try {
     const raw = await fs.readFile(filePath);
-    const data = type.startsWith('text/html') ? preparePageHtml(raw.toString('utf8'), { pilotMode }) : raw;
+    const data = type.startsWith('text/html') ? preparePageHtml(raw.toString('utf8'), { pilotMode, enrollmentOpen }) : raw;
     // Mail clients load the email logo from another origin (vercel.json sends the same policy in production).
     const headers = type.startsWith('text/html') ? htmlSecurityHeaders({}, canonical === '/course.html')
       : securityHeaders(canonical.startsWith('/assets/email/') ? { 'Cross-Origin-Resource-Policy': 'cross-origin' } : {});
@@ -1156,6 +1156,7 @@ export function createApp({
   locationProvider = createLocationProvider(),
   repository = createRepository({ db, store }),
   pilotMode = process.env.PILOT_MODE !== 'false',
+  enrollmentOpen = ENROLLMENT_OPEN,
   /* Where the Mercado Pago links and the membership contact are read: the deployment's environment, or a test's own
      (Vercel runs the suite with the former). */
   billingEnv = process.env,
@@ -1551,6 +1552,13 @@ export function createApp({
       const { pathname } = url;
       if(pathname==='/api/config' && req.method==='GET') { send(res,200,{pilotMode});return; }
       const canonical = canonicalPathname(pathname);
+      // Bookmarks and provider returns should not prompt for sign-in while enrollment is paused.
+      // Keep only an explicit site language and clear any incoming fragment.
+      if (!enrollmentOpen && canonical === '/payments.html' && ['GET', 'HEAD'].includes(req.method)) {
+        const lang = url.searchParams.get('lang');
+        redirect(res, `/fundadores.html${SITE_LANGUAGES.includes(lang) ? `?lang=${lang}` : ''}#`);
+        return;
+      }
       const isApiRequest = pathname.startsWith('/api/');
       const pageNeedsSession = !isApiRequest
         && canonical
@@ -1632,7 +1640,7 @@ export function createApp({
         if (['GET', 'HEAD'].includes(req.method) && ADMIN_ALIASES.has(canonical.toLowerCase().replace(/\/+$/, ''))) { redirect(res, '/admin-home.html'); return; }
         if (['GET', 'HEAD'].includes(req.method) && canonical !== '/fiiu-checkin.html' && CHECKIN_ALIASES.has(canonical.toLowerCase().replace(/\/+$/, ''))) { redirect(res, `/fiiu-checkin.html${url.search}`); return; }
         if (['GET', 'HEAD'].includes(req.method) && canonical !== '/fiiu-session.html' && SESSION_ALIASES.has(canonical.toLowerCase().replace(/\/+$/, ''))) { redirect(res, `/fiiu-session.html${url.search}`); return; }
-        await serveStatic(req, res, canonical, pilotMode);
+        await serveStatic(req, res, canonical, pilotMode, { enrollmentOpen });
         return;
       }
 
@@ -1881,8 +1889,10 @@ export function createApp({
       }
 
       if (req.method === 'GET' && pathname === '/api/billing/config') {
-        // Amounts are published only next to a link that can take the payment; the links themselves never are.
-        send(res, 200, publicBillingConfig(billingEnv, now()));
+        // A paused launch also hides the offer dates, even with valid merchant settings.
+        send(res, 200, enrollmentOpen ? publicBillingConfig(billingEnv, now()) : {
+          checkout: false, state: 'soon', paused: true, offer: null, options: [], contact: null,
+        });
         return;
       }
 
@@ -1892,6 +1902,7 @@ export function createApp({
         if (!(deskRoute ? requireAdmin : requireAuth)(res, sessionUser)) return;
         const isWrite = req.method === 'POST';
         if (isWrite && !sameOrigin(req)) { send(res,403,{code:'cross_origin'});return; }
+        if (admissionRoute && isWrite && !enrollmentOpen) { send(res, 503, { code: 'membership_unavailable' }); return; }
         if (!throttle(isWrite ? writeLimiter : readLimiter,res,req,sessionUser,'founder-admission')) return;
         const store = repository.admissions, account = repository.toApiUser(sessionUser);
         if (!store) { send(res,503,{code:'admission_unavailable'});return; }
@@ -1901,7 +1912,7 @@ export function createApp({
               const rows=await store.listPending();
               send(res,200,{open:now()<OFFER_ENDS_AT,applications:rows.map(({id,email,reason,created_at})=>({id,email,reason,createdAt:created_at}))});
             } else {
-              const at = now(), open = at < OFFER_ENDS_AT;
+              const at = now(), open = enrollmentOpen && at < OFFER_ENDS_AT;
               if (await hasActiveFounderMembership(account.id, at)) {
                 send(res, 200, { open, eligible: false, activeMembership: true, application: null });
                 return;
@@ -1957,6 +1968,7 @@ export function createApp({
       if (useDb && req.method === 'POST' && pathname === '/api/membership/acceptances') {
         if (!requireAuth(res, sessionUser)) return;
         if (!sameOrigin(req)) { send(res, 403, { error: 'cross-origin request rejected' }); return; }
+        if (!enrollmentOpen) { send(res, 503, { code: 'membership_unavailable' }); return; }
         if (!throttle(writeLimiter, res, req, sessionUser, 'membership')) return;
         const body = await readJsonBody(req, 8192), { accept } = body;
         // An account switch in another tab replaces the cookie. The form can veto
@@ -2710,6 +2722,7 @@ export function createApp({
       if (req.method === 'POST' && pathname === '/api/checkout') {
         if (useDb && !requireAuth(res, sessionUser)) return;
         if (!sameOrigin(req)) { send(res, 403, { error: 'cross-origin request rejected' }); return; }
+        if (!enrollmentOpen) { send(res, 503, { code: 'membership_unavailable' }); return; }
         if(pilotMode) { send(res,409,{error:'payments are unavailable during the prototype pilot'});return; }
         if (!throttle(costlyLimiter, res, req, sessionUser, 'checkout')) return;
         const body = await readJsonBody(req);

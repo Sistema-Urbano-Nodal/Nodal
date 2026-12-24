@@ -50,7 +50,7 @@ async function boot(t, { billingEnv = OPEN, now = () => BEFORE, pilotMode = fals
   t.after(() => db.close());
   const repository=createRepository({db});
   if (verifiedMembershipEmail) repository.verifiedMembershipEmail=verifiedMembershipEmail;
-  const server = createProductionApp({ db, repository, billingEnv, now, pilotMode, citySearch: { search: async () => ({ cities: [] }) }, ...options });
+  const server = createProductionApp({ db, repository, billingEnv, now, pilotMode, enrollmentOpen: true, citySearch: { search: async () => ({ cities: [] }) }, ...options });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -69,6 +69,60 @@ const accept = (base, cookie, body, headers = {}) => fetch(`${base}/api/membersh
   body: JSON.stringify({ expectedAccountId: accounts.get(cookie), ...body }),
 });
 const rows = (db) => db.prepare('SELECT * FROM membership_acceptances ORDER BY accepted_at ASC, rowid ASC').all().map((row) => ({ ...row }));
+
+test('paused enrollment redirects old checkout links before sign-in and discards provider and application details', async t => {
+  const {base, member} = await boot(t, {enrollmentOpen: false});
+  const {cookie} = member();
+  for (const [path, method, headers, location] of [
+    ['/payments.html?apply=1&lang=pt&access_token=secret', 'GET', {}, '/fundadores.html?lang=pt#'],
+    ['/pay%6Dents.html?lang=es&status=approved', 'HEAD', {Cookie: cookie}, '/fundadores.html?lang=es#'],
+    ['/payments.html?checkout=success&lang=other', 'GET', {Cookie: cookie}, '/fundadores.html#'],
+  ]) {
+    const response = await fetch(base + path, {method, headers, redirect: 'manual'});
+    assert.equal(response.status, 302);
+    assert.equal(response.headers.get('location'), location);
+    assert.equal(response.headers.get('cache-control'), 'no-store');
+  }
+});
+
+test('paused enrollment overrides configured sales and preserves existing invitations, memberships and records', async t => {
+  const {base, db, member, repository} = await boot(t, {enrollmentOpen: false, admitted: false});
+  const applicant = member();
+  const invited = member('Invited', 'invited@example.test');
+  const eligible = member('Eligible', 'eligible@example.test');
+  const founder = member('Founder', 'founder@example.test');
+  const pending = member('Pending', 'pending@example.test');
+  const staff = member('Organizer', 'staff@example.test', 'admin');
+  const code = 'A'.repeat(32);
+  await repository.admissions.invite(invited.user.email, hashInvitation(code), new Date(BEFORE).toISOString());
+  await repository.admissions.apply(pending.user.id, pending.user.email, 'Existing application', new Date(BEFORE).toISOString());
+  seedAdmission(db, eligible.user);
+  seedAdmission(db, founder.user);
+  await createTrainingStore({db}).setMemberTerm(founder.user.id, 'active', BEFORE, VERSION);
+  const admission = async ({cookie}, body) => fetch(base + '/api/membership/admission', {
+    method: body ? 'POST' : 'GET', headers: {Cookie: cookie, Origin: base, 'Content-Type': 'application/json'},
+    body: JSON.stringify(body),
+  });
+  const config = await fetch(base + '/api/billing/config');
+  assert.deepEqual(await config.json(), {checkout: false, state: 'soon', paused: true, offer: null, options: [], contact: null});
+  assert.equal((await (await admission(applicant)).json()).open, false);
+  assert.deepEqual(await (await admission(founder)).json(), {open: false, eligible: false, activeMembership: true, application: null});
+  for (const response of [
+    await admission(applicant, {action: 'apply', reason: 'Urban planning'}),
+    await admission(invited, {action: 'verify', code}),
+    await accept(base, eligible.cookie, valid()),
+    await accept(base, eligible.cookie, valid('installments')),
+  ]) {
+    assert.equal(response.status, 503);
+    assert.deepEqual(await response.json(), {code: 'membership_unavailable'});
+  }
+  assert.equal(await repository.admissions.application(applicant.user.id), undefined);
+  assert.equal(db.prepare('SELECT code_hash FROM founder_admissions WHERE email=?').get(invited.user.email).code_hash, hashInvitation(code));
+  assert.deepEqual(rows(db), []);
+  const desk = await fetch(base + '/api/admin/membership/admissions', {headers: {Cookie: staff.cookie}});
+  assert.equal(desk.status, 200);
+  assert.deepEqual((await desk.json()).applications.map(row => row.email), [pending.user.email]);
+});
 
 test('Founder admission binds a reviewed application or a one-time invitation to the account before checkout', async t => {
   let at=BEFORE;
@@ -551,7 +605,7 @@ test('a storage failure is answered 503 and reported; a deliberate refusal is no
   const db = createDatabase({ filename: ':memory:' });
   t.after(() => db.close());
   const repository = { ...createRepository({ db }), recordMembershipAcceptance: async () => { throw Object.assign(new Error('membership insert failed'), { status: 503, expose: false }); } };
-  const server = createProductionApp({ db, repository, billingEnv: { MERCADOPAGO_LINK_ANNUAL: ONCE, ...ENABLED_WITH_CONTACT }, now: () => BEFORE, pilotMode: false, errorReport, citySearch: { search: async () => ({ cities: [] }) } });
+  const server = createProductionApp({ db, repository, billingEnv: { MERCADOPAGO_LINK_ANNUAL: ONCE, ...ENABLED_WITH_CONTACT }, now: () => BEFORE, pilotMode: false, enrollmentOpen: true, errorReport, citySearch: { search: async () => ({ cities: [] }) } });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());

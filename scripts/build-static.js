@@ -1,7 +1,7 @@
 import { access, copyFile, mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { preparePageHtml } from '../server/page-shell.js';
+import { ENROLLMENT_OPEN, enrollmentPage, preparePageHtml } from '../server/page-shell.js';
 
 const ROOT = path.resolve(import.meta.dirname, '..');
 const WEB_ROOT = path.join(ROOT, 'web');
@@ -89,7 +89,7 @@ export function checkBrowserSource(file, source, env = process.env) {
   })) throw new Error('Private configuration detected in browser source: ' + file);
 }
 
-export async function buildStatic({ output = OUTPUT, webRoot = WEB_ROOT, pilotMode = process.env.PILOT_MODE !== 'false' } = {}) {
+export async function buildStatic({ output = OUTPUT, webRoot = WEB_ROOT, pilotMode = process.env.PILOT_MODE !== 'false', enrollmentOpen = ENROLLMENT_OPEN } = {}) {
   const copies = [
     ...STATIC_SCRIPTS.map(file => [path.join('scripts', file), file]),
     ...STATIC_STYLES.map(file => [path.join('styles', file), file]),
@@ -108,7 +108,7 @@ export async function buildStatic({ output = OUTPUT, webRoot = WEB_ROOT, pilotMo
     ...copies.map(([source]) => source).filter(file => /\.(?:js|css)$/.test(file)),
   ].map(async file => checkBrowserSource(file, await readFile(path.join(webRoot, file), 'utf8'))));
   const pages = await Promise.all(STATIC_PAGES.map(async file => [
-    file, preparePageHtml(await readFile(path.join(webRoot, 'pages', file), 'utf8'), { pilotMode }),
+    file, preparePageHtml(await readFile(path.join(webRoot, 'pages', enrollmentPage('/' + file, enrollmentOpen)), 'utf8'), { pilotMode, enrollmentOpen }),
   ]));
 
   await mkdir(output, { recursive: true });

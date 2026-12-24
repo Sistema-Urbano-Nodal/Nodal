@@ -37,7 +37,7 @@ test('Stripe checkout does not follow redirects or return credentialed and off-p
   }
 });
 
-async function fixture(t) {
+async function fixture(t, { enrollmentOpen = false } = {}) {
   const oldBase = process.env.PUBLIC_BASE_URL;
   process.env.PUBLIC_BASE_URL = 'https://nodal.example';
   t.after(() => { if (oldBase === undefined) delete process.env.PUBLIC_BASE_URL; else process.env.PUBLIC_BASE_URL = oldBase; });
@@ -51,7 +51,7 @@ async function fixture(t) {
       return { ok: true, json: async () => ({ url: 'https://checkout.stripe.com/c/pay/cs_test_new' }) };
     },
   };
-  const server = createApp({ db, payments, pilotMode: false, citySearch: { search: async () => ({ cities: [] }) } });
+  const server = createApp({ db, payments, pilotMode: false, enrollmentOpen, citySearch: { search: async () => ({ cities: [] }) } });
   server.listen(0, '127.0.0.1');
   await once(server, 'listening');
   t.after(() => server.close());
@@ -80,8 +80,17 @@ async function fixture(t) {
   return { db, user, cookie, json, webhook, status, subscribe, stripeCalls };
 }
 
-test('a member with a live subscription cannot open a second checkout', async t => {
+test('the enrollment pause prevents new Stripe sessions but leaves webhooks and subscription status available', async t => {
   const f = await fixture(t);
+  const response = await f.json('/api/checkout', 'POST', {plan: 'membership', cycle: 'annual'}, f.cookie);
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {code: 'membership_unavailable'});
+  assert.equal(f.stripeCalls.length, 0);
+  await f.subscribe();
+});
+
+test('a member with a live subscription cannot open a second checkout', async t => {
+  const f = await fixture(t, { enrollmentOpen: true });
   await f.subscribe();
   const second = await f.json('/api/checkout', 'POST', { plan: 'membership', cycle: 'annual' }, f.cookie);
   assert.equal(second.status, 409);

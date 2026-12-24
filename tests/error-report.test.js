@@ -106,7 +106,7 @@ test('the server reports a request that fails with a 5xx before answering it, an
   const reports = [];
   const errorReport = { enabled: true, report: async (error, context) => { reports.push({ message: error.message, ...context }); return true; } };
   const broken = new Proxy({}, { get() { throw new Error('billing settings unreadable'); } });
-  const server = createApp({ store: createStore(), billingEnv: broken, errorReport, citySearch: { search: async () => ({ cities: [] }) } });
+  const server = createApp({ store: createStore(), enrollmentOpen: true, billingEnv: broken, errorReport, citySearch: { search: async () => ({ cities: [] }) } });
   server.listen(0, '127.0.0.1');await once(server, 'listening');t.after(() => server.close());
   const base = `http://127.0.0.1:${server.address().port}`;
   const res = await fetch(`${base}/api/billing/config?token=secret`);
@@ -122,7 +122,7 @@ test('only the deployed entry points report: an app built in a test stays silent
   globalThis.fetch = async (url, options) => { if (String(url).includes('sentry.io')) { sent.push(url); return { ok: true, status: 200 }; } return realFetch(url, options); };
   t.after(() => { globalThis.fetch = realFetch; });
   const broken = new Proxy({}, { get() { throw new Error('billing settings unreadable'); } });
-  const server = createApp({ store: createStore(), billingEnv: broken, citySearch: { search: async () => ({ cities: [] }) } });
+  const server = createApp({ store: createStore(), enrollmentOpen: true, billingEnv: broken, citySearch: { search: async () => ({ cities: [] }) } });
   server.listen(0, '127.0.0.1');await once(server, 'listening');t.after(() => server.close());
   assert.equal((await realFetch(`http://127.0.0.1:${server.address().port}/api/billing/config`)).status, 500);
   assert.deepEqual(sent, [], 'no report from a test app');

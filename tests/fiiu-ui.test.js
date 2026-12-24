@@ -434,7 +434,7 @@ test('the festival date range follows a language change',async()=>{
 });
 
 // context adds or replaces globals, as widgetHarness's does (a Date frozen at a festival hour).
-async function hubHarness(page,respond,context={}){
+async function hubHarness(page,respond,context={},enrollment='open'){
  const body=new Node('body'),hub=new Node(),message=new Node(),requests=[];hub.dataset.hub=page;body.append(hub,message);
  let staticHeading, artwork;
  if(['knowledge','resources','community'].includes(page)){
@@ -450,7 +450,7 @@ async function hubHarness(page,respond,context={}){
   intro.append(staticHeading);
   artwork=new Node('img');artwork.className='hub-art';intro.append(artwork);hub.append(intro);
  }
- const document={body,documentElement:{lang:'en'},getElementById:id=>({fiiuHub:hub,fiiuStatus:message})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
+ const document={body,documentElement:{lang:'en',dataset:{enrollment}},getElementById:id=>({fiiuHub:hub,fiiuStatus:message})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
  const ctx={document,window:{nodalI18n:{lang:'en',onChange(){}}},Intl,Date,Error,AbortSignal,fetch:async path=>{requests.push(path);const result=await respond(path);return{ok:!result.status||result.status<400,status:result.status||200,json:async()=>result.data??result};},...context};
  vm.createContext(ctx);for(const name of ['fiiu-ui','programme-hubs','fiiu-hubs'])vm.runInContext(readFileSync(new URL('../web/scripts/'+name+'.js',import.meta.url),'utf8'),ctx);await flush();
  return{hub,requests,staticHeading,artwork};
@@ -1341,4 +1341,13 @@ test('Community’s footer names the network and links its public channels',()=>
  const footer=html.slice(html.indexOf('<footer'));
  assert.match(footer,/NODAL · Sistema Urbano/);
  for(const host of ['instagram.com/nodal.urbano','linkedin.com/company/sistema-urbano','index.html#contact','privacy.html'])assert.ok(footer.includes(host));
+});
+
+test('the paused programme keeps the calendar and existing mentoring access without prices or invitations to join',async()=>{
+ const {hub}=await hubHarness('knowledge',()=>({}),{},'paused');
+ for(const name of ['learnChoice','learnCoursePrice','learnMasterPrice','learnMentorPrice'])assert.equal(key(hub,name),undefined);
+ assert.equal(key(hub,'learnCalendar').textContent,'View 2027 calendar');
+ assert.equal(key(hub,'learnMentorMembers').textContent,'For current Founders');
+ assert.equal(key(hub,'learnRequest').href,'community.html?propose=mentoring#proposals');
+ assert.equal(hub.querySelectorAll('.course-date').length,3);
 });

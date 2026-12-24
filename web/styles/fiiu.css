@@ -466,7 +466,7 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 
 /* Public programme and resources */
 .programme-intro-copy { position: relative; z-index: 1; max-width: 64%; }
-.programme-intro-copy p { margin: .3rem 0 .8rem; }
+.programme-intro-copy .f-button { margin-top: 1rem; }
 .programme-section { margin-block: clamp(1.6rem,4vw,3.5rem); scroll-margin-top: 6rem; }
 .programme-section h2 { margin: 0 0 .5rem; font-size: clamp(1.5rem,3vw,2rem); }
 .programme-grid, .programme-pair { display: grid; gap: 1rem; grid-template-columns: repeat(3,minmax(0,1fr)); margin: 1rem 0; }

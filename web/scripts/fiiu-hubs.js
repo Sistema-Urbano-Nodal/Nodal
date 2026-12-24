@@ -46,7 +46,10 @@
     const params=new URLSearchParams({next:'/community.html?propose='+kind+'#proposals',lang:window.nodalI18n?.lang||'en'});
     gate.append(link('proposalInvite','login.html?'+params,'f-button'));
    }
-   if(state==='restricted')gate.append(tr('p','proposalFounder'),link('communityFounder','fundadores.html','f-text-link'));
+   if(state==='restricted'){
+    gate.append(tr('p','proposalFounder'));
+    if(document.documentElement?.dataset?.enrollment!=='paused')gate.append(link('communityFounder','fundadores.html','f-text-link'));
+   }
    if(state==='error')gate.append(tr('p','proposalLoadError'),button('retry',check));
    if(state==='sent')gate.append(button('proposalAgain',()=>{state='ready';feedback.replaceChildren();draw();subject.focus();},'f-text-link'));
   };

@@ -7,11 +7,11 @@ import { createDatabase, createUser } from '../server/db.js';
 import { createSession } from '../server/auth.js';
 import { preparePageHtml } from '../server/page-shell.js';
 
-async function boot(t, pilotMode) {
+async function boot(t, pilotMode, enrollmentOpen = false) {
   const db = createDatabase({ filename: ':memory:' });
   const user = createUser(db, { fullName: 'Loading QA', email: 'loading@example.test', passwordHash: 'unusable' });
   const cookie = createSession(db, user.id).cookie.split(';')[0];
-  const server = createApp({ db, pilotMode });
+  const server = createApp({ db, pilotMode, enrollmentOpen });
   server.listen(0, '127.0.0.1'); await once(server, 'listening');
   t.after(async () => { await new Promise(resolve => server.close(resolve)); db.close(); });
   return { base: `http://127.0.0.1:${server.address().port}`, cookie };
@@ -29,7 +29,7 @@ for (const mode of [true, false]) test(`initial HTML includes the actual pilot m
     assert.match(response.headers.get('content-security-policy'), /font-src 'self'/);
   }
   const home = await (await fetch(base + '/')).text();
-  assert.equal(home, readFileSync(new URL('../web/pages/index.html', import.meta.url), 'utf8'));
+  assert.equal(home, preparePageHtml(readFileSync(new URL('../web/pages/index.html', import.meta.url), 'utf8'), { enrollmentOpen: false }));
   // Sign-in carries no course-pilot notice in either mode, so it is served as written.
   assert.equal(await (await fetch(base + '/login.html')).text(), readFileSync(new URL('../web/pages/login.html', import.meta.url), 'utf8'));
   const head = await fetch(base + '/login.html', { method: 'HEAD' });
@@ -58,5 +58,17 @@ test('local fonts are cacheable public resources and cannot expose arbitrary sou
   }
   for (const resource of ['assets/fonts/SOURCES.json', 'assets/fonts/not-a-font.woff2', 'assets/fonts/../../server/server.js']) {
     const response = await fetch(base + '/' + resource); assert.equal(response.status, 404); await response.text();
+  }
+});
+
+test('the pause applies to direct public links and to member navigation, independently of pilot mode', async t => {
+  const { base, cookie } = await boot(t, false, false);
+  for (const page of ['fundadores','terminos-fundadores','community','dashboard','profile','course','courses','knowledge','resources']) {
+    const response = await fetch(base + '/' + page + '.html', { headers: { Cookie: cookie }, redirect: 'manual' });
+    assert.equal(response.status, 200, page);
+    const html = await response.text();
+    assert.doesNotMatch(html, /<template|payments\.html|data-supporter-link|Membership applications|S\/ *\d|data-fund-join/, page);
+    if (['fundadores','terminos-fundadores','community'].includes(page)) assert.match(html, /Coming soon/, page);
+    if (['course','courses','knowledge','resources'].includes(page)) assert.match(html, /data-enrollment="paused"/, page);
   }
 });

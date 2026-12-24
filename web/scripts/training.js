@@ -1,6 +1,7 @@
 (() => {
   'use strict';
   const { api, dynamic, el, bind, source, tr, date } = window.nodalPilot;
+  const enrollmentPaused = document.documentElement?.dataset?.enrollment === 'paused';
   const words = {
     directoryTitle: ['Courses and masterclasses', 'Cursos y masterclasses', 'Cursos e masterclasses'],
     agenda: ['Schedule', 'Agenda', 'Agenda'],
@@ -48,6 +49,7 @@
     back: ['Go back', 'Volver', 'Voltar'],
     cancel: ['Cancel reservation', 'Cancelar reserva', 'Cancelar reserva'],
     pending: ['Reservation pending payment confirmation', 'Reserva pendiente de confirmación del pago', 'Reserva pendente de confirmação do pagamento'],
+    reservationPending: ['Reservation pending', 'Reserva pendiente', 'Reserva pendente'],
     reservedPrice: ['Reserved price', 'Precio reservado', 'Preço reservado'],
     enrolled: ['Your enrollment is confirmed.', 'Tu inscripción está confirmada.', 'Sua inscrição está confirmada.'],
     accessPaused: ['Access to this included activity is paused.', 'El acceso a esta actividad incluida está en pausa.', 'O acesso a esta atividade incluída está pausado.'],
@@ -143,11 +145,14 @@
   function placeInfo(state) {
     const box = el('div', 'training-place');
     if (state.reservation?.status === 'pending') {
-      box.append(label('strong', 'awaiting'), dynamic('span', () => money(state.reservation.priceCents)));
+      if (enrollmentPaused) box.append(label('strong', 'reservationPending'));
+      else box.append(label('strong', 'awaiting'), dynamic('span', () => money(state.reservation.priceCents)));
     } else if (state.enrolled) {
       box.append(label('strong', state.canAccess ? 'booked' : 'accessPaused'));
-    } else if (!state.offering.open || !state.offering.available) {
-      box.append(label('strong', state.offering.open ? 'full' : 'closed'));
+    } else if (enrollmentPaused || !state.offering.open) {
+      box.append(label('strong', 'closed'));
+    } else if (!state.offering.available) {
+      box.append(label('strong', 'full'));
     } else {
       if (state.canInclude) box.append(label('strong', 'includedPlace', 'training-included'));
       else if (state.quoteCents === 0) box.append(label('strong', 'free'));
@@ -234,9 +239,9 @@
       warning.append(label('p', 'loadError'), retry);
       toolbar.after(warning);
     } else if (!courses.length) toolbar.after(label('p', 'emptyAgenda'));
-    else if (data.term.active && !states.size) toolbar.after(label('p', 'noOfferings'));
+    else if (!enrollmentPaused && data.term.active && !states.size) toolbar.after(label('p', 'noOfferings'));
     const page = el('div', 'training-catalog');
-    page.append(catalogCover(data), agenda);
+    page.append(catalogCover(enrollmentPaused ? null : data), agenda);
     root.replaceChildren(page);
   }
 
@@ -256,7 +261,7 @@
     heading.id = 'training-booking-title';
     container.setAttribute('aria-labelledby', heading.id);
     header.append(heading);
-    if (!pending && !state.enrolled) {
+    if (!enrollmentPaused && !pending && !state.enrolled) {
       const count = dynamic('span', () => {
         if (!offering.open) return text('closed');
         if (!offering.available) return text('full');
@@ -279,12 +284,17 @@
     function drawActions(focusMode) {
       actions.replaceChildren();
       if (pending) {
-        actions.append(label('p', 'pending', 'booking-state'), priceLine('reservedPrice', reservation.priceCents));
+        if (enrollmentPaused) actions.append(label('p', 'reservationPending', 'booking-state'));
+        else actions.append(label('p', 'pending', 'booking-state'), priceLine('reservedPrice', reservation.priceCents));
         addButton(actions, 'cancel', 'cancel', true);
         return;
       }
       if (state.enrolled) {
         actions.append(label('p', state.canAccess ? 'enrolled' : 'accessPaused', 'booking-state'));
+        return;
+      }
+      if (enrollmentPaused) {
+        actions.append(label('p', 'closed', 'booking-state'));
         return;
       }
       if (state.term.status === 'suspended' || state.term.phase === 'expired') {
@@ -354,7 +364,7 @@
             ? await api(url + '/' + encodeURIComponent(reservation.id), {}, 'DELETE', { redirectOnUnauthorized: false })
             : await api(url, mode === 'additional' ? { mode, expectedPriceCents: state.quoteCents } : { mode }, 'POST', { redirectOnUnauthorized: false });
         } catch (error) {
-          await reload(error.status === 403 || error.status === 409 ? 'conflict' : 'uncertain', mode);
+          await reload(!enrollmentPaused && (error.status === 403 || error.status === 409) ? 'conflict' : 'uncertain', mode);
           return;
         } finally { actions.removeAttribute('aria-busy'); }
         if (fresh.enrolled && fresh.canAccess) {

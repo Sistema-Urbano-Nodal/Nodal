@@ -582,9 +582,11 @@ seller come from the terms version in `server/membership-offer.js`
 (`FUNDADORES-2027-v2`), never from settings: a price change is a new terms
 version.
 
-Set `MERCADOPAGO_CHECKOUT_ENABLED=true` in Vercel Production and redeploy to open sales. Set it to `false` and redeploy to pause sales. The offer dates, contact address and merchant links determine which options members can buy. [Payment operations](docs/supporter-payments.md)
+Leave `NODAL_ENROLLMENT_OPEN` unset or false to show “Coming soon” and suppress new course sign-up prompts. During this pause NODAL rejects new Founder applications, invitation claims and checkout requests. The billing endpoint returns `soon` with no offer or payment options. Existing memberships, course access and staff records remain intact.
 
-`GET /api/billing/config` answers `state`:
+Before reopening, check the offer dates and terms. Set `NODAL_ENROLLMENT_OPEN=true` for both build and runtime, then rebuild and redeploy. This restores the enrollment pages. Mercado Pago checkout also requires `MERCADOPAGO_CHECKOUT_ENABLED=true` and valid merchant settings. [Payment operations](docs/supporter-payments.md)
+
+With enrollment open, `GET /api/billing/config` reports the following states.
 
 - `open` (`checkout: true`): with the launch flag enabled, from 1 Dec 2026 00:00 Lima, when the terms take
   effect (`effectiveFromAt`), until 12 Jan 2027 00:00 Lima, with at least one
@@ -784,13 +786,13 @@ npm start
 9. Create a test account.
 10. Confirm `/dashboard.html` redirects unauthenticated users to `/login.html`.
 11. Confirm profile edits persist after refresh.
-12. Confirm the dormant Stripe route stays shut: `POST /api/checkout` answers 409 while `PILOT_MODE=true`.
-13. Follow the membership button from the homepage to `/fundadores.html`. Check
+12. Confirm the dormant Stripe route stays shut. An authenticated `POST /api/checkout` returns 503 during the enrollment pause and 409 when enrollment is open with `PILOT_MODE=true`.
+13. During the pause, confirm “Coming soon” on the homepage, `/fundadores.html` and `/terminos-fundadores.html`, and confirm `/payments.html` redirects to the same notice. When enrollment is open, follow the membership button from the homepage to `/fundadores.html`. Check
     the payment options shown against `/api/billing/config`. With checkout open,
     the join button leads to `/payments.html`. A signed-out visitor returns
     there after signing in. Check the displayed price for each available method
     and verify that continuing requires a choice and all three authorizations.
-    With checkout closed, the payment page shows availability. From 1 Jan 2027
+    With checkout closed, the payment page shows availability. From 12 Jan 2027
     (Lima) the offer is marked ended. Staff verify payment approval in Mercado
     Pago before granting benefits.
 14. Confirm `/api/news` returns 200, and that `/fiiu-qr.html`,

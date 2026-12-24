@@ -831,15 +831,71 @@ function trainingState(overrides={}) {
     quoteCents:7000,canInclude:true,canReserveAdditional:true,enrolled:false,canAccess:false,reservation:null,...overrides};
 }
 const trainingButton=(h,label)=>descendants(h.body).find(node=>node.tagName==='button'&&node.textContent===label);
-const trainingDetail=(state,act)=>{
+const trainingDetail=(state,act,enrollment)=>{
   const h=harness((path,opts)=>{
     if(path==='/api/courses/c1')return {course,modules:[],enrollment:state.enrolled&&state.canAccess?{id:'e1'}:null,intake:null,isAdmin:false,trainingConfigured:true};
     if(path==='/api/training/c1')return state;
     if(path.startsWith('/api/training/c1/reservations'))return act(path,opts);
     return {status:404};
   },{page:'course',search:'?id=c1'});
+  if(enrollment)h.ctx.document.documentElement.dataset.enrollment=enrollment;
   h.run('training');h.run('courses');return h;
 };
+
+test('paused enrollment keeps course previews and survey account switching without join or membership links',async()=>{
+  for(const join of [undefined,'fiiu','supporters']){
+    const snapshot={course:{...course,enrollmentOpen:!join},modules:[{title:'First session'}],join,isAdmin:false};
+    const h=harness(()=>snapshot,{page:'course',search:'?id=c1'+(join==='supporters'?'&encuesta=1':'')});
+    h.ctx.document.documentElement.dataset.enrollment='paused';
+    h.run('courses');await flush();
+    assert.deepEqual(h.requests.map(r=>r.path),['/api/courses/c1']);
+    assert.deepEqual(descendants(h.body).filter(n=>n.tagName==='a').map(n=>n.href),['courses.html']);
+    assert.deepEqual(h.body.querySelectorAll('button').map(n=>n.dataset.pilotText),join==='supporters'?['switchAccount']:[]);
+    assert.match(content(h.body),/Enrollment closed/);
+    assert.match(content(h.body),/1\. First session/);
+    assert.doesNotMatch(content(h.body),/Founder|FIIU/);
+  }
+});
+
+test('paused catalog keeps the schedule and existing seats without advertising prices, places or Founder benefits',async()=>{
+  const states=[{}, {canInclude:false}, {canInclude:false,quoteCents:0}, {enrolled:true,canAccess:true},
+    {reservation:{status:'pending',priceCents:7000}}].map((values,i)=>{
+      const state=trainingState(values);state.offering.courseId='c'+i;return state;
+    });
+  const courses=states.map(s=>({...course,id:s.offering.courseId,trainingConfigured:true}));
+  courses.push({...course,id:'perk',join:'fiiu'},{...course,id:'supporter',join:'supporters'});
+  const training={term:states[0].term,used:states[0].used,offerings:states};
+  const h=harness(()=>({courses,isAdmin:false,training}));
+  h.ctx.document.documentElement.dataset.enrollment='paused';
+  h.run('training');h.run('courses');await flush();
+  assert.equal(h.body.querySelectorAll('.training-activity-link').length,courses.length);
+  assert.match(content(h.body),/Enrolled/);
+  assert.match(content(h.body),/Reservation pending/);
+  assert.doesNotMatch(content(h.body),/Founder|FIIU|included|free|S\/|payment|places left|promotion/i);
+});
+
+test('paused training hides all new booking options while keeping intake and cancellation available',async()=>{
+  for(const offer of [{},{canInclude:false,quoteCents:0},{canInclude:false,term:{active:false}}]){
+    const h=trainingDetail(trainingState(offer),()=>assert.fail('no reservation expected'),'paused');await flush();
+    for(const [lang,label] of [['en','Reservations closed'],['es','Reservas cerradas'],['pt','Reservas encerradas']]){
+      h.lang(lang);
+      assert.ok(content(h.body).includes(label));
+      assert.doesNotMatch(content(h.body),/S\/|%|Founder|Fundador/);
+      assert.equal(h.body.querySelectorAll('button').length,0);
+    }
+  }
+  const enrolled=trainingDetail(trainingState({enrolled:true,canAccess:true}),()=>assert.fail('no reservation expected'),'paused');
+  await flush();
+  assert.match(content(enrolled.body),/Your intake is private/);
+  const pending=trainingDetail(trainingState({reservation:{id:'r1',status:'pending',priceCents:7000}}),()=>trainingState(),'paused');
+  await flush();
+  assert.doesNotMatch(content(pending.body),/S\/|payment|price/i);
+  await trainingButton(pending,'Cancel reservation').listeners.click();
+  await trainingButton(pending,'Confirm').listeners.click();
+  assert.deepEqual(pending.requests.filter(r=>r.method).map(r=>[r.method,r.path]),[['DELETE','/api/training/c1/reservations/r1']]);
+  assert.match(content(pending.body),/Reservation cancelled/);
+  assert.equal(pending.body.querySelectorAll('button').length,0);
+});
 
 test('member training catalog shows separate balances and course types in all three languages',async()=>{
   const s=trainingState(),training={year:2027,term:s.term,used:s.used,offerings:[s]};

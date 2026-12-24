@@ -27,7 +27,7 @@ async function boot(t){
     const user=createUser(db,{fullName:`CSP ${role}`,email:`csp-${role}@example.test`,passwordHash:'unusable',role});
     cookies[role]=createSession(db,user.id).cookie.split(';')[0];
   }
-  const server=createApp({db,pilotMode:false});
+  const server=createApp({db,pilotMode:false,enrollmentOpen:true});
   t.after(async()=>{await new Promise(resolve=>server.close(resolve));db.close();});
   server.listen(0,'127.0.0.1');await once(server,'listening');
   const base=`http://127.0.0.1:${server.address().port}`;

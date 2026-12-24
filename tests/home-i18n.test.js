@@ -3,21 +3,22 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
 import vm from 'node:vm';
+import { preparePageHtml } from '../server/page-shell.js';
 
 const SCRIPT=readFileSync(new URL('../web/scripts/i18n.js',import.meta.url),'utf8');
 // The console's own strings, which the console pages load just before i18n.js.
 const CONSOLE=readFileSync(new URL('../web/scripts/i18n-dashboard.js',import.meta.url),'utf8');
 // Snapshot the copy the homepage actually renders, including role labels added by the diagram.
-const HTML=readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8');
+const HTML=preparePageHtml(readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8'),{enrollmentOpen:true});
 const HOME_KEYS=[...new Set([...HTML.matchAll(/data-i18n(?:-content|-aria-label)?="((?:home|homeAbout|graph|platform|profile|uc|mem)\.[^"]+)"/g)].map(([,key])=>key))].sort();
 const SNAPSHOTS={
   "home": {
-    "es": "ec210312578c44faa1c80a3c0b3af7aa0719776ad29db89fbbfb79ffbb94a02f",
-    "pt": "1c03d84cc118b64edf3e6488d638fc2dd44c93b05bba42e8e2cc364d7dce5ce4"
+    "es": "f1a696e26ba47599477db67cf5c8bb8e32937581963df369327d53e8b6a68421",
+    "pt": "d1abc2370b09d0407b04917971e859dfd1afa73e6581236fd51dc8612d110250"
   },
   "nonhome": {
-    "es": "3b244ad00449ce049e20c6afe7206bac37073649e7167473714e8ebbeb539ed4",
-    "pt": "7ff17b445bdea6ca0f0f68ae21d945b05e5eb867c6ecbfdb450ea9c8d742c2dd"
+    "es": "af3e017b94ccf61d2d92a3a2b541346aaa17c97fc6cead2049100ed2b9ec23ed",
+    "pt": "c9dbdf447097e21d903f07b938e5cd35379a7e3a21e5591b974fc1a7c8bcf3c1"
   }
 };
 
@@ -109,4 +110,17 @@ test('the benefits, network count, fictional profile and framework switch langua
   assert.deepEqual(nodes.map(n=>n.textContent),english);
   assert.equal(api.t('home.census'),'people registered in the NODAL network');
   assert.match(HTML,/training-city-684\.webp 684w, \/assets\/training-city\.webp 1368w[\s\S]*Steffen Schmitz[\s\S]*CC BY-SA 4.0/);
+});
+
+test('paused membership labels and community actions switch languages in both directions',()=>{
+  const html=preparePageHtml(readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8'),{enrollmentOpen:false});
+  const nodes=[...html.matchAll(/data-i18n="(mem\.fund\.[^"]+)">([^<]+)</g)].map(([,i18n,textContent])=>({dataset:{i18n},textContent}));
+  const {api}=load('home',nodes);
+  for(const [lang,name,soon] of [['es','Membresía Fundador','Próximamente'],['pt','Membresia Fundador','Em breve'],['en','Founders Membership','Coming soon']]){
+    api.apply(lang);
+    assert.equal(api.t('mem.fund.name'),name);
+    assert.equal(api.t('mem.fund.soon'),soon);
+    assert.equal(api.t('mem.fund.notice'),name+' · '+soon);
+    for(const node of nodes)assert.notEqual(node.textContent,node.dataset.i18n);
+  }
 });

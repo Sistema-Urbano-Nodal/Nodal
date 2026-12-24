@@ -2,6 +2,7 @@
 'use strict';
 const {t,el,tr,api,status,button,field,select,safeUrl,recordingPreview,date,limaDate,feedback,localized,hasLocalized,bind,dynamic,source,setPageTitle,founderBadge}=window.nodalPilot;
 const root=document.getElementById('pilotRoot'),msg=document.getElementById('pilotStatus');
+const enrollmentPaused=document.documentElement?.dataset?.enrollment==='paused';
 const courseId=new URLSearchParams(location.search).get('id');
 let snapshot,activeId,loadSequence=0,navigationSequence=0,navigationPending=false;
 let conversations=[],recordings=[],pageActive=true,pendingModuleId=null;
@@ -44,7 +45,12 @@ function supportersNote(){
   return [tr('strong','supportersOnly'),note];
 }
 // One label per card: where this viewer stands on the course. Staff see only whether it is closed, as before.
-const cardLabel=(c,staff)=>staff?(c.enrollmentOpen===false?'closed':''):c.enrolled?'enrolledTag':c.join==='fiiu'?'fiiuTag':c.join==='supporters'?'supportersOnly':c.enrollmentOpen===false?'closed':'';
+function cardLabel(c,staff){
+  if(staff)return c.enrollmentOpen===false?'closed':'';
+  if(c.enrolled)return 'enrolledTag';
+  if(enrollmentPaused)return 'closed';
+  return c.join==='fiiu'?'fiiuTag':c.join==='supporters'?'supportersOnly':c.enrollmentOpen===false?'closed':'';
+}
 async function directory() {
   setPageTitle('courses');
   const {courses,isAdmin,training}=await api('/api/courses');
@@ -114,9 +120,17 @@ async function course(fresh){
   }
   if(!snapshot.enrollment&&!snapshot.isAdmin){
     const fiiu=snapshot.join==='fiiu',reminderLink=new URLSearchParams(location.search).get('encuesta')==='1';
-    // Closed courses keep their route preview but offer no way in, except the perk course to a FIIU Fest 11 registrant
-    // (server/course-perks.js). Never under the survey's reminder link: a September learner's other account must not join by mistake.
-    if(!c.enrollmentOpen&&(!fiiu||reminderLink)){const closed=el('div','pilot-actions');closed.append(...fiiu?[tr('strong','fiiuIncluded')]:snapshot.join==='supporters'?supportersNote():[tr('strong','closed'),tr('span','closedNote')]);if(reminderLink)closed.append(...otherAccount());hero.append(closed);renderRoutePreview();return;}
+    // The pause also covers perk invitations on this preview. Existing participants retain their course below.
+    // Otherwise FIIU registrants can join the closed perk course except via a survey reminder for a different account.
+    if(enrollmentPaused||(!c.enrollmentOpen&&(!fiiu||reminderLink))){
+      const closed=el('div','pilot-actions');
+      if(enrollmentPaused)closed.append(tr('strong','closed'));
+      else if(fiiu)closed.append(tr('strong','fiiuIncluded'));
+      else if(snapshot.join==='supporters')closed.append(...supportersNote());
+      else closed.append(tr('strong','closed'),tr('span','closedNote'));
+      if(reminderLink)closed.append(...otherAccount());
+      hero.append(closed);renderRoutePreview();return;
+    }
     // A FIIU registrant refused here no longer qualifies (a registration cancelled since this page loaded): read the course again.
     const enroll=button(fiiu?'joinCourse':'enroll',async()=>{if(enroll.disabled)return;enroll.disabled=true;try{await api(base()+'/enroll',{});await course();}catch(err){if(err.code==='enrollment_closed'&&fiiu)return course().catch(error=>{status(msg,error);enroll.disabled=false;});if(err.code==='enrollment_closed')return course({...snapshot,course:{...c,enrollmentOpen:false}});status(msg,err);enroll.disabled=false;}});
     if(fiiu){const perk=el('div','pilot-actions');perk.append(tr('strong','fiiuIncluded'));hero.append(perk);}

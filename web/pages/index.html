@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="en" translate="no">
+<html lang="en" translate="no" data-enrollment>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <meta name="referrer" content="strict-origin-when-cross-origin" />
-  <meta name="description" data-i18n-content="home.description" content="Meet urban practitioners across Latin America, learn together and apply for NODAL’s 2027 founding group." />
+  <template data-enrollment="open"><meta name="description" data-i18n-content="home.description" content="Meet urban practitioners across Latin America, learn together and apply for NODAL’s 2027 founding group." /></template><template data-enrollment="paused"><meta name="description" data-i18n-content="mem.fund.homeDescription" content="Meet people working on urban issues across Latin America and explore the NODAL network." /></template>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cline x1='20' y1='22' x2='44' y2='42' stroke='%2359bc53' stroke-width='5'/%3E%3Ccircle cx='20' cy='22' r='11' fill='%233d5c38'/%3E%3Ccircle cx='44' cy='42' r='8' fill='%2359bc53'/%3E%3C/svg%3E" />
   <title>NODAL · Nodos Urbanos de América Latina</title>
 
@@ -14,11 +14,11 @@
   <script src="locale.js?v=20261009a"></script>
   <link rel="preload" href="assets/fonts/montserrat-v31-latin-normal.woff2" as="font" type="font/woff2" crossorigin />
   <link rel="stylesheet" href="fonts.css?v=20260911b" />
-  <link rel="stylesheet" href="styles.css?v=20261215a" />
+  <link rel="stylesheet" href="styles.css?v=20261224c" />
   <link rel="stylesheet" href="node-request.css?v=20261202a" />
 
   <script defer src="nav.js?v=20261116a"></script>
-  <script defer src="i18n.js?v=20261215a"></script>
+  <script defer src="i18n.js?v=20261224c"></script>
   <script defer src="script.js?v=18"></script>
   <script defer src="hero-network.js?v=2"></script>
   <script defer src="app.js?v=20261201a"></script>
@@ -139,10 +139,13 @@
         <span class="word-infra" data-i18n="home.hero2">grow your urban practice</span>
         <span class="word-collab"><mark data-i18n="home.hero3">in Latin America</mark></span>
       </h1>
-      <p class="hero-sub" data-i18n="home.heroSub">Join the 2027 founding group.</p>
+      <template data-enrollment="open"><p class="hero-sub" data-i18n="home.heroSub">Join the 2027 founding group.</p>
       <div class="hero-cta">
         <a class="btn btn-primary" href="fundadores.html" data-i18n="home.apply">I want to be a Founder</a>
-      </div>
+      </div></template><template data-enrollment="paused"><p class="hero-sub" data-i18n="mem.fund.notice">Founders Membership · Coming soon</p>
+      <div class="hero-cta">
+        <a class="btn btn-primary" href="community.html" data-i18n="hero.cta2">Explore the community</a>
+      </div></template>
     </div>
 
   </section>
@@ -160,8 +163,9 @@
           <p data-i18n="home.benefitLearnText">Exchange experiences at Chelas Urbanas and build your skills through courses and masterclasses.</p>
         </article>
         <article class="res-card">
-          <h3><a class="link-arrow" href="resources.html#opportunities" data-i18n="home.benefitOpps">Curated opportunities for Founders</a></h3>
-          <p data-i18n="home.benefitOppsText">Discover calls and opportunities for your projects with Founder Membership.</p>
+          <template data-enrollment="open"><h3><a class="link-arrow" href="resources.html#opportunities" data-i18n="home.benefitOpps">Curated opportunities for Founders</a></h3>
+          <p data-i18n="home.benefitOppsText">Discover calls and opportunities for your projects with Founder Membership.</p></template><template data-enrollment="paused"><h3><a class="link-arrow" href="resources.html" data-i18n="mem.fund.resources">Explore the library</a></h3>
+          <p data-i18n="mem.fund.resourcesText">Find publications, guides and case studies from across the network.</p></template>
         </article>
       </div>
     </div>
@@ -179,7 +183,6 @@
       <div class="home-about-copy">
         <h2 class="section-title" id="home-about-title" data-i18n="homeAbout.title">What is NODAL?</h2>
         <p data-i18n="home.about1">NODAL is a living platform and a Latin American network connecting people and organizations interested in understanding and transforming their cities.</p>
-        <p data-i18n="home.about2">It is a place to learn, share knowledge and experiences, access tools and opportunities, and find new ways to work together on the urban challenges our region faces.</p>
         <p data-i18n="home.about3">It grew out of Sistema Urbano’s work with communities, local governments, professionals and organizations, and the conviction that we can build better cities when we learn and work together.</p>
       </div>
       <figure class="home-about-photo">
@@ -197,7 +200,6 @@
       <p class="eyebrow" data-i18n="uc.eyebrow">Our approach</p>
       <h2 class="section-lead"><span class="hl" data-i18n="uc.title">Collaborative urbanism</span></h2>
       <p class="collab-text" id="problem" data-i18n="home.approach1">We understand the city as a collective creation. We believe that everyone has knowledge, experiences and skills that can contribute to its transformation.</p>
-      <p class="collab-text" data-i18n="home.approach2">At NODAL we bring disciplines, sectors and territories together to build more democratic, inclusive, sustainable and resilient cities.</p>
       <ul class="street-steps">
         <li><h3 data-i18n="home.learn">Learn together</h3><p data-i18n="home.learnText">Share knowledge, tools and experiences to understand our cities better and strengthen our skills.</p></li>
         <li><h3 data-i18n="home.connect">Connect different perspectives</h3><p data-i18n="home.connectText">Recognize different kinds of knowledge, disciplines and experiences by making room for dialogue among those who live in, study, plan and manage cities.</p></li>
@@ -221,12 +223,13 @@
             <li data-i18n="home.freeNews">News curated around your interests</li>
             <li data-i18n="home.freeDesign">Take part in the co-design session for the 2027 programme</li>
             <li data-i18n="home.freeChelas">Two Chelas Urbanas meetups included</li>
-            <li data-i18n="home.freeTraining">Courses and masterclasses at the regular rate</li>
+            <template data-enrollment="open"><li data-i18n="home.freeTraining">Courses and masterclasses at the regular rate</li></template>
           </ul>
-          <a class="btn btn-ghost-dark" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.freeCta">Join free</a>
+          <template data-enrollment="open"><a class="btn btn-ghost-dark" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.freeCta">Join free</a></template><template data-enrollment="paused"><a class="btn btn-ghost-dark" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.fund.freeAccount">Create a free account</a></template>
         </article>
 
         <article class="plan plan-pro">
+          <template data-enrollment="open">
           <header>
             <h3 data-i18n="home.founder">Founder 2027</h3>
             <p class="plan-occasion" data-i18n="home.founderYear">A year to grow your practice</p>
@@ -240,6 +243,10 @@
             <li data-i18n="home.founderProjects">Opportunities to share your initiatives and projects</li>
           </ul>
           <a class="btn btn-primary" href="fundadores.html" data-i18n="home.apply">I want to be a Founder</a>
+        </template><template data-enrollment="paused"><header class="plan-coming-soon">
+            <h3 data-i18n="mem.fund.name">Founders Membership</h3>
+            <p class="price" data-i18n="mem.fund.soon">Coming soon</p>
+          </header></template>
         </article>
 
         <article class="plan plan-org">
@@ -310,9 +317,9 @@
 
       <div class="plat-panel" id="platPanel0" role="tabpanel" aria-labelledby="platTab0">
         <div class="graph-panel">
-          <svg id="graph" viewBox="0 0 900 520" aria-label="Interactive network of actors" data-i18n-aria-label="graph.aria"></svg>
+          <svg id="graph" aria-describedby="graphHint" viewBox="0 0 900 520" aria-label="Interactive network of actors" data-i18n-aria-label="graph.aria"></svg>
           <div class="graph-card" id="graphCard" hidden></div>
-          <p class="graph-hint" data-i18n="graph.hint">Select a role to explore its work and connections.</p>
+          <p id="graphHint" hidden data-i18n="graph.hint">Select a role to explore its work and connections.</p>
         </div>
 
         <div class="gc-pool" hidden aria-hidden="true">
@@ -442,7 +449,7 @@
   </div>
   </section>
 
-  <section class="section home-questions pay-faq" id="questions">
+  <template data-enrollment="open"><section class="section home-questions pay-faq" id="questions">
     <div class="wrap">
       <h2 class="section-title" data-i18n="home.questions">Frequently asked questions</h2>
       <details>
@@ -466,7 +473,7 @@
       <p data-i18n="home.deadline">Applications close on 11 January 2027.</p>
       <a class="btn btn-primary" href="fundadores.html" data-i18n="home.apply">I want to be a Founder</a>
     </div>
-  </section>
+  </section></template>
 
   <!-- the organisations card's request window: node-request.js opens it, and /#nodos or /#patrocinio opens it on arrival
        with that kind chosen. The first question is the kind: a Nodo, or sponsoring memberships (the sponsor fields show
@@ -530,7 +537,7 @@
     <div class="footer-bottom">
       <div class="wrap">
         <h2 id="nodos" data-i18n="foot.touch">Let's talk</h2>
-        <a class="footer-old" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.freeCta">Join free</a>
+        <template data-enrollment="open"><a class="footer-old" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.freeCta">Join free</a></template><template data-enrollment="paused"><a class="footer-old" href="login.html?next=/dashboard.html#signupForm" data-i18n="mem.fund.freeAccount">Create a free account</a></template>
         <p class="footer-rights" data-i18n="foot.rights">2026 All Rights Reserved</p>
 <a class="footer-email" href="mailto:fmuro@sistemaurbano.org">
   fmuro@sistemaurbano.org
