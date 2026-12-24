@@ -361,7 +361,7 @@
    const shut=checkin&&!record&&checkinState(a)==='closed';
    if(['general','social'].includes(a.registration)){
     items.push(tr('span',planned?'talkInPlan':'talkNotInPlan',planned?'f-pill is-ok':'f-pill'));
-    if(!planned&&festival?.config?.registrationOpen){
+    if(!planned&&festival?.config?.registrationOpen===true){
      // A conference block's door scan checks a registered person in and adds the block (the server's addToPlan) while registration is open, so that
      // comes first; the form stays as the second way (eve audit #21).
      if(checkin&&a.registration==='general'&&!record&&!shut)items.push(tr('span','talkCheckinAdds','f-talk-mine-hint'));
@@ -574,12 +574,16 @@
  let recheck=false;
  async function notRegistered(){
   const id=page?.id;status(message,'loading');await Promise.all([programme(),loadMine()]);if(page?.id!==id)return;
-  const a=sessionActivity(),open=festival?.config?.registrationOpen!==false,account=mineData?.user?.email||'',who=account?el('p','f-talk-account'):null;
+  const a=sessionActivity(),registrationOpen=festival?.config?.registrationOpen,account=mineData?.user?.email||'',who=account?el('p','f-talk-account'):null;
   if(who)who.append(tr('span','talkAccount'),document.createTextNode(' '),el('strong','',account));
   const add=a&&['general','social'].includes(a.registration)?'fiiu.html#add-'+encodeURIComponent(a.id):'fiiu.html#registration';
-  // After the festival a closed registration says it ended, with the organisers' address and no desk.
-  const over=!open&&festival&&festivalOver(festival.event),how=over&&contactLine('talkRegisterOver',festival.event.contact,'')||tr('p',open?'talkRegisterHint':'talkRegisterClosed');
-  blockWith(over?'talkRegisterEnded':'talkRegister',[who,how,tr('p','talkOtherAccountHint')],[open&&leaving(link('register',add,'f-button')),otherAccount()]);recheck=true;
+  // A missing programme confirms neither an open form nor a closure. Account switching works in either case.
+  const open=registrationOpen===true,closed=registrationOpen===false,over=closed&&festivalOver(festival.event);
+  const heading=open?'talkRegister':over?'talkRegisterEnded':'talkNotRegistered';
+  let how=null;
+  if(open)how=tr('p','talkRegisterHint');
+  if(closed)how=over&&contactLine('talkRegisterOver',festival.event.contact,'')||tr('p','talkRegisterClosed');
+  blockWith(heading,[who,how,tr('p','talkOtherAccountHint')],[open&&leaving(link('register',add,'f-button')),otherAccount()]);recheck=true;
  }
  function otherAccount(){
   const control=button('talkOtherAccount',async()=>{

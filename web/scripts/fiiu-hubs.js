@@ -106,8 +106,9 @@
      everything; a retry that redrew only the news used to leave a stale error, a second link to the same page and no next session.
      A refresh on the way back (background) reads behind the drawn block: a phone waking on venue Wi-Fi often fails a read for a moment, and clearing
      first turned a working block into the error box and collapsed it while it read. Only two good reads redraw it, in one step; a failed refresh
-     keeps the block and the old loadedAt, so the next return tries again. */
-  let loading=false,loadedAt=0;
+     keeps the block and the old loadedAt, so the next return tries again. Only an unconfirmed registration link is replaced. */
+  let loading=false,loadedAt=0,registerLink=null;
+  const programmeLink=()=>link('viewProgramme','fiiu.html#programme','f-button');
   /* "Next for you" reads "Happening now" while that block is under way, as on fiiu.html. shown: the plan and programme last drawn and their mark: what the
      line said (the block's id, ':live' while under way) and which blocks' check-in had closed. During the festival a check once a minute reads the block
      again when the mark changes, as a block starts or ends, or as a block's check-in closes, 30 minutes after it ends: the console's Recognition ledger
@@ -128,8 +129,12 @@
    if(!background){state.replaceChildren(tr('p','loading','f-muted'));newsHost.replaceChildren();updates.hidden=false;}
    const [mine,page]=await Promise.allSettled([api('/api/fiiu/registration'),api('/api/fiiu?kind=news')]);
    loading=false;
-   if(background&&(mine.status!=='fulfilled'||page.status!=='fulfilled'))return;
    const data=page.status==='fulfilled'?page.value:null;
+   const open=data?.config?.registrationOpen===true;
+   if(background&&(mine.status!=='fulfilled'||!data)){
+    if(registerLink&&!open){registerLink.replaceWith(programmeLink());registerLink=null;}
+    return;
+   }
    if(data){contentCards(newsHost,data.content.slice(0,5),'noNews','h4');newsHost.append(link('allNews','fiiu.html#news','f-text-link'));}
    updates.hidden=!data;
    // Without the registration there is no status to show, so the error stands in for it, with the festival page as the way round.
@@ -145,7 +150,8 @@
    if(registration&&registration.labStatus!=='none')chips.append(tr('span',registration.labStatus+'Short','f-pill is-'+registration.labStatus));
    // A registration keeps its way back; without one, the call to action follows the registration settings.
    if(!registration&&!me.isAdmin)stopLive();
-   state.replaceChildren(chips,next,registration?link('viewRegistration','fiiu.html#registration','f-button'):data?.config?.registrationOpen===false?link('viewProgramme','fiiu.html#programme','f-button'):link('register','fiiu.html#registration','f-button'));
+   registerLink=!registration&&open?link('register','fiiu.html#registration','f-button'):null;
+   state.replaceChildren(chips,next,registration?link('viewRegistration','fiiu.html#registration','f-button'):registerLink||programmeLink());
    // The festival-wide General conversation, with its open questions from the public pulse; nothing while none is open. A refresh reads the pulse again.
    const general=el('p','f-widget-general');general.hidden=true;state.append(general);
    pulse({fresh:background}).then(counts=>{const n=counts.open?.get('general');if(!n)return;general.append(talkLink('general',n,'f-text-link f-talk-link f-talk-general','talkGeneral'));general.hidden=false;});

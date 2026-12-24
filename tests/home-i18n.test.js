@@ -114,13 +114,21 @@ test('the benefits, network count, fictional profile and framework switch langua
 
 test('paused membership labels and community actions switch languages in both directions',()=>{
   const html=preparePageHtml(readFileSync(new URL('../web/pages/index.html',import.meta.url),'utf8'),{enrollmentOpen:false});
-  const nodes=[...html.matchAll(/data-i18n="(mem\.fund\.[^"]+)">([^<]+)</g)].map(([,i18n,textContent])=>({dataset:{i18n},textContent}));
+  const nodes=[...html.matchAll(/data-i18n="(mem\.fund\.[^"]+|home\.founder\w*)">([^<]+)</g)].map(([,i18n,textContent])=>({dataset:{i18n},textContent}));
   const {api}=load('home',nodes);
+  const founders=preparePageHtml(readFileSync(new URL('../web/pages/fundadores.html',import.meta.url),'utf8'),{enrollmentOpen:false});
+  const detail=load('fundadores',[...founders.matchAll(/data-i18n="(mem\.fund\.[^"]+)">([^<]+)</g)].map(([,i18n,textContent])=>({dataset:{i18n},textContent})));
+  const english=nodes.map(node=>node.textContent);
+  assert.equal(nodes.filter(node=>node.dataset.i18n.startsWith('home.founder')).length,8);
   for(const [lang,name,soon] of [['es','Membresía Fundador','Próximamente'],['pt','Membresia Fundador','Em breve'],['en','Founders Membership','Coming soon']]){
     api.apply(lang);
-    assert.equal(api.t('mem.fund.name'),name);
+    detail.api.apply(lang);
+    assert.equal(detail.api.t('mem.fund.name'),name);
+    assert.equal(detail.api.t('mem.fund.soon'),soon);
+    assert.equal(api.t('home.founder'),{en:'Founder 2027',es:'Fundador/a 2027',pt:'Fundador(a) 2027'}[lang]);
     assert.equal(api.t('mem.fund.soon'),soon);
     assert.equal(api.t('mem.fund.notice'),name+' · '+soon);
     for(const node of nodes)assert.notEqual(node.textContent,node.dataset.i18n);
   }
+  assert.deepEqual(nodes.map(node=>node.textContent),english);
 });

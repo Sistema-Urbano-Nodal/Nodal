@@ -657,8 +657,10 @@ h1, h2, h3 {
   background: var(--green-pastel); color: var(--ink); font-size: 12px; font-weight: 700;
 }
 .plan header { text-align: center; }
-.plan-coming-soon { margin-block: auto; padding-block: 32px; }
-.plan-coming-soon .price { color: var(--green-pastel); font-weight: 600; }
+.plan-coming-soon {
+  background: var(--green-pastel); color: var(--ink); border-radius: var(--r-btn);
+  text-align: center; font-size: 16px; font-weight: 600; line-height: 1.25; padding: 17px 12px;
+}
 .plan h3 { color: white; font-size: clamp(23px, 2.2vw, 32px); line-height: 1.13; letter-spacing: -.035em; text-wrap: balance; }
 .plan .price { margin-top: 10px; font-size: 15px; line-height: 1.5; text-wrap: balance; }
 .plan .plan-note {
@@ -675,8 +677,8 @@ h1, h2, h3 {
   border: solid var(--green-pastel); border-width: 0 1.7px 1.7px 0; transform: rotate(45deg);
 }
 .plan li strong { color: #fff; }
-.plan > .btn { margin-top: auto; }
-.plan ul:has(+ .btn:not([hidden])), .plan-text { margin-bottom: 26px; }
+.plan > :is(.btn, .plan-coming-soon) { margin-top: auto; }
+.plan ul:has(+ :is(.btn, .plan-coming-soon):not([hidden])), .plan-text { margin-bottom: 26px; }
 .plan:first-child .btn { background: var(--green-pastel); color: var(--ink); border-color: var(--green-pastel); }
 .plan:first-child .btn:hover { background: white; border-color: white; }
 @media (min-width: 981px) {

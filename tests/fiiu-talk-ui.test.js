@@ -72,7 +72,7 @@ test('a guest is asked to sign in and come back, an account without a registrati
  assert.ok(key(guest.root,'talkSignIn'));assert.ok(key(guest.root,'talkSignInHint'));
  assert.equal(links(guest.root).find(a=>a.href.startsWith('login.html')).href,'login.html?next='+encodeURIComponent('/fiiu-session.html?q='+Q));
  assert.equal(guest.timers.length,0,'nothing polls before access is settled');
- const outsider=await page({...unlisted,['GET /api/fiiu/questions/'+Q]:{status:403,data:{error:'festival registration required',code:'not_registered'}}});
+ const outsider=await page({...unlisted,'GET /api/fiiu?kind=news':PROGRAMME,['GET /api/fiiu/questions/'+Q]:{status:403,data:{error:'festival registration required',code:'not_registered'}}});
  assert.ok(key(outsider.root,'talkRegister'));assert.ok(key(outsider.root,'talkRegisterHint'));assert.ok(links(outsider.root).some(a=>a.href==='fiiu.html#registration'));
  const hidden=await page({['GET /api/fiiu/questions/'+Q]:{status:404,data:{error:'not found',code:'question_unavailable'}}});
  assert.ok(key(hidden.root,'talkUnavailable'));assert.ok(links(hidden.root).some(a=>a.href==='fiiu.html#programme'));
@@ -1574,6 +1574,20 @@ test('someone signed in without a registration is told how to register, whether 
  assert.ok(composer(restored),'Back from the form, out of the page cache');assert.ok(key(sessionHead(restored).querySelector('.f-talk-mine'),'talkInPlan'));
 });
 
+test('a session only prompts for registration when the programme confirms it is open',async()=>{
+ const refusal={status:403,data:{code:'not_registered'}};
+ for(const data of [{status:503,data:{}},{...PROGRAMME,config:{}},programme({registrationOpen:false})]){
+  const h=await page({'GET /api/fiiu?kind=news':data,'GET /api/fiiu/registration':mine({registration:null,attendance:[]}),['GET '+LIST]:refusal},{search:'?a=day1-am'});
+  const box=qa(h);
+  for(const name of ['register','talkRegister','talkRegisterHint'])assert.equal(key(box,name),undefined,name);
+  assert.equal(Boolean(key(box,'talkRegisterClosed')),data.config?.registrationOpen===false);
+  assert.ok(key(box,'talkOtherAccount'));
+  for(const lang of ['en','es','pt']){
+   h.lang(lang);assert.doesNotMatch(content(box),/Register for FIIU|Inscríbete|Inscreva-se|5 minut/i);
+  }
+ }
+});
+
 test('after the festival someone without a registration is told it ended, with the organisers’ address and no desk',async()=>{
  const refusal={status:403,data:{error:'festival registration required',code:'not_registered'}},carla=mine({user:{id:'u-carla',name:'Carla',email:'carla@example.org'},registration:null,attendance:[]});
  const ended={...programme({registrationOpen:false}),event:{...PROGRAMME.event,contact:'fiiu@ocupatucalle.com'}},routes={...SESSION_ROUTES,'GET /api/fiiu?kind=news':ended,'GET /api/fiiu/registration':carla,['GET '+LIST]:refusal};
@@ -1587,7 +1601,7 @@ test('after the festival someone without a registration is told it ended, with t
  }
  // On 24 October, the festival's last days, the desk is still there.
  const during=await page(routes,{search:'?a=day1-am',context:{Date:clock('2026-10-24T10:00:00-05:00')}});
- assert.ok(key(qa(during),'talkRegisterClosed'));assert.equal(qa(during).querySelector('.f-contact-line'),null);assert.ok(key(qa(during),'talkRegister'));
+ assert.ok(key(qa(during),'talkRegisterClosed'));assert.equal(qa(during).querySelector('.f-contact-line'),null);assert.equal(key(qa(during),'talkRegister'),undefined);
 });
 
 test('arriving shows the header and the question first, not the end of the chat, with a control that goes to the latest answers',async()=>{

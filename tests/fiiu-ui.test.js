@@ -280,10 +280,11 @@ test('the sticky step bar uses short names while the fieldsets keep full legends
 // context adds or replaces globals (a Date frozen at a festival hour). The block's once-a-minute check gets a timer that never fires.
 async function widgetHarness(respond,context={}){
  const body=new Node('body'),widget=new Node(),requests=[];body.append(widget);
- const document={body,documentElement:{lang:'en'},getElementById:id=>id==='fiiuDashboardBody'?widget:null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
+ const listeners={};
+ const document={body,documentElement:{lang:'en'},visibilityState:'visible',addEventListener(type,fn){listeners[type]=fn;},getElementById:id=>id==='fiiuDashboardBody'?widget:null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
  const ctx={document,window:{nodalI18n:{lang:'en',onChange(){}}},Intl,Date,Error,AbortSignal,setInterval:()=>1,clearInterval(){},fetch:async path=>{requests.push(path);const result=await respond(path);return{ok:!result.status||result.status<400,status:result.status||200,json:async()=>result.data??result};},...context};
  vm.createContext(ctx);for(const name of ['fiiu-ui','fiiu-hubs'])vm.runInContext(readFileSync(new URL('../web/scripts/'+name+'.js',import.meta.url),'utf8'),ctx);await flush();
- return{widget,requests};
+ return{widget,requests,refresh:()=>listeners.visibilitychange()};
 }
 // The news page carries the event and the settings too, so the widget needs no other festival request.
 const widgetFeed=(path,config=publicData.config)=>path==='/api/fiiu?kind=news'?{...publicData,config,content:[{id:'n1',kind:'news',title:'Festival announcement',body:'Published news',url:'',createdAt:'2026-09-29T12:00:00.000Z'}],nextCursor:null}:path==='/api/fiiu'?{...publicData,content:[{kind:'material',title:'Recent material',body:'',url:''}]}:null;
@@ -308,6 +309,22 @@ test('dashboard widget invites members without a registration to register and sk
  assert.equal(key(widget,'statusNotRegistered').className,'f-pill');assert.equal(key(widget,'register').href,'fiiu.html#registration');
  assert.equal(key(widget,'viewRegistration'),undefined);assert.equal(key(widget,'nextForYou'),undefined);assert.equal(key(widget,'admin'),undefined);
  assert.deepEqual(requests.filter(path=>path!=='/api/fiiu?kind=news').sort(),['/api/fiiu/pulse','/api/fiiu/registration'],'only the public pulse, for the General link');
+});
+
+test('dashboard offers the programme until registration is confirmed open, including after a failed refresh',async()=>{
+ const clock=movableClock('2026-10-21T10:00:00-05:00');
+ let failed=true;
+ const h=await widgetHarness(path=>path==='/api/fiiu?kind=news'&&failed?{status:503,data:{}}:widgetFeed(path)||self(null),{Date:clock.Date});
+ assert.equal(key(h.widget,'register'),undefined);
+ assert.equal(key(h.widget,'viewProgramme').href,'fiiu.html#programme');
+ failed=false;key(h.widget,'retry').listeners.click();await flush();
+ assert.equal(key(h.widget,'register').href,'fiiu.html#registration');
+ failed=true;clock.at+=16*60000;await h.refresh();
+ assert.equal(key(h.widget,'register'),undefined);
+ assert.equal(key(h.widget,'viewProgramme').href,'fiiu.html#programme');
+ assert.match(content(h.widget),/Festival announcement/);
+ const registered=await widgetHarness(path=>path==='/api/fiiu?kind=news'?{status:503,data:{}}:self(saved));
+ assert.equal(key(registered.widget,'viewRegistration').href,'fiiu.html#registration');
 });
 
 // Eve audit #7: a registration made at the door holds a name, an email, a city and the block, so the console says it needs completing, as fiiu.html's

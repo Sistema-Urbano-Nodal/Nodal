@@ -267,6 +267,20 @@ test('staff locale drafts survive language switches and save the full translatio
 test('API errors translate on the current screen without another request',async()=>{
  const h=harness(()=>({status:403,data:{error:'enroll and complete the intake before opening modules'}}));const node=new Node();h.body.append(node);try{await h.ctx.window.nodalPilot.api('/api/courses/c1/modules/m1');}catch(err){h.ctx.window.nodalPilot.status(node,err);}assert.match(content(node),/Enroll and complete/);h.lang('pt');assert.match(content(node),/Inscreva-se e preencha/);assert.equal(h.requests.length,1);
 });
+test('a stale course tab never asks a member to enroll during the pause',async()=>{
+ const h=harness(()=>({status:403,data:{error:'enroll and complete the intake before opening modules'}}),{page:'course'});
+ h.ctx.document.documentElement.dataset.enrollment='paused';
+ const node=h.ids.pilotStatus;
+ const pilot=h.ctx.window.nodalPilot;
+ await assert.rejects(pilot.api('/api/courses/c1/modules/m1'),err=>{
+   pilot.status(node,err);
+   return err.status===403&&err.translationKey==='accessDenied';
+ });
+ for(const [lang,message] of [['en','You do not have access to this action.'],['es','No tienes acceso a esta acción.'],['pt','Você não tem acesso a esta ação.']]){
+   h.lang(lang);
+   assert.equal(node.textContent,message);
+ }
+});
 test('module editor preserves other locales and resource translations in its full-map save',async()=>{
  const h=harness((path,opts)=>opts?.method==='PATCH'?{status:409,data:{error:'module changed'}}:path==='/api/admin/courses'?{courses:[translatedCourse]}:path.endsWith('/report')?{summary:{enrolled:0},participants:[],feedback:[]}:{course:{...translatedCourse,version:7},modules:[{...translatedModule,version:3}]},{page:'teaching'});h.run('teaching');await flush();const forms=descendants(h.body).filter(n=>n.tagName==='form'&&descendants(n).some(x=>x.name==='title'));const form=forms[1];const ptTitles=descendants(form).filter(n=>n.name==='translations.pt.title');ptTitles[0].value='Sessão editada';ptTitles[1].value='Material editado';await form.listeners.submit({preventDefault(){}});const patch=h.requests.find(r=>r.method==='PATCH');assert.equal(patch.path,'/api/admin/courses/c1/modules/m1');assert.equal(patch.body.version,3);assert.equal(patch.body.translations.pt.title,'Sessão editada');assert.equal(patch.body.translations.en.instructions,'Write your case');assert.equal(patch.body.resources[0].translations.pt.title,'Material editado');assert.equal(patch.body.resources[0].translations.en.title,'Session reading');
 });
@@ -851,9 +865,12 @@ test('paused enrollment keeps course previews and survey account switching witho
     assert.deepEqual(h.requests.map(r=>r.path),['/api/courses/c1']);
     assert.deepEqual(descendants(h.body).filter(n=>n.tagName==='a').map(n=>n.href),['courses.html']);
     assert.deepEqual(h.body.querySelectorAll('button').map(n=>n.dataset.pilotText),join==='supporters'?['switchAccount']:[]);
-    assert.match(content(h.body),/Enrollment closed/);
-    assert.match(content(h.body),/1\. First session/);
-    assert.doesNotMatch(content(h.body),/Founder|FIIU/);
+    for(const lang of ['en','es','pt']){
+      h.lang(lang);
+      assert.ok(content(h.body).includes(h.ctx.window.pilotI18n.t('closed')));
+      assert.match(content(h.body),/1\. First session/);
+      assert.doesNotMatch(content(h.body),/Founder|Fundador|FIIU|Inscríbete|Inscreva-se/i);
+    }
   }
 });
 

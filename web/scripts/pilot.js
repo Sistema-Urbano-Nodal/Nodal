@@ -33,7 +33,10 @@ function requestError(data,statusCode){
   // A refused survey answer names its question (`field`, a question id), never what was written.
   if(codes[data.code])return Object.assign(translatedError(codes[data.code],statusCode),{code:data.code,...(typeof data.field==='string'?{field:data.field}:{})});
   const detail=String(data.error||'');
-  if(/enroll and complete/.test(detail))return translatedError('intakeRequired',statusCode);
+  if(/enroll and complete/.test(detail)){
+    const paused=document.documentElement?.dataset?.enrollment==='paused';
+    return translatedError(paused?'accessDenied':'intakeRequired',statusCode);
+  }
   if(/enrollment is closed/.test(detail))return translatedError('closed',statusCode);
   if(/remove the material from module resources/.test(detail))return translatedError('fileStillLinked',statusCode);
   if(/pending uploads must be reconciled/.test(detail))return translatedError('filePending',statusCode);

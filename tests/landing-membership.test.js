@@ -36,14 +36,14 @@ test('the hero and closing band invite an application to the public offer, with 
   assert.doesNotMatch(html,/home\.faqMonthly|S\/\s*\d|41[.,]58/);
 });
 
-test('the paused homepage keeps community controls, with no enrollment links, offer claims or metadata',()=>{
+test('the paused homepage keeps Founder benefits and community controls, with no enrollment links or prices',()=>{
   const paused=preparePageHtml(source,{enrollmentOpen:false});
   assert.match(paused,/Founders Membership · Coming soon/);
   const founder=paused.split('<article class="plan plan-pro">')[1].split('</article>')[0];
-  assert.match(founder,/>Founders Membership<\/h3>/);
-  assert.match(founder,/>Coming soon<\/p>/);
-  assert.doesNotMatch(founder,/<a |<button |<ul>/);
-  assert.doesNotMatch(paused,/<template|payments\.html|fundadores\.html|join the 2027|apply for|applications close|11 January|discount|bonus months|regular rate|home\.apply|home\.faq/i);
+  assert.equal(founder.split('</ul>')[0],card('plan plan-pro').split('</ul>')[0]);
+  assert.match(founder,/<\/ul>\s*<p class="plan-coming-soon" data-i18n="mem\.fund\.soon">Coming soon<\/p>\s*$/);
+  assert.doesNotMatch(founder,/<a |<button|href=|onclick|tabindex|role="button"|class="price"/i);
+  assert.doesNotMatch(paused,/<template|payments\.html|fundadores\.html|join the 2027|apply for|applications close|11 January|S\/\s*\d|regular rate|home\.apply|home\.faq/i);
   assert.match(paused,/href="community.html" data-i18n="hero.cta2"/);
   assert.match(paused,/href="login.html\?next=\/dashboard.html#signupForm"/);
   assert.match(paused,/id="nodeRequestOpen"/);
