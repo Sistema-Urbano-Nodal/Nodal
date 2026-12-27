@@ -548,7 +548,9 @@ test('Resources displays legacy calendar dates, Lima end-of-day deadlines, and e
  assert.ok(dates.every(n=>n.className==='hub-leaf'));
  assert.deepEqual(dates[0].children.map(n=>n.className),['hub-leaf-label','hub-leaf-day','hub-leaf-month']);
  assert.equal(dates[0].children[0].dataset.fiiuText,'resDeadline');
- assert.equal(dates[0].children[1].textContent,'15');assert.match(dates[0].children[2].textContent,/^ Jan 2027$/);
+ // Each part opens with a space, so the leaf reads "Closes 15 Jan 2027" where the stylesheet is not applied.
+ assert.equal(text(dates[0]),'Closes 15 Jan 2027');
+ assert.equal(dates[0].children[1].textContent,' 15');assert.match(dates[0].children[2].textContent,/^ Jan 2027$/);
  // The Founders' calls are listed in the order they close, whatever order the catalogue answers in.
  assert.deepEqual(dates.map(n=>n.dateTime), ['2027-01-15T00:00:00.000Z','2027-01-15T23:59:59.999Z','2027-01-16T04:59:00.000Z','2027-01-16T04:59:59.999Z']);
 });
@@ -762,6 +764,8 @@ test('Community places urban news before the newsletter and local activities, wi
  assert.ok(ids.every((id,index)=>id>=0&&(!index||id>ids[index-1])));
  for(const href of ['community.html?propose=chela#proposals','community.html?propose=news#proposals','index.html#nodos','fundadores.html'])assert.ok(html.includes('href="'+href+'"'),href);
  assert.match(html,/datetime="2027-01-12"/);
+ // The sign-up panel is a region named by its own heading, as the page's other sections are.
+ assert.match(html,/<section id="news-email"[^>]*aria-labelledby="newsEmailTitle"[^>]*><h2 id="newsEmailTitle"><\/h2>/);
  assert.doesNotMatch(html,/FIIU Fest 11/);
 });
 
@@ -1416,6 +1420,8 @@ test('Knowledge draws 2027 as a planner of twelve months: a course in the month 
  const board=calendar.querySelector('.year-planner');assert.ok(board,'the planner sits in its section');assert.equal(board.tagName,'ol');
  const months=board.children;
  assert.equal(months.length,12);assert.ok(months.every(cell=>cell.tagName==='li'));
+ // Each month's name is a <time> saying which month of 2027 it is.
+ assert.deepEqual(months.map(cell=>[cell.children[0].tagName,cell.children[0].dateTime]),Array.from({length:12},(_,at)=>['time','2027-'+String(at+1).padStart(2,'0')]));
  assert.deepEqual(months.map(cell=>cell.className),['year-month','year-month','year-month is-course','year-month is-masterclass','year-month','year-month is-masterclass','year-month is-course','year-month is-masterclass','year-month is-course','year-month','year-month is-masterclass','year-month']);
  // A course cell: its month, "Course", its subject. A masterclass cell: its month and "Masterclass". An empty month: its name alone.
  assert.deepEqual([2,6,8].map(at=>months[at].children.map(part=>part.dataset.fiiuText||part.className)),[['year-month-name','learnCourse','learnPublic'],['year-month-name','learnCourse','learnMobility'],['year-month-name','learnCourse','learnClimate']]);
@@ -1533,7 +1539,7 @@ test('Community shows the next Chelas Urbanas on its Lima day and chooses it by 
  const when=chela.children[0];
  assert.equal(when.tagName,'time');assert.equal(when.className,'hub-leaf');assert.equal(when.dateTime,'2027-01-14');
  assert.deepEqual(when.children.map(part=>part.className),['hub-leaf-day','hub-leaf-month']);
- assert.equal(when.children[0].textContent,'14');assert.match(when.children[1].textContent,/^ Jan/);
+ assert.equal(when.children[0].textContent,' 14');assert.match(when.children[1].textContent,/^ Jan/);
  // On the morning of the 15th in Lima that meetup is over, so the next one is featured.
  chela=await open([evening,later],'2027-01-15T10:00:00-05:00');
  assert.equal(chela.querySelector('.f-text-link').href,'opportunities.html?id=c2');

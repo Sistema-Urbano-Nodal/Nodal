@@ -337,6 +337,8 @@ test('Community features one pinned story and displays its chosen type, safe cov
   assert.equal(all(first).find(node=>node.tagName==='img').src,cover);
   assert.equal(all(other).find(node=>node.tagName==='img'), undefined, 'a secondary story without a published cover remains text-led');
   assert.match(textOf(first),/Normativa/);assert.match(textOf(first),/Leer más/);
+  // The clamped preview repeats the story's text for the eye only: a screen reader hears the text once, from the opened story.
+  assert.equal(all(first).find(node=>node.className==='community-preview').getAttribute('aria-hidden'),'true');
   const details=all(first).find(node=>node.tagName==='details');details.open=true;details.listeners.get('toggle')();
   i18n.apply('pt');assert.match(textOf(feed),/Legislação/);assert.match(textOf(feed),/Ler menos/);
 });

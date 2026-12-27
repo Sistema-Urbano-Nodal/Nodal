@@ -366,10 +366,11 @@
  }
  // A date to act on, as the section pages draw it (.hub-leaf in fiiu.css): the day large over its month, with the year when asked. at: the moment;
  // zone: the calendar it is read in. The month is named in the language alone, as the year planner names its months: Peru's "set." would not agree
- // with the "septiembre" written beside it.
+ // with the "septiembre" written beside it. Each part opens with a space, so the leaf reads as words where the stylesheet is not applied (reader
+ // mode, copied text), also after a label put before the day.
  function leaf(at,zone='America/Lima',year=false){
   const parts=new Intl.DateTimeFormat(lang(),{day:'numeric',month:'short',...(year?{year:'numeric'}:{}),timeZone:zone}).formatToParts(at),of=type=>parts.find(part=>part.type===type)?.value||'';
-  const n=el('time','hub-leaf');n.append(el('span','hub-leaf-day',of('day')),el('span','hub-leaf-month',' '+of('month')+(year?' '+of('year'):'')));return n;
+  const n=el('time','hub-leaf');n.append(el('span','hub-leaf-day',' '+of('day')),el('span','hub-leaf-month',' '+of('month')+(year?' '+of('year'):'')));return n;
  }
  function dateNode(value,tag='p',style='long',cls='f-date'){const n=el(tag,cls,date(value,style));n.dataset.fiiuDate=value;if(style!=='long')n.dataset.fiiuDateStyle=style;return n;}
  function rangeNode(start,end,tag='span',cls='f-range'){const n=el(tag,cls,dateRange(start,end));n.dataset.fiiuRange=start+'/'+end;return n;}

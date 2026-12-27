@@ -456,7 +456,7 @@ html:has(> body.hub-page) { scroll-padding-top: 101px; }
 @media(pointer:coarse) {
   .hub-page .f-shell :is(.f-text-link, .buc-link) { padding-block: .7em; }
   .hub-page .resource-library .buc-list.is-links { row-gap: 0; }
-  .section-footer > div a { display: inline-flex; align-items: center; min-height: 44px; }
+  .section-footer > div a, .section-footer-brand { display: inline-flex; align-items: center; min-height: 44px; }
 }
 
 /* Organiser: programme, party announcement, ratings */

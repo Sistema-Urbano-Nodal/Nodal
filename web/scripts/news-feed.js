@@ -108,7 +108,12 @@
       const hasBody = typeof item.body === 'string' && item.body.trim();
       const detail = cards ? el('details','community-story-detail') : article;
       if (cards) {
-        if (hasBody) article.append(el('p','community-preview',item.body));
+        if (hasBody) {
+          // The two clamped lines are for the eye: a screen reader gets the title and "Read more", then the text once the story is open.
+          const preview = el('p', 'community-preview', item.body);
+          preview.setAttribute('aria-hidden', 'true');
+          article.append(preview);
+        }
         detail.open = expanded.get(item.id) ?? (item.id === linkedId);
         const summary = el('summary', 'f-text-link', detail.open ? words.close : words.read);
         summary.setAttribute('aria-label',summary.textContent+' · '+item.title);

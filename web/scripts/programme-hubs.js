@@ -53,8 +53,9 @@
     const planner = el('ol', 'year-planner');
     const thisMonth = limaDate().slice(0, 7);
     for (let month = 1; month <= 12; month++) {
-      const cell = el('li', 'year-month');
-      cell.append(el('span', 'year-month-name'));
+      const cell = el('li', 'year-month'), label = el('time', 'year-month-name');
+      label.dateTime = '2027-' + String(month).padStart(2, '0');
+      cell.append(label);
       if (COURSES[month]) {
         cell.className += ' is-course';
         cell.append(tr('span', 'learnCourse', 'year-month-kind'), tr('strong', COURSES[month]));
@@ -62,7 +63,7 @@
         cell.className += ' is-masterclass';
         cell.append(tr('span', 'learnMasterclass', 'year-month-kind'));
       }
-      if (thisMonth === '2027-' + String(month).padStart(2, '0')) cell.setAttribute('aria-current', 'date');
+      if (thisMonth === label.dateTime) cell.setAttribute('aria-current', 'date');
       planner.append(cell);
     }
     // Month names follow the language alone: a regional locale spells some differently ("setiembre" in Peru).
