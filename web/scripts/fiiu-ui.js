@@ -3,9 +3,10 @@
  const rows={
   communityActivity:["See community activity", "Ver actividad", "Ver atividades"],
   communityNews:["Urban news", "Noticias urbanas", "Notícias urbanas"],
-  communitySchedule:["Up next · Programme co-design", "Próximo encuentro · Codiseño del programa", "Próximo encontro · Cocriação do programa"],
-  communityDate:["12–15 January 2027", "12–15 de enero de 2027", "12–15 de janeiro de 2027"],
-  communitySchedulePast:["2027 programme co-design", "Codiseño del programa 2027", "Cocriação do programa de 2027"],
+  communityLede:["News, meetups and projects from the network.", "Noticias, encuentros y proyectos de la red.", "Notícias, encontros e projetos da rede."],
+  communityNext:["Next meeting", "Próximo encuentro", "Próximo encontro"],
+  communityMeeting:["2027 programme co-design", "Codiseño del programa 2027", "Cocriação do programa de 2027"],
+  communityMonth:["January 2027", "enero de 2027", "janeiro de 2027"],
   communityChelaInfo:["Informal meetups to talk about your city.", "Encuentros informales para conversar sobre tu ciudad.", "Encontros informais para conversar sobre sua cidade."],
   communityChela:["Propose a Chela", "Proponer una Chela", "Propor uma Chela"],
   communityNode:["Start a node", "Activar un nodo", "Criar um nó"],
@@ -359,6 +360,13 @@
   document.querySelectorAll('.f-share-link').forEach(a=>{try{a.fiiuShareLink?.();}catch{/* keep the address drawn */}});
   document.querySelectorAll('.f-contact-line').forEach(line=>line.fiiuContact?.());
  }
+ // A date to act on, as the section pages draw it (.hub-leaf in fiiu.css): the day large over its month, with the year when asked. at: the moment;
+ // zone: the calendar it is read in. The month is named in the language alone, as the year planner names its months: Peru's "set." would not agree
+ // with the "septiembre" written beside it.
+ function leaf(at,zone='America/Lima',year=false){
+  const parts=new Intl.DateTimeFormat(lang(),{day:'numeric',month:'short',...(year?{year:'numeric'}:{}),timeZone:zone}).formatToParts(at),of=type=>parts.find(part=>part.type===type)?.value||'';
+  const n=el('time','hub-leaf');n.append(el('span','hub-leaf-day',of('day')),el('span','hub-leaf-month',' '+of('month')+(year?' '+of('year'):'')));return n;
+ }
  function dateNode(value,tag='p',style='long',cls='f-date'){const n=el(tag,cls,date(value,style));n.dataset.fiiuDate=value;if(style!=='long')n.dataset.fiiuDateStyle=style;return n;}
  function rangeNode(start,end,tag='span',cls='f-range'){const n=el(tag,cls,dateRange(start,end));n.dataset.fiiuRange=start+'/'+end;return n;}
  // A start time alone ('17:00': the party, a workshop or a route) reads "Desde las 17:00"; a range ('09:00–13:00') and no time are shown as they are.
@@ -553,6 +561,6 @@
  }
  // Scrolls a horizontal chip row just enough to show the item in full, clear of the right-edge fade (fiiu.css); only the row moves, never the page (the rows sit in sticky bars).
  function revealInRow(row,item){const box=item?.getBoundingClientRect?.(),frame=row?.getBoundingClientRect?.();if(!box||!frame)return;const shift=box.left<frame.left+8?box.left-frame.left-8:box.right>frame.right-36?box.right-frame.right+36:0;if(shift)row.scrollBy?.({left:shift});}
- window.Fiiu={rows,t,el,tr,button,link,source,field,check,api,hostRefusal,status,dateNode,rangeNode,timeLabel,timeNode,limaDate,locale,contentCards,badges,festivalBadges,shareText,shareControl,certifiable,certificationName,findActivity,chronological,typeOf,countLabel,nextFor,underway,festivalOver,hint,contactLine,describe,newTabNote,revealInRow,minutesOf,hoursOf,hoursText,hoursLine,checkinCloses,checkinState,checkinActivities,limaClock,windowNode,pulse,talkLink,sessionLink,linkify};
+ window.Fiiu={rows,t,el,tr,button,link,source,field,check,api,hostRefusal,status,dateNode,leaf,rangeNode,timeLabel,timeNode,limaDate,locale,contentCards,badges,festivalBadges,shareText,shareControl,certifiable,certificationName,findActivity,chronological,typeOf,countLabel,nextFor,underway,festivalOver,hint,contactLine,describe,newTabNote,revealInRow,minutesOf,hoursOf,hoursText,hoursLine,checkinCloses,checkinState,checkinActivities,limaClock,windowNode,pulse,talkLink,sessionLink,linkify};
  window.nodalI18n?.onChange(refresh);refresh();
 })();

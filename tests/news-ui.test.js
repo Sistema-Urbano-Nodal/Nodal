@@ -173,7 +173,7 @@ test('limits and heading levels are bounded, and every block loads independently
 test('the console and Community select their own feed layout after loading i18n', () => {
   for (const [page, attributes] of [
     ['dashboard.html', /<section class="ctx-block f-news-widget" id="nodalNews" data-nodal-news data-nodal-news-limit="3" data-nodal-news-all="community\.html#nodal-news" aria-labelledby="nodalNewsTitle" hidden>/],
-    ['community.html', /<section class="f-updates community-feed" id="nodal-news" data-nodal-news data-nodal-news-cards data-nodal-news-limit="6" data-nodal-news-more aria-labelledby="nodalNewsTitle">/],
+    ['community.html', /<section class="community-feed" id="nodal-news" data-nodal-news data-nodal-news-cards data-nodal-news-limit="6" data-nodal-news-more aria-labelledby="nodalNewsTitle">/],
   ]) {
     const html = read('web', 'pages', page);
     assert.match(html, attributes, page);
@@ -281,6 +281,36 @@ test('a linked news item beyond the first page opens first and is not repeated w
   assert.deepEqual(titles(feed), ['The linked item', 'Post pinned', 'Post older']);
   assert.equal(requests.filter(r => r.url === '/api/news/' + id).length, 1);
   assert.equal(feed.scrolls.length, 1);
+});
+
+test('a shared link opens its story whatever case its id was typed in', async () => {
+  const id = 'b98892a4-ddcb-4671-84e8-23bfa01b4242';
+  const feed = Object.assign(host({ nodalNewsCards: '' }), { id: 'nodal-news' });
+  const { requests } = await mount([feed], async url => url.startsWith('/api/news/')
+    ? ok({ item: post(id, { title: 'The linked item' }) }) : ok({ items: [post('other')] }), 'en', { search: '?news=' + id.toUpperCase() });
+  assert.deepEqual(titles(feed), ['The linked item', 'Post other']);
+  assert.equal(all(articles(feed)[0]).find(node => node.tagName === 'details').open, true, 'shown first and open');
+  assert.equal(all(articles(feed)[1]).find(node => node.tagName === 'details').open, false);
+  assert.ok(requests.some(request => request.url === '/api/news/' + id), 'asked for in the form the API answers with');
+});
+
+test('a link to the email panel lands on it only once the news above it is drawn', async () => {
+  const section = host();
+  section.id = 'news-email';
+  section.append(...['h2', 'p', 'button', 'span'].map(tag => new Node(tag)));
+  let arrive;
+  const stories = new Promise((resolve) => { arrive = resolve; });
+  await mount([host({ nodalNewsCards: '' })], async url => {
+    if (url.includes('email-preference')) return ok({ enabled: false });
+    await stories;
+    return ok({ items: [post('a')] });
+  }, 'en', { hash: '#news-email', preferences: [section] });
+  assert.equal(section.hidden, false, 'the panel shows as soon as its own state is known');
+  assert.equal(section.scrolls, undefined, 'the stories that stand above it have not arrived');
+  arrive();
+  await settle();
+  assert.equal(section.scrolls.length, 1);
+  assert.equal(section.scrolls[0].block, 'start');
 });
 
 test('a withdrawn linked item has a visible localised explanation and the regular feed stays usable', async () => {

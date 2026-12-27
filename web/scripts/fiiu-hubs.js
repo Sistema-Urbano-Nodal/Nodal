@@ -1,11 +1,11 @@
 (() => {
  'use strict';
- const {el,tr,link,button,source,api,status,dateNode,timeNode,contentCards,badges,countLabel,nextFor,underway,festivalOver,contactLine,limaDate,newTabNote,hoursLine,pulse,talkLink,checkinActivities,checkinState}=window.Fiiu;
+ const {el,tr,link,button,source,api,status,dateNode,leaf,timeNode,contentCards,badges,countLabel,nextFor,underway,festivalOver,contactLine,limaDate,newTabNote,hoursLine,pulse,talkLink,checkinActivities,checkinState}=window.Fiiu;
  const hub=document.getElementById('fiiuHub'),widget=document.getElementById('fiiuDashboardBody'),message=document.getElementById('fiiuStatus');
  function communityActivity(){
   const project=document.getElementById('communityProjectFeature'),chela=document.getElementById('communityChelaFeature');
-  const schedule=document.getElementById('communitySchedule');
-  if(schedule&&limaDate()>'2027-01-15')schedule.replaceWith(tr('span','communitySchedulePast'));
+  // Once the meeting is over it is no longer "next": the label goes, its name and dates stay.
+  if(limaDate()>'2027-01-15')document.getElementById('communitySchedule')?.remove();
   if(!project||!chela)return;
   let generation=0;
   const render=async()=>{
@@ -20,15 +20,17 @@
    // A meetup is stored in UTC: an evening in Lima is already the next day there, so the day is read in Lima time.
    const day=item=>limaDate(new Date(item.startsAt));
    const today=limaDate(),next=dated.find(item=>day(item)>=today)||dated[dated.length-1];
+   // A featured item is its name, linked, and who is behind it; an empty host shows nothing.
    const feature=(host,item)=>{
-    const anchor=el('a','community-feature',item.title);
+    host.replaceChildren();
+    if(!item)return;
+    const anchor=el('a','f-text-link',item.title);
     anchor.href='opportunities.html?id='+encodeURIComponent(item.id);
-    host.replaceChildren(anchor);
+    host.append(anchor);
     if(item.publicByline||item.organization)host.append(el('p','community-byline',item.publicByline||item.organization));
    };
-   if(first)feature(project,first);else project.replaceChildren();
-   if(next){feature(chela,next);chela.append(dateNode(day(next),'time','short'));}
-   else chela.replaceChildren(tr('p','communityChelaInfo'));
+   feature(project,first);feature(chela,next);
+   if(next){const when=leaf(new Date(next.startsAt));when.dateTime=day(next);chela.prepend(when);}
   };
   render();window.nodalI18n?.onChange(render);
  }
@@ -40,6 +42,9 @@
   const heading=document.getElementById('proposalHeading'),gate=document.getElementById('proposalGate'),form=document.getElementById('communityProposalForm'),feedback=document.getElementById('proposalStatus');
   const subject=form.elements.subject,details=form.elements.message,submit=form.querySelector('button');
   heading.replaceChildren(tr('span',kind+'Proposal'));
+  // The form is what the person came for, so it stands right under the opening band: at the end of the page the news, which loads above it, pushed it
+  // out of view after the page had gone to it.
+  hub.after(section);
   let state='loading';
   const draw=()=>{
    gate.replaceChildren();form.hidden=state!=='ready';section.hidden=false;
@@ -80,21 +85,9 @@
   if(window.location?.hash==='#proposals')section.scrollIntoView({block:'start'});
  }
  if(hub){
-  const page=hub.dataset.hub;
-  // The public hubs deliver their illustrated header in the HTML.
-  // Older cached hub pages still need the header built here.
-  if (!hub.querySelector('h1')) {
-   const intro = el('div', 'f-hub-intro');
-   const heading = tr('h1', page + 'Title');
-   intro.append(heading);
-   heading.id = 'hub-title';
-   hub.append(intro);
-  }
-  if(page==='community'){
-   communityActivity();communityProposal();
-  }else{
-   window.renderProgrammeHub?.(hub,page);
-  }
+  // Each section page delivers its opening band in its HTML; the rest of Resources and Knowledge is drawn by programme-hubs.js.
+  if(hub.dataset.hub==='community'){communityActivity();communityProposal();}
+  else window.renderProgrammeHub?.(hub,hub.dataset.hub);
   hub.append(newTabNote());status(message,'');
  }
  // The answers a complete registration has, the same rule as missingAnswers in fiiu.js: a count of those still missing.
