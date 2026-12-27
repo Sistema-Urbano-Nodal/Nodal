@@ -151,7 +151,8 @@
    const general=el('p','f-widget-general');general.hidden=true;state.append(general);
    pulse({fresh:background}).then(counts=>{const n=counts.open?.get('general');if(!n)return;general.append(talkLink('general',n,'f-text-link f-talk-link f-talk-general','talkGeneral'));general.hidden=false;});
    if(me.isAdmin){
-    const admin=el('div','f-widget-admin'),pending=el('span');admin.append(link('admin','fiiu-admin.html#participants','f-button secondary f-admin-link'),pending);state.append(admin);
+    // The organisers' way in is a link beside its count: a second outlined button competed with the registration's own.
+    const admin=el('div','f-widget-admin'),pending=el('span');admin.append(link('admin','fiiu-admin.html#participants','f-text-link'),pending);state.append(admin);
     api('/api/admin/fiiu/summary').then(data=>{const n=data.summary?.lab?.pending;if(Number.isSafeInteger(n)&&n>0)pending.append(countLabel(n,'pendingReviewOne','pendingReviewMany','f-pill is-pending'));}).catch(()=>{});
    }
    // The live line comes after the status's own actions, as a group under its h3: put between them, it took the registration button and the General link

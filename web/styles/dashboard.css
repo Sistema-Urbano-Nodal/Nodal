@@ -1013,7 +1013,7 @@ select:focus-visible, textarea:focus-visible {
 #fiiuDashboard .f-news-body, #nodalNews .f-news-body { -webkit-line-clamp: 6; line-clamp: 6; }
 #fiiuDashboard .f-news-body.is-open, #nodalNews .f-news-body.is-open { display: block; -webkit-line-clamp: none; line-clamp: none; overflow: visible; }
 .news-more {
-  display: inline-flex; align-items: center; min-height: 32px; padding: 0;
+  display: inline-flex; align-items: center; min-height: 32px; margin-right: 16px; padding: 0;
   border: 0; background: none; font: inherit; font-weight: 600; color: var(--forest);
   text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
 }
