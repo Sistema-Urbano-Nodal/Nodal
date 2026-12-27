@@ -179,6 +179,9 @@
     const heading = hub.querySelector('h1');
     const copy = el('div', 'programme-intro-copy');
     const knowledge = page === 'knowledge';
+    // The kicker line the page delivers above the title moves into the same column.
+    const kicker = intro.querySelector('.hub-kicker');
+    if (kicker) copy.append(kicker);
     copy.append(heading,
       link(knowledge ? 'learnCalendar' : 'resAdd',knowledge ? '#calendar' : 'community.html?propose=resource#proposals','f-button'));
     intro.prepend(copy);
