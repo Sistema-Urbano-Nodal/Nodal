@@ -81,6 +81,10 @@
   .community-feed .has-feature > article.has-cover:is(:nth-of-type(2),:nth-of-type(3)):has(details[open]) > .community-story-photo { position:static; float:right; margin:0 0 var(--f-sp-2) var(--f-sp-5); }
   /* A notice, an error line or its retry button is not a story: it takes the row instead of one twelfth of it. */
   .community-feed .has-feature > :not(article) { grid-column:1/-1; justify-self:start; }
+  /* Two stories share the row instead of leaving the third column empty; one story alone keeps a readable width. */
+  .community-feed .nodal-news-list:not(.has-feature):has(> article:nth-of-type(2):last-of-type) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .community-feed .nodal-news-list:not(.has-feature):has(> article:nth-of-type(2):last-of-type) > .is-featured { grid-column:auto; }
+  .community-feed .nodal-news-list:not(.has-feature) > article:only-of-type { grid-column:1/-1; max-width:46rem; }
   /* A last row of one or two stories takes the whole row. */
   .community-feed .has-feature > article:nth-of-type(n+4):nth-of-type(3n+1):last-of-type { grid-column:1/-1; max-width:46rem; }
   .community-feed .has-feature > article:nth-of-type(n+4):nth-of-type(3n+2):last-of-type,
