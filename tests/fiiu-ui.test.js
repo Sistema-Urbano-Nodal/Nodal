@@ -465,7 +465,13 @@ async function hubHarness(page,respond,context={},enrollment='open',ids={}){
   const images=[...html.matchAll(/<img\b[^>]*>/g)].filter(([tag])=>/class="[^"]*\bhub-art\b/.test(tag));
   assert.equal(images.length,1,'the page delivers one illustration');
   intro.className='f-hub-intro';
-  intro.append(staticHeading);
+  // Resources and Knowledge deliver the intro's column (kicker, title, button) so the band does not move when the script runs.
+  const column=html.match(/<div class="programme-intro-copy">[\s\S]*?<h1\b[\s\S]*?<a class="f-button" href="([^"]+)" data-fiiu-text="([^"]+)">([^<]+)<\/a><\/div>/);
+  if(column){
+   const copy=new Node('div'),action=new Node('a');copy.className='programme-intro-copy';
+   action.className='f-button';action.href=column[1];action.dataset.fiiuText=column[2];action.textContent=column[3];
+   copy.append(staticHeading,action);intro.append(copy);
+  }else intro.append(staticHeading);
   artwork=new Node('img');artwork.className='hub-art';intro.append(artwork);hub.append(intro);
  }
  const document={body,documentElement:{lang:'en',dataset:{enrollment}},getElementById:id=>({fiiuHub:hub,fiiuStatus:message,...ids})[id]||null,createElement:tag=>new Node(tag),querySelectorAll:selector=>body.querySelectorAll(selector)};
@@ -503,6 +509,18 @@ test('Knowledge localises its three course months, masterclasses and mentoring a
   assert.ok(key(hub,'learnMasterMonths'));
  }
 });
+test('Resources and Knowledge deliver the intro column with its button, and the script labels it without building another',async()=>{
+ for (const [page,name,href,label] of [['resources','resAdd','community.html?propose=resource#proposals','Aportar un recurso'],['knowledge','learnCalendar','#calendar','Ver calendario 2027']]) {
+  const html=readFileSync(new URL('../web/pages/'+page+'.html',import.meta.url),'utf8');
+  assert.match(html,/<div class="programme-intro-copy"><p class="hub-kicker">[^<]+<\/p><h1 id="hub-title"/,page+' delivers the column in its HTML');
+  const {hub,staticHeading}=await hubHarness(page,()=>({items:[]}),{window:{nodalI18n:{lang:'es',onChange(){}}}});
+  const columns=hub.querySelectorAll('.programme-intro-copy');
+  assert.equal(columns.length,1,'one column');assert.equal(staticHeading.parent,columns[0]);
+  const buttons=descendants(hub).filter(node=>node.dataset.fiiuText===name);
+  assert.equal(buttons.length,1,'one button');assert.equal(buttons[0].href,href);assert.equal(buttons[0].textContent,label);
+ }
+});
+
 test('Resources retries its latest opportunities independently and locks unpaid previews',async()=>{
  let failed=true;
  const {hub,requests}=await hubHarness('resources',path=>path.includes('kind=opportunity') ?
@@ -520,8 +538,11 @@ test('Resources displays legacy calendar dates, Lima end-of-day deadlines, and e
  const {hub}=await hubHarness('resources',path=>path.includes('kind=opportunity') ? {items:deadlines.map((deadlineAt,i)=>({kind:'opportunity', id:String(i), title:'Deadline', deadlineAt}))} : {items:[]});
  const dates=descendants(hub).filter(n=>n.tagName==='time');
  assert.equal(dates.length,4);
- assert.ok(dates.every(n=>n.textContent===dates[0].textContent));
- assert.ok(dates[0].textContent.includes('15'));
+ // The day and the month with its year are two parts of one date: the Founders' band sets the day large at the top of the listing.
+ const text=n=>n.children.map(child=>child.textContent).join('');
+ assert.ok(dates.every(n=>text(n)===text(dates[0])));
+ assert.deepEqual(dates[0].children.map(n=>n.className),['programme-day','programme-month']);
+ assert.equal(dates[0].children[0].textContent,'15');assert.match(dates[0].children[1].textContent,/^ Jan 2027$/);
  assert.deepEqual(dates.map(n=>n.dateTime), deadlines);
 });
 
@@ -1402,7 +1423,8 @@ test('Knowledge draws the 2027 schedule: a ruler of months, a lane of courses an
  lang('en');assert.deepEqual(months(),['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']);
  assert.equal(heading.textContent,'2027 calendar');
  lang('pt');assert.deepEqual(months(),['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez']);
- assert.deepEqual(marks.children.map(node=>node.textContent),['abril','junho','agosto','novembro']);
+ // Each mark carries its month's full name and its first three letters, for a narrow month column.
+ assert.deepEqual(marks.children.map(node=>node.children.map(part=>[part.className,part.textContent])),[['abril','abr'],['junho','jun'],['agosto','ago'],['novembro','nov']].map(([long,short])=>[['programme-mark-long',long],['programme-mark-short',short]]));
  const mentoring=descendants(hub).find(node=>node.id==='mentoring');
  assert.ok(mentoring,'mentoring stays a section of its own');
  assert.equal(key(mentoring,'learnRequest').href,'community.html?propose=mentoring#proposals');
