@@ -305,3 +305,17 @@ test('Community features one pinned story and displays its chosen type, safe cov
   const details=all(first).find(node=>node.tagName==='details');details.open=true;details.listeners.get('toggle')();
   i18n.apply('pt');assert.match(textOf(feed),/Legislação/);assert.match(textOf(feed),/Ler menos/);
 });
+
+test('Community continues its cards with a text action, and the dashboard keeps the outlined More news button', async () => {
+  const community = host({ nodalNewsCards: '', nodalNewsMore: '' });
+  const plain = host({ nodalNewsMore: '' });
+  await mount([community, plain], async () => ok({ items: [post('a'), post('b')], nextCursor: 'page-2' }));
+  const more = (node) => all(node).find((child) => child.tagName === 'button' && child.className.split(' ').includes('nodal-news-more'));
+  const classes = (node) => more(node).className.split(' ');
+  assert.ok(classes(community).includes('f-text-link'));
+  assert.ok(!classes(community).includes('f-button'));
+  assert.ok(!classes(community).includes('secondary'));
+  assert.equal(more(community).textContent, 'More news');
+  assert.equal(more(community).hidden, false);
+  assert.deepEqual(classes(plain).sort(), ['f-button', 'nodal-news-more', 'secondary']);
+});

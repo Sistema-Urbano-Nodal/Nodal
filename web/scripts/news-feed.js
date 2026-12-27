@@ -67,7 +67,8 @@
     const linkedId = host.id === 'nodal-news' ? new URLSearchParams(window.location?.search).get('news') : null;
     let linkedPost = null, linkedMessage = '', readingLinked = Boolean(linkedId);
     const list = el('div', 'f-news nodal-news-list');
-    const more = 'nodalNewsMore' in host.dataset ? el('button', 'f-button secondary nodal-news-more') : null;
+    // On the Community cards the list continues with a text action; elsewhere it stays the outlined button.
+    const more = 'nodalNewsMore' in host.dataset ? el('button', (cards ? 'f-text-link' : 'f-button secondary') + ' nodal-news-more') : null;
     const all = allHref ? el('a', 'f-text-link nodal-news-all') : null;
     if (more) {
       more.type = 'button';

@@ -23,6 +23,7 @@
     resProject:['Project','Proyecto','Projeto'], resCase:['Case study','Caso de estudio','Estudo de caso'],
     resResource:['Resource','Recurso','Recurso'], resCircle:['Learning circle','Círculo de aprendizaje','Círculo de aprendizagem'],
     learnCalendar:['View 2027 calendar','Ver calendario 2027','Ver calendário de 2027'],
+    learnYear:['2027 calendar','Calendario 2027','Calendário de 2027'],
     learnCourses:['Courses','Cursos','Cursos'],
     learnChoice:['Founders choose one of the three courses.','Elige uno de los tres cursos con tu Membresía Fundador.','Escolha um dos três cursos com a Membresia Fundador.'],
     learnPublic:['Public space','Espacio público','Espaço público'], learnMobility:['Mobility','Movilidad','Mobilidade'], learnClimate:['Climate','Clima','Clima'],
@@ -47,26 +48,60 @@
     return node;
   }
 
+  // The year as one schedule: a ruler of twelve months, a lane of courses and a lane of masterclasses.
+  // Wide screens place each entry under its month (the is-m<month> class); phones read it as a dated list.
   function calendar(hub) {
-    const courses = section(hub, 'calendar', 'learnCourses');
-    if (!paused) courses.append(tr('p', 'learnChoice'));
-    const list = el('div', 'programme-grid');
-    for (const [month, topic] of [['learnMar','learnPublic'],['learnJul','learnMobility'],['learnSep','learnClimate']]) {
-      const item = el('article', 'programme-card course-date');
-      item.append(tr('p', month, 'programme-date'),tr('h3', topic));
-      if (!paused) item.append(tr('p','learnCoursePrice','programme-access'));
-      list.append(item);
+    const year = section(hub, 'calendar', 'learnYear');
+    const board = el('div', 'programme-year');
+    const labels = [];
+    const axis = el('ol', 'programme-months');
+    axis.setAttribute('aria-hidden', 'true');
+    for (let month = 1; month <= 12; month++) {
+      const mark = el('li');
+      labels.push([mark, month, 'short']);
+      axis.append(mark);
     }
-    courses.append(list, link('learnGo','courses.html','f-text-link'));
-    const band = el('div','programme-pair');
-    hub.append(band);
-    const master = section(band,'masterclasses','learnMaster');
-    master.append(tr('p','learnMasterMonths'));
-    if (!paused) master.append(tr('p','learnMasterPrice','programme-access'));
-    const mentor = section(band,'mentoring','learnMentor');
-    mentor.append(tr('p',paused ? 'learnMentorMembers' : 'learnMentorPrice'));
-    mentor.append(link('learnRequest','community.html?propose=mentoring#proposals','f-button'));
-    hub.append(link('learnRecord','fiiu.html#materials','f-text-link'));
+    const courses = el('div', 'programme-lane');
+    const track = el('ol', 'programme-track');
+    for (const [month, topic, at] of [['learnMar','learnPublic',3],['learnJul','learnMobility',7],['learnSep','learnClimate',9]]) {
+      const item = el('li', 'course-date is-m' + at);
+      item.append(tr('span', month, 'programme-date'), tr('strong', topic));
+      track.append(item);
+    }
+    courses.append(tr('h3', 'learnCourses'), track);
+    if (!paused) courses.append(tr('p', 'learnChoice', 'programme-access'), tr('p', 'learnCoursePrice', 'programme-access'));
+    const master = el('div', 'programme-lane');
+    master.id = 'masterclasses';
+    // The sentence names the four months for a phone and for a screen reader; the marks draw them on the ruler.
+    const marks = el('ol', 'programme-track is-marks');
+    marks.setAttribute('aria-hidden', 'true');
+    for (const at of [4, 6, 8, 11]) {
+      const mark = el('li', 'is-m' + at);
+      labels.push([mark, at, 'long']);
+      marks.append(mark);
+    }
+    master.append(tr('h3', 'learnMaster'), tr('p', 'learnMasterMonths', 'programme-months-text'), marks);
+    if (!paused) master.append(tr('p', 'learnMasterPrice', 'programme-access'));
+    board.append(axis, courses, master);
+    year.append(board, link('learnGo', 'courses.html', 'f-text-link'));
+    // Month names come from the language alone, so the ruler agrees with the course months written above
+    // (a regional locale abbreviates some months differently). The ruler shows their first three letters.
+    const name = () => {
+      const months = new Intl.DateTimeFormat(window.nodalI18n?.lang || 'en', { month: 'long', timeZone: 'UTC' });
+      for (const [node, month, style] of labels) {
+        const full = months.format(new Date(Date.UTC(2027, month - 1, 15)));
+        node.textContent = style === 'short' ? full.slice(0, 3) : full;
+      }
+    };
+    name();
+    window.nodalI18n?.onChange(name);
+    const mentor = section(hub, 'mentoring', 'learnMentor');
+    mentor.className += ' programme-action';
+    mentor.append(tr('p', paused ? 'learnMentorMembers' : 'learnMentorPrice'),
+      link('learnRequest', 'community.html?propose=mentoring#proposals', 'f-button'));
+    const more = el('p', 'programme-more');
+    more.append(link('learnRecord', 'fiiu.html#materials', 'f-text-link'));
+    hub.append(more);
   }
 
   const types = { job:'resJob', grant:'resGrant', consulting:'resConsulting', open_call:'resCall', fellowship:'resFellowship', project:'resProject', case_study:'resCase', resource:'resResource', learning_circle:'resCircle' };
@@ -85,14 +120,16 @@
       when.dateTime = item.deadlineAt;
       line.append(tr('span','resDeadline'),when); node.append(line);
     }
-    if (paused && item.locked) node.append(el('p','programme-access',window.nodalI18n.t('mem.fund.notice')));
-    else node.append(link(item.locked ? 'resFounder' : 'resRead', item.locked ? '/fundadores.html' : 'opportunities.html?id=' + encodeURIComponent(item.id),'f-text-link'));
+    if (!(paused && item.locked)) node.append(link(item.locked ? 'resFounder' : 'resRead', item.locked ? '/fundadores.html' : 'opportunities.html?id=' + encodeURIComponent(item.id),'f-text-link'));
     return node;
   }
 
   function listings(parent, kinds, emptyKey) {
     const grid = el('div','programme-grid');
-    parent.append(grid);
+    // While enrolment is paused a locked preview has no link: the section says so once, above its listings.
+    const notice = el('p','programme-access programme-locked');
+    notice.hidden = true;
+    parent.append(notice, grid);
     let version = 0;
     async function read() {
       const current = ++version;
@@ -103,9 +140,11 @@
         const {items} = await api('/api/catalog?kind=' + kinds + '&limit=3&sort=recent&lang=' + lang);
         if (current !== version) return;
         grid.replaceChildren(...items.map(card));
+        notice.hidden = !(paused && items.some(item => item.locked));
+        if (!notice.hidden) notice.textContent = window.nodalI18n.t('mem.fund.notice');
         if (!items.length && emptyKey) grid.append(tr('p',emptyKey));
       } catch {
-        if (current === version) grid.replaceChildren(tr('p','resLoadError'), button('retry',read));
+        if (current === version) { notice.hidden = true; grid.replaceChildren(tr('p','resLoadError'), button('retry',read)); }
       } finally {
         if (current === version) grid.setAttribute('aria-busy','false');
       }
@@ -131,6 +170,7 @@
     listings(cases,'case_study,project');
     cases.append(link('resNoCases','community.html?propose=resource#proposals','f-text-link'));
     const learn = section(hub,'external-learning','resLearn');
+    learn.className += ' programme-closing';
     learn.append(link('resLearnLink','https://cursos.iadb.org/es/cost-type/gratis-0','f-text-link'));
   }
 

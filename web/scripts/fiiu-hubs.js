@@ -17,7 +17,9 @@
    if(current!==generation)return;
    const first=projects.value?.items?.[0];
    const dated=(meetups.value?.items||[]).filter(item=>/\bchelas?\b/i.test(item.title)&&Number.isFinite(Date.parse(item.startsAt))).sort((a,b)=>Date.parse(a.startsAt)-Date.parse(b.startsAt));
-   const today=limaDate(),next=dated.find(item=>item.startsAt.slice(0,10)>=today)||dated[dated.length-1];
+   // A meetup is stored in UTC: an evening in Lima is already the next day there, so the day is read in Lima time.
+   const day=item=>limaDate(new Date(item.startsAt));
+   const today=limaDate(),next=dated.find(item=>day(item)>=today)||dated[dated.length-1];
    const feature=(host,item)=>{
     const anchor=el('a','community-feature',item.title);
     anchor.href='opportunities.html?id='+encodeURIComponent(item.id);
@@ -25,7 +27,7 @@
     if(item.publicByline||item.organization)host.append(el('p','community-byline',item.publicByline||item.organization));
    };
    if(first)feature(project,first);else project.replaceChildren();
-   if(next){feature(chela,next);chela.append(dateNode(next.startsAt.slice(0,10),'time','short'));}
+   if(next){feature(chela,next);chela.append(dateNode(day(next),'time','short'));}
    else chela.replaceChildren(tr('p','communityChelaInfo'));
   };
   render();window.nodalI18n?.onChange(render);

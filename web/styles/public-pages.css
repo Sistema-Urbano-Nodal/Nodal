@@ -1,81 +1,124 @@
-[data-hub="community"] .f-hub-intro {
-  background: #eaf3e5;
-  border: 0;
-  padding: clamp(17px,2.6vw,32px) clamp(18px,3vw,44px);
-}
-[data-hub="community"] .f-hub-intro p { margin:.4rem 0 1rem; max-width:48ch; color:#385849; }
-[data-hub="community"] .f-hub-intro .community-calendar { display:flex; flex-wrap:wrap; gap:2px 10px; font-size:.86rem; }
+/* Community. The frame (intro band, section rhythm, type scale) is the shared one in fiiu.css under .public-hub. */
+[data-hub="community"] .f-hub-intro .community-calendar { display:grid; gap:2px; margin:var(--f-sp-2) 0 0; font-size:.9rem; color:#385849; }
 .community-calendar span { font-weight:700; }
-[data-hub="community"] .hub-art { height:clamp(78px,11vw,140px); }
 [data-page="community"] :is(#nodal-news,#news-email,.community-activity,.community-proposals) {
-  max-width:1192px; margin-inline:auto; scroll-margin-top:calc(var(--f-header,74px) + 12px);
+  max-width:var(--maxw,1180px); margin-inline:auto; scroll-margin-top:calc(var(--f-header,74px) + 12px);
 }
-[data-page="community"] .community-feed { margin-block:clamp(24px,3.5vw,44px); padding:0; border:0; }
-.community-feed .nodal-news-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:22px; }
-.community-feed .community-story { display:block; padding:0 0 14px; min-width:0; border:0; }
-.community-feed .community-story-photo { width:100%; aspect-ratio:2.1; object-fit:cover; display:block; margin:0 0 12px; background:#edf4e8; }
+[data-page="community"] .community-feed { margin-block:var(--f-sp-7) 0; padding:0; border:0; }
+.f-page .community-feed > h2 { margin:0 0 var(--f-sp-4); font-size:clamp(1.5rem,2.4vw,2rem); font-weight:700; line-height:1.15; }
+.community-feed .nodal-news-list { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--f-sp-6) clamp(24px,3.4vw,48px); align-items:start; }
+.community-feed .community-story { display:block; padding:0; min-width:0; border:0; }
+.community-feed .community-story-photo { width:100%; aspect-ratio:2.1; object-fit:cover; display:block; margin:0 0 var(--f-sp-3); background:#edf4e8; }
 .community-feed .community-story-photo.is-illustration { object-fit:contain; }
 .community-feed .community-story.is-featured { grid-column:span 2; }
-.community-feed .is-featured .community-story-photo { aspect-ratio:3; }
-.community-feed .community-story .f-news-meta { display:flex; align-items:center; flex-wrap:wrap; gap:5px 12px; }
-.community-feed .story-type { font-size:.75rem; color:#315749; font-weight:700; }
-.community-feed .community-story .f-news-title { font-size:clamp(1.12rem,2vw,1.55rem); line-height:1.22; overflow-wrap:anywhere; }
-.community-feed .community-story.is-featured .f-news-title { font-size:clamp(1.4rem,2.8vw,2rem); }
-.community-preview { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; line-height:1.5; }
+.community-feed .is-featured .community-story-photo { aspect-ratio:2; }
+/* One line of facts above the title: the kind, then "pinned" and the date in a quieter voice. */
+.community-feed .community-story .f-news-meta { display:flex; align-items:baseline; flex-wrap:wrap; gap:0 .7em; margin:0 0 var(--f-sp-1); font-size:var(--f-fs-hint); }
+.community-feed .story-type { font-size:inherit; font-weight:650; color:var(--f-forest); }
+.community-feed .f-news-pinned { font-size:inherit; font-weight:600; color:var(--f-ink); }
+.community-feed .f-news-date { font-size:inherit; color:#536759; }
+/* Three title sizes, by place: the lead, the two beside it, the rows that follow. */
+.f-page .community-feed .community-story .f-news-title { margin:0 0 var(--f-sp-2); font-size:1.15rem; font-weight:650; line-height:1.3; overflow-wrap:anywhere; }
+.f-page .community-feed .community-story.is-featured .f-news-title { font-size:clamp(1.5rem,2.4vw,1.9rem); font-weight:700; line-height:1.15; }
+.community-preview { display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; margin:0; line-height:1.5; }
 .community-story:has(details[open]) .community-preview { display:none; }
-.community-story-detail summary { width:fit-content; cursor:pointer; }
-.community-story-detail[open] summary { margin-block:10px; }
-.community-feed .f-news-body { white-space:pre-line; overflow-wrap:anywhere; }
+/* "Read more" opens in place: a plus and a minus say so, not the browser's triangle. */
+.community-story-detail > summary { width:fit-content; margin-top:var(--f-sp-2); list-style:none; cursor:pointer; }
+.community-story-detail > summary::-webkit-details-marker { display:none; }
+/* a no-break space: on a touch screen the summary is a flex row, where an ordinary leading space would collapse */
+.community-story-detail > summary::after { content:"\00a0+"; }
+.community-story-detail[open] > summary::after { content:"\00a0\2212"; }
+.community-story-detail[open] > summary { margin-bottom:var(--f-sp-2); }
+.community-feed .f-news-body { margin:0 0 var(--f-sp-2); white-space:pre-line; overflow-wrap:anywhere; }
 .community-news-empty,.community-news-error { grid-column:1/-1; color:#506358; }
 .community-news-error + button { justify-self:start; }
+.community-feed > .nodal-news-more { display:inline-block; margin-top:var(--f-sp-5); padding:0; border:0; background:none; cursor:pointer; font:inherit; font-weight:600; color:var(--f-forest); text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
+.community-feed > .nodal-news-more:hover { text-decoration-thickness:2px; }
+.community-feed > .nodal-news-more:disabled { opacity:.55; cursor:wait; }
+/* The page's one call-out. */
 [data-page="community"] .community-subscribe {
-  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:2px 18px;
-  padding:clamp(16px,2.6vw,30px); background:#edf4e8; border:1px solid #d3e1ce;
+  display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:var(--f-sp-1) var(--f-sp-6);
+  margin-top:var(--f-sp-7); padding:var(--f-sp-6) var(--f-sp-7); background:#edf4e8; border:0;
 }
+.f-page .community-subscribe > h2 { font-size:1.35rem; }
 .community-subscribe > :is(h2,p,span) { grid-column:1; margin:0; }
 .community-subscribe > :is(button,a) { grid-column:2; grid-row:1/span 2; }
 .community-subscribe > button:not([hidden]) ~ .community-manage:not([hidden]) { grid-row:3; }
-.community-subscribe [role="status"] { font-size:.84rem; color:#415c49; }
+.community-subscribe [role="status"] { font-size:.875rem; color:#2f4f3f; }
 .community-manage { border:0; border-radius:0; padding:5px 0; background:transparent; text-decoration:underline; text-underline-offset:.2em; color:#264d40; font:inherit; font-size:.92rem; cursor:pointer; }
-.community-activity { margin-block:clamp(20px,3.4vw,42px); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; }
-.community-activity article { display:flex; flex-direction:column; align-items:flex-start; min-width:0; padding:clamp(16px,2.3vw,26px); border:1px solid #cad8cb; }
-.community-icon { color:#427940; font:1.8rem/1.1 Georgia,serif; margin-bottom:14px; }
-.community-activity h3 { margin:0 0 .6rem; font-size:1.3rem; }
+/* Three columns of text, top-aligned: each is as tall as what it holds. */
+.community-activity { margin-block:var(--f-sp-7) 0; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:var(--f-sp-6) clamp(24px,3.4vw,48px); align-items:start; }
+.community-activity article { display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+.f-page .community-activity h3 { margin:0 0 var(--f-sp-2); font-size:1.35rem; font-weight:700; line-height:1.2; }
 .community-activity p { margin:0; }
-.community-activity time,.community-byline { font-size:.83rem; color:#536759; }
+.community-activity time,.community-byline { font-size:.875rem; color:#536759; }
 .community-feature { font-weight:650; color:#24483b; text-underline-offset:3px; overflow-wrap:anywhere; }
-.community-actions { display:flex; flex-wrap:wrap; gap:4px 16px; padding-top:14px; margin-top:auto; }
-.community-actions a,.community-feature { display:inline-block; padding-block:4px; color:#24483b; text-underline-offset:.2em; }
-.community-actions a { font-weight:600; text-decoration:underline; text-decoration-color:#59bc53; text-decoration-thickness:2px; }
-@media(pointer:coarse){.community-manage,.community-actions a,.community-feature{display:inline-flex;align-items:center;min-height:44px}.community-story-detail>summary{min-height:44px;padding-block:11px}}
-.community-proposals { margin-block:1rem 2.5rem; padding:clamp(20px,3vw,40px); border:1px solid #b9cabc; }
+.community-actions { display:flex; flex-direction:column; align-items:flex-start; gap:2px; margin-top:var(--f-sp-3); }
+.community-actions a,.community-feature { display:inline-block; padding-block:4px; color:#24483b; text-underline-offset:4px; }
+.community-actions a { font-weight:600; text-decoration:underline; text-decoration-thickness:1px; }
+.community-actions a:hover { text-decoration-thickness:2px; }
+@media(pointer:coarse){.community-manage,.community-actions a,.community-feature{display:inline-flex;align-items:center;min-height:44px}.community-story-detail>:is(summary,.f-text-link),.community-feed>.nodal-news-more{display:inline-flex;align-items:center;min-height:44px}.community-story-detail>summary{margin-top:0}}
+.community-proposals { margin-block:var(--f-sp-7) 0; padding:var(--f-sp-6) var(--f-sp-7); border:1px solid var(--f-line); }
 .community-proposals .f-form { max-width:600px; }
 .community-proposals .f-field { width:100%; }
 .community-proposals .f-field :is(input,textarea) { width:100%; }
 .community-proposals button { margin:8px 0 0; }
 .community-proposals p:empty { display:none; }
+
+@media (min-width:801px) {
+  /* A lead of six columns over two rows, two stories beside it, then rows of three: no column is left empty. */
+  .community-feed .has-feature { grid-template-columns:repeat(12,minmax(0,1fr)); grid-template-rows:auto 1fr; }
+  .community-feed .has-feature > article { grid-column:span 4; }
+  .community-feed .has-feature > .is-featured { grid-column:span 6; grid-row:span 2; }
+  .community-feed .has-feature > article:is(:nth-of-type(2),:nth-of-type(3)) { grid-column:span 6; }
+  .f-page .community-feed .has-feature > article:is(:nth-of-type(2),:nth-of-type(3)) .f-news-title { font-size:1.3rem; line-height:1.25; }
+  /* Beside the lead a cover is a thumbnail on the right, so both stories start on the column's edge. The text keeps
+     its own spacing: the thumbnail is placed over the story's right padding, not in a grid row with it. */
+  .community-feed .has-feature > article.has-cover:is(:nth-of-type(2),:nth-of-type(3)) { position:relative; min-height:96px; padding-right:calc(128px + var(--f-sp-5)); }
+  .community-feed .has-feature > article.has-cover:is(:nth-of-type(2),:nth-of-type(3)) > .community-story-photo { position:absolute; top:0; right:0; width:128px; height:96px; aspect-ratio:auto; margin:0; }
+  /* Opened, the story takes its full width: the thumbnail floats and the text runs under it. */
+  .community-feed .has-feature > article.has-cover:is(:nth-of-type(2),:nth-of-type(3)):has(details[open]) { display:flow-root; min-height:0; padding-right:0; }
+  .community-feed .has-feature > article.has-cover:is(:nth-of-type(2),:nth-of-type(3)):has(details[open]) > .community-story-photo { position:static; float:right; margin:0 0 var(--f-sp-2) var(--f-sp-5); }
+  /* A notice, an error line or its retry button is not a story: it takes the row instead of one twelfth of it. */
+  .community-feed .has-feature > :not(article) { grid-column:1/-1; justify-self:start; }
+  /* A last row of one or two stories takes the whole row. */
+  .community-feed .has-feature > article:nth-of-type(n+4):nth-of-type(3n+1):last-of-type { grid-column:1/-1; max-width:46rem; }
+  .community-feed .has-feature > article:nth-of-type(n+4):nth-of-type(3n+2):last-of-type,
+  .community-feed .has-feature > article:nth-of-type(n+4):nth-of-type(3n+1):nth-last-of-type(2) { grid-column:span 6; }
+}
 @media (max-width:800px) {
   .community-feed .nodal-news-list { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  .community-activity { grid-template-columns:1fr; }
+  /* A story left alone on the last row takes the row, with its cover as a thumbnail beside the text. */
+  .community-feed .is-featured ~ article:nth-of-type(even):last-of-type,
+  .community-feed .nodal-news-list > article:first-of-type:not(.is-featured) ~ article:nth-of-type(odd):last-of-type { grid-column:1/-1; }
+}
+@media (min-width:581px) and (max-width:800px) {
+  .community-feed .is-featured ~ article.has-cover:nth-of-type(even):last-of-type,
+  .community-feed .nodal-news-list > article:first-of-type:not(.is-featured) ~ article.has-cover:nth-of-type(odd):last-of-type { position:relative; min-height:120px; padding-right:calc(180px + var(--f-sp-5)); }
+  .community-feed .is-featured ~ article.has-cover:nth-of-type(even):last-of-type > .community-story-photo,
+  .community-feed .nodal-news-list > article:first-of-type:not(.is-featured) ~ article.has-cover:nth-of-type(odd):last-of-type > .community-story-photo { position:absolute; top:0; right:0; width:180px; height:120px; aspect-ratio:auto; margin:0; }
+  /* Opened, the story takes its full width: the thumbnail floats and the text runs under it. */
+  .community-feed .is-featured ~ article.has-cover:nth-of-type(even):last-of-type:has(details[open]),
+  .community-feed .nodal-news-list > article:first-of-type:not(.is-featured) ~ article.has-cover:nth-of-type(odd):last-of-type:has(details[open]) { display:flow-root; min-height:0; padding-right:0; }
+  .community-feed .is-featured ~ article.has-cover:nth-of-type(even):last-of-type:has(details[open]) > .community-story-photo,
+  .community-feed .nodal-news-list > article:first-of-type:not(.is-featured) ~ article.has-cover:nth-of-type(odd):last-of-type:has(details[open]) > .community-story-photo { position:static; float:right; margin:0 0 var(--f-sp-2) var(--f-sp-5); }
+}
+@media (max-width:620px) {
+  /* Stacked, the blocks need more room between them than a block has inside it. */
+  .community-activity { grid-template-columns:1fr; row-gap:44px; }
 }
 @media (max-width:580px) {
   .community-feed .nodal-news-list { grid-template-columns:minmax(0,1fr); }
   .community-feed .community-story.is-featured { grid-column:auto; }
-  .community-feed .is-featured .community-story-photo { aspect-ratio:2.1; }
-  [data-page="community"] .community-subscribe { grid-template-columns:1fr; gap:5px; }
-  .community-subscribe > :is(button,a) { grid-column:1; grid-row:auto!important; justify-self:start; }
-  .community-activity { gap:12px; }
-  .community-icon { margin-bottom:9px; }
-}
-
-@media (min-width:801px) {
-  .community-feed .has-feature { grid-template-columns:repeat(4,minmax(0,1fr)); align-items:start; }
-  .community-feed .has-feature .is-featured { grid-column:span 2; grid-row:span 2; }
-  .community-feed .has-feature .is-featured .community-story-photo { aspect-ratio:2; }
-  .community-feed .has-feature article:is(:nth-of-type(2),:nth-of-type(3)) { grid-column:span 2; }
-  .community-feed .has-feature article.has-cover:is(:nth-of-type(2),:nth-of-type(3)) { display:grid; grid-template-columns:110px minmax(0,1fr); gap:3px 14px; }
-  .community-feed .has-feature article.has-cover:is(:nth-of-type(2),:nth-of-type(3)) .community-story-photo { grid-row:1/span 4; height:100px; margin:0; }
-  .community-feed .has-feature article.has-cover:is(:nth-of-type(2),:nth-of-type(3)) > :not(img) { grid-column:2; margin-block:2px; }
+  /* Only the lead keeps a full-width cover; the others show theirs as a thumbnail beside the text. */
+  .community-feed .community-story.has-cover:not(.is-featured) { position:relative; min-height:88px; padding-right:calc(88px + var(--f-sp-4)); }
+  .community-feed .community-story.has-cover:not(.is-featured) > .community-story-photo { position:absolute; top:0; right:0; width:88px; height:88px; aspect-ratio:auto; margin:0; }
+  /* Opened, the story takes its full width: the thumbnail floats and the text runs under it. */
+  .community-feed .community-story.has-cover:not(.is-featured):has(details[open]) { display:flow-root; min-height:0; padding-right:0; }
+  .community-feed .community-story.has-cover:not(.is-featured):has(details[open]) > .community-story-photo { position:static; float:right; margin:0 0 var(--f-sp-2) var(--f-sp-4); }
+  [data-page="community"] .community-subscribe { grid-template-columns:1fr; gap:var(--f-sp-1); padding:var(--f-sp-5); }
+  .community-subscribe > :is(button,a) { grid-column:1; grid-row:auto!important; justify-self:start; margin-top:var(--f-sp-2); }
+  .community-proposals { padding:var(--f-sp-5); }
 }
 /* Programme dates, session details and conversations. */
 [data-page="fiiu"] .f-hero {
