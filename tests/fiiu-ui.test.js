@@ -508,7 +508,7 @@ test('Knowledge localises its three course months, masterclasses and mentoring a
   assert.equal(key(hub,'learnRequest').href,'community.html?propose=mentoring#proposals');
  }
 });
-test('Resources and Knowledge deliver the opening column, and the script gives its line and button their words without building another',async()=>{
+test('Resources and Knowledge deliver the opening column, which is labelled once and never built again',async()=>{
  for (const [page,name,href,label,line,said] of [['resources','resAdd','community.html?propose=resource#proposals','Aportar un recurso','resLede','Convocatorias, publicaciones y casos de estudio para tu práctica urbana.'],['knowledge','learnCalendar','#calendar','Ver calendario 2027','learnLede','Cursos, masterclasses y mentorías en 2027.']]) {
   const html=readFileSync(new URL('../web/pages/'+page+'.html',import.meta.url),'utf8');
   assert.match(html,/<div class="hub-intro-copy"><h1 id="hub-title"/,page+' delivers the column in its HTML');
@@ -518,7 +518,9 @@ test('Resources and Knowledge deliver the opening column, and the script gives i
   assert.equal(columns.length,1,'one column');assert.equal(staticHeading.parent,columns[0]);
   const buttons=descendants(hub).filter(node=>node.dataset.fiiuText===name);
   assert.equal(buttons.length,1,'one button');assert.equal(buttons[0].href,href);assert.equal(buttons[0].textContent,label);
-  // These rows arrive with programme-hubs.js, after fiiu-ui.js labelled the page: the delivered nodes take their words then.
+  // What the page delivers is labelled by fiiu-ui.js itself, whose rows hold these words: nothing waits for programme-hubs.js.
+  const alone={window:{},document:{documentElement:{},querySelectorAll:()=>[]}};vm.runInNewContext(readFileSync(new URL('../web/scripts/fiiu-ui.js',import.meta.url),'utf8'),alone);
+  for(const row of [line,name])assert.equal(alone.window.Fiiu.rows[row]?.length,3,row);
   assert.equal(key(hub,line).textContent,said);
  }
 });
@@ -755,7 +757,8 @@ test('a guest who opens an #add- link (the party email’s button) keeps that bl
 
 test('Community places urban news before the newsletter and local activities, with working proposal links',()=>{
  const html=readFileSync(new URL('../web/pages/community.html',import.meta.url),'utf8');
- const ids=['hub-title','nodal-news','news-email','community-activity','proposals'].map(id=>html.indexOf('id="'+id+'"'));
+ // A proposal form asked for in the address is the next thing after the opening band, where nothing above it changes height while the page loads.
+ const ids=['hub-title','proposals','nodal-news','news-email','community-activity'].map(id=>html.indexOf('id="'+id+'"'));
  assert.ok(ids.every((id,index)=>id>=0&&(!index||id>ids[index-1])));
  for(const href of ['community.html?propose=chela#proposals','community.html?propose=news#proposals','index.html#nodos','fundadores.html'])assert.ok(html.includes('href="'+href+'"'),href);
  assert.match(html,/datetime="2027-01-12"/);
@@ -1488,6 +1491,8 @@ test('Resources says once per section, above its listings, that a locked preview
  assert.ok(section.children.indexOf(line)<section.children.indexOf(cards[0].parent),'the notice comes before the listings');
  for(const card of cards){assert.doesNotMatch(content(card),/Coming soon/);assert.equal(card.querySelectorAll('.programme-access').length,0);assert.equal(key(card,'resFounder'),undefined);}
  assert.equal(key(cards[1],'resRead').href,'opportunities.html?id=2');
+ // Every listing's link reads the same, so it names its listing for a screen reader.
+ assert.equal(key(cards[1],'resRead')['aria-label'],'Read more · Open grant');
  assert.equal(shown(descendants(hub).find(node=>node.id==='cases')).length,0,'a section without locked items shows nothing');
  // Paused without a locked item: no notice.
  ({hub}=await hubHarness('resources',path=>path.includes('kind=opportunity')?{items:[free]}:{items:[]},i18n(),'paused'));
@@ -1541,24 +1546,21 @@ test('Community shows the next Chelas Urbanas on its Lima day and chooses it by 
  assert.equal(chela.children.length,0);
 });
 
-test('a proposal form asked for in the address stands right under the opening band, and the page goes to it',async()=>{
- // At the end of the page the news, loading above it, pushed the form out of view after the page had gone to it.
- const section=new Node('section'),heading=new Node('h2'),gate=new Node(),form=new Node('form'),feedback=new Node('p');
- const subject=new Node('input'),details=new Node('textarea'),send=new Node('button');subject.name='subject';details.name='message';
- form.append(subject,details,send);section.hidden=true;section.append(heading,gate,form,feedback);
- const ids={proposals:section,proposalHeading:heading,proposalGate:gate,communityProposalForm:form,proposalStatus:feedback};
+test('a proposal form asked for in the address is shown and the page goes to it; any other address leaves it hidden',async()=>{
+ const parts=()=>{const section=new Node('section'),heading=new Node('h2'),gate=new Node(),form=new Node('form'),feedback=new Node('p'),subject=new Node('input'),details=new Node('textarea'),send=new Node('button');
+  subject.name='subject';details.name='message';form.append(subject,details,send);section.hidden=true;section.append(heading,gate,form,feedback);
+  return{section,heading,form,ids:{proposals:section,proposalHeading:heading,proposalGate:gate,communityProposalForm:form,proposalStatus:feedback}};};
  const at=(search,hash='#proposals')=>({URLSearchParams,window:{nodalI18n:{lang:'en',onChange(){}},location:{search,hash}}});
- const {hub,requests}=await hubHarness('community',path=>path.startsWith('/api/community/proposals')?{eligible:true}:{items:[]},at('?propose=chela'),'open',ids);
- const page=hub.parent.children;
- assert.equal(page[page.indexOf(hub)+1],section,'the next thing after the opening band');
- assert.equal(section.hidden,false);assert.equal(form.hidden,false);
- assert.equal(key(heading,'chelaProposal').textContent,'Propose a Chela Urbana');
- assert.equal(section.scrolls.length,1);assert.equal(section.scrolls[0].block,'start');
+ const asked=parts();
+ const {requests}=await hubHarness('community',path=>path.startsWith('/api/community/proposals')?{eligible:true}:{items:[]},at('?propose=chela'),'open',asked.ids);
+ assert.equal(asked.section.hidden,false);assert.equal(asked.form.hidden,false);
+ assert.equal(key(asked.heading,'chelaProposal').textContent,'Propose a Chela Urbana');
+ assert.equal(asked.section.scrolls.length,1);assert.equal(asked.section.scrolls[0].block,'start');
  assert.ok(requests.includes('/api/community/proposals?kind=chela'));
- // Without a known kind in the address the section stays where the page delivers it, hidden.
- const idle=new Node('section');idle.hidden=true;
- const plain=await hubHarness('community',()=>({items:[]}),at('?propose=other',''),'open',{...ids,proposals:idle});
- assert.equal(idle.hidden,true);assert.equal(idle.parent,undefined);assert.ok(!plain.hub.parent.children.includes(idle));
+ const idle=parts();
+ const plain=await hubHarness('community',()=>({items:[]}),at('?propose=other',''),'open',idle.ids);
+ assert.equal(idle.section.hidden,true);assert.equal(idle.section.scrolls,undefined);
+ assert.ok(!plain.requests.some(path=>path.startsWith('/api/community/proposals')));
 });
 
 test('Community’s activity blocks carry no decorative icons, outlines or shadows, and the story toggle hides the browser marker',()=>{

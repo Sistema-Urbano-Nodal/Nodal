@@ -42,9 +42,6 @@
   const heading=document.getElementById('proposalHeading'),gate=document.getElementById('proposalGate'),form=document.getElementById('communityProposalForm'),feedback=document.getElementById('proposalStatus');
   const subject=form.elements.subject,details=form.elements.message,submit=form.querySelector('button');
   heading.replaceChildren(tr('span',kind+'Proposal'));
-  // The form is what the person came for, so it stands right under the opening band: at the end of the page the news, which loads above it, pushed it
-  // out of view after the page had gone to it.
-  hub.after(section);
   let state='loading';
   const draw=()=>{
    gate.replaceChildren();form.hidden=state!=='ready';section.hidden=false;

@@ -19,7 +19,8 @@ class Node {
     this.attributes = {};
     this.listeners = new Map();
   }
-  append(...nodes) { this.children.push(...nodes); }
+  // As in the DOM, appending a node that is already a child moves it to the end.
+  append(...nodes) { this.children = this.children.filter((child) => !nodes.includes(child)); this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = [...nodes]; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   getAttribute(name) { return this.attributes[name] ?? null; }
@@ -209,19 +210,22 @@ test('a link to the news block lands on it once the first page is shown, and not
 
 test('the Community email control reads the saved state and submits only an explicit choice',async()=>{
   const section=host();section.append(...['h2','p','button','span'].map(tag=>new Node(tag)));
+  const [,description,button,status]=section.children;
   const writes=[];
   await mount([host()],async(url,options)=>{
     if(url.startsWith('/api/news?'))return ok({items:[]});
     if(options?.method==='PUT'){writes.push(JSON.parse(options.body));return ok({enabled:true});}
     return ok({enabled:false});
   },'es',{preferences:[section]});
-  const [,description,button,status]=section.children;
   assert.equal(section.hidden,false);assert.match(description.textContent,/oportunidades públicas destacadas/);
   assert.equal(button.textContent,'Suscríbete');assert.equal(writes.length,0);
   await button.listeners.get('click')();
   assert.deepEqual(writes,[{enabled:true,language:'es'}]);
-  const manage=section.children.at(-1);
+  const manage=section.children.find(node=>node.getAttribute('aria-expanded')!==null);
   assert.equal(button.hidden,true);assert.equal(manage.textContent,'Gestionar avisos');
+  // The panel reads: the state, "Manage alerts", and under it, once opened, "Unsubscribe": the control a click opens never appears above it.
+  assert.deepEqual(section.children.slice(2).map(node=>node.tagName),['span','a','button','button']);
+  assert.ok(section.children.indexOf(status)<section.children.indexOf(manage)&&section.children.indexOf(manage)<section.children.indexOf(button));
   await manage.listeners.get('click')();
   assert.equal(writes.length,1);assert.equal(button.hidden,false);assert.equal(button.textContent,'Darme de baja');assert.equal(status.textContent,'Suscripción activa.');
 });
@@ -230,10 +234,11 @@ test('a signed-out reader can sign in and return directly to the preference in t
   const section = host();
   section.id = 'news-email';
   section.append(...['h2', 'p', 'button', 'span'].map(tag => new Node(tag)));
+  const delivered = section.children[2];
   const { i18n } = await mount([host()], async url => url.includes('email-preference')
     ? { ok: false, status: 401 } : ok({ items: [] }), 'es', { hash: '#news-email', preferences: [section] });
   assert.equal(section.hidden, false);
-  assert.equal(section.children[2].hidden, true);
+  assert.equal(delivered.hidden, true);
   const link = all(section).find(child => child.tagName === 'a');
   const target = new URL(link.href, 'https://nodal.example');
   assert.equal(target.pathname, '/login.html');
@@ -247,6 +252,7 @@ test('a signed-out reader can sign in and return directly to the preference in t
 test('a temporary read or ambiguous write offers to re-read the actual setting before another change', async () => {
   const section = host();
   section.append(...['h2', 'p', 'button', 'span'].map(tag => new Node(tag)));
+  const button = section.children[2];
   let attempts = 0, enabled = false;
   const { requests } = await mount([host()], async (url, options) => {
     if (!url.includes('email-preference')) return ok({ items: [] });
@@ -254,7 +260,6 @@ test('a temporary read or ambiguous write offers to re-read the actual setting b
     if (options?.method === 'PUT') { enabled = true; throw Error('response lost'); }
     return ok({ enabled });
   }, 'en', { preferences: [section] });
-  const button = section.children[2];
   assert.equal(section.hidden, false);
   assert.equal(button.textContent, 'Try again');
   await button.listeners.get('click')();

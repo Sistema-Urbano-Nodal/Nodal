@@ -1,11 +1,9 @@
 (() => {
   'use strict';
-  const { el, tr, t, link, button, api, leaf, limaDate, rows } = window.Fiiu;
+  const { el, tr, link, button, api, leaf, limaDate, rows } = window.Fiiu;
   const paused = document.documentElement?.dataset?.enrollment === 'paused';
-  const words = {
-    resLede: ['Open calls, publications and case studies for your urban practice.','Convocatorias, publicaciones y casos de estudio para tu práctica urbana.','Chamadas, publicações e estudos de caso para a sua prática urbana.'],
+  Object.assign(rows, {
     resLoadError: ['We could not load these listings. Try again.','No pudimos cargar estas publicaciones. Intenta de nuevo.','Não foi possível carregar estas publicações. Tente novamente.'],
-    resAdd: ['Contribute a resource','Aportar un recurso','Contribuir com um recurso'],
     resOpp: ['Opportunities for Founders','Oportunidades para Fundadores','Oportunidades para Fundadores'],
     resFree: ['Open resources','Recursos de libre acceso','Recursos de livre acesso'],
     resLibrary: ['Publications and guides','Publicaciones y guías','Publicações e guias'],
@@ -23,8 +21,6 @@
     resCall:['Open call','Convocatoria','Chamada'], resFellowship:['Fellowship','Beca','Bolsa'], resOther:['Opportunity','Oportunidad','Oportunidade'],
     resProject:['Project','Proyecto','Projeto'], resCase:['Case study','Caso de estudio','Estudo de caso'],
     resResource:['Resource','Recurso','Recurso'], resCircle:['Learning circle','Círculo de aprendizaje','Círculo de aprendizagem'],
-    learnLede:['Courses, masterclasses and mentoring in 2027.','Cursos, masterclasses y mentorías en 2027.','Cursos, masterclasses e mentorias em 2027.'],
-    learnCalendar:['View 2027 calendar','Ver calendario 2027','Ver calendário de 2027'],
     learnYear:['2027 calendar','Calendario 2027','Calendário de 2027'],
     learnCourse:['Course','Curso','Curso'], learnCourses:['Courses','Cursos','Cursos'],
     learnChoice:['Founders choose one of the three courses.','Elige uno de los tres cursos con tu Membresía Fundador.','Escolha um dos três cursos com a Membresia Fundador.'],
@@ -36,10 +32,7 @@
     learnMentorMembers:['For current Founders','Para miembros Fundadores activos','Para membros Fundadores ativos'],
     learnRequest:['Request mentoring','Solicitar mentoría','Solicitar mentoria'], learnGo:['Go to courses','Ir a los cursos','Ir para os cursos'],
     learnRecord:['Festival recordings','Grabaciones del festival','Gravações do festival']
-  };
-  Object.assign(rows, words);
-  // fiiu-ui.js labelled the page before these rows existed: what the page delivers under one of their keys takes its words now.
-  for (const node of document.querySelectorAll?.('[data-fiiu-text]') || []) if (Object.hasOwn(words, node.dataset.fiiuText)) node.textContent = t(node.dataset.fiiuText);
+  });
 
   function section(parent, id, title) {
     const node = el('section', 'programme-section');
@@ -114,18 +107,24 @@
       closes.prepend(tr('span', 'resDeadline', 'hub-leaf-label'));
       node.append(closes);
     }
-    if (!(paused && item.locked)) node.append(link(item.locked ? 'resFounder' : 'resRead', item.locked ? '/fundadores.html' : 'opportunities.html?id=' + encodeURIComponent(item.id), 'f-text-link'));
+    if (!(paused && item.locked)) {
+      const more = link(item.locked ? 'resFounder' : 'resRead', item.locked ? '/fundadores.html' : 'opportunities.html?id=' + encodeURIComponent(item.id), 'f-text-link');
+      // Every listing ends with the same words, so the link names its listing for a screen reader, as the news stories' do.
+      more.setAttribute('aria-label', more.textContent + ' · ' + item.title);
+      node.append(more);
+    }
     return node;
   }
 
-  // The three latest of the given catalogue kinds, or with byClosing the three that close first, in the order they close:
-  // the Founders' calls read as an agenda. emptyKey: what the section says when it has none.
-  function listings(parent, kinds, { emptyKey, byClosing = false } = {}) {
+  // Three listings of the given catalogue kinds, the newest first. calls: the Founders' calls, which are the catalogue's own
+  // first three (featured, then the soonest to close) set in the order they close, so they read as an agenda; they alone can
+  // be locked previews. emptyKey: what the section says when it has none.
+  function listings(parent, kinds, { emptyKey, calls = false } = {}) {
     const grid = el('div', 'programme-grid');
     // While enrolment is paused a locked preview has no link: the section says so once, above its listings.
-    const notice = el('p', 'programme-access programme-locked');
-    notice.hidden = true;
-    parent.append(notice, grid);
+    const notice = calls ? el('p', 'programme-locked') : null;
+    if (notice) notice.hidden = true;
+    parent.append(...(notice ? [notice] : []), grid);
     const closes = item => Date.parse(item.deadlineAt) || Number.MAX_SAFE_INTEGER;
     let version = 0;
     async function read() {
@@ -134,16 +133,17 @@
       grid.replaceChildren();
       try {
         const lang = window.nodalI18n?.lang || 'en';
-        // Without a sort the catalogue answers featured items first and, within each group, the soonest to close.
-        const { items } = await api('/api/catalog?kind=' + kinds + '&limit=3' + (byClosing ? '' : '&sort=recent') + '&lang=' + lang);
+        const { items } = await api('/api/catalog?kind=' + kinds + '&limit=3' + (calls ? '' : '&sort=recent') + '&lang=' + lang);
         if (current !== version) return;
-        if (byClosing) items.sort((a, b) => closes(a) - closes(b));
+        if (calls) items.sort((a, b) => closes(a) - closes(b));
         grid.replaceChildren(...items.map(card));
-        notice.hidden = !(paused && items.some(item => item.locked));
-        if (!notice.hidden) notice.textContent = window.nodalI18n.t('mem.fund.notice');
+        if (notice) {
+          notice.hidden = !(paused && items.some(item => item.locked));
+          if (!notice.hidden) notice.textContent = window.nodalI18n.t('mem.fund.notice');
+        }
         if (!items.length && emptyKey) grid.append(tr('p', emptyKey));
       } catch {
-        if (current === version) { notice.hidden = true; grid.replaceChildren(tr('p', 'resLoadError'), button('retry', read)); }
+        if (current === version) { if (notice) notice.hidden = true; grid.replaceChildren(tr('p', 'resLoadError'), button('retry', read)); }
       } finally {
         if (current === version) grid.setAttribute('aria-busy', 'false');
       }
@@ -154,7 +154,7 @@
 
   function resources(hub) {
     const opportunities = section(hub, 'opportunities', 'resOpp');
-    listings(opportunities, 'opportunity', { emptyKey: 'resNoOpp', byClosing: true });
+    listings(opportunities, 'opportunity', { emptyKey: 'resNoOpp', calls: true });
     opportunities.append(link('resMore', 'opportunities.html?kind=opportunity', 'f-text-link'));
     // The library is a panel of its own (its link and BUC's eight categories); the network's resources are listed beside it.
     const open = section(hub, 'open-resources', 'resFree');

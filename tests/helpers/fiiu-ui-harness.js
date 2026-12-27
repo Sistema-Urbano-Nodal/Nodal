@@ -11,7 +11,6 @@ export class Node {
  replaceWith(node){const parent=this.parent;if(parent){node.parent=parent;parent.children.splice(parent.children.indexOf(this),1,node);this.parent=null;}}
  // The chat page inserts a row before a later one and removes a deleted one in place, so focus and the composer are never re-parented.
  before(...nodes){const parent=this.parent;if(!parent)return;for(const node of nodes){if(node.parent)node.parent.children=node.parent.children.filter(child=>child!==node);node.parent=parent;parent.children.splice(parent.children.indexOf(this),0,node);}}
- after(...nodes){const parent=this.parent;if(!parent)return;for(const node of nodes){if(node.parent)node.parent.children=node.parent.children.filter(child=>child!==node);node.parent=parent;}parent.children.splice(parent.children.indexOf(this)+1,0,...nodes);}
  remove(){if(this.parent){this.parent.children=this.parent.children.filter(child=>child!==this);this.parent=null;}}
  setAttribute(key,value){this[key]=value;}
  getAttribute(key){return this[key]??null;}

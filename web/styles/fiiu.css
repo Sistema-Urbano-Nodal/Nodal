@@ -298,7 +298,9 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .hub-page > .f-shell { padding: 0; }
 .hub-page > .f-shell > #fiiuStatus:not(:empty) { margin: 0; padding: 20px var(--hub-pad) 0; }
 .hub-page > .section-footer { padding-inline: var(--hub-pad); }
-.public-hub { max-width: none; margin: 0; }
+/* A link to a section lands with the section's top under the menu: these pages have no second sticky bar to clear, as the festival's do. */
+html:has(> body.hub-page) { scroll-padding-top: 101px; }
+@media(max-width:560px) { html:has(> body.hub-page) { scroll-padding-top: 87px; } }
 .public-hub > * { padding-inline: var(--hub-pad); }
 .hub-page .f-shell h2 { margin: 0; font-size: clamp(1.75rem, 3vw, 2.5rem); font-weight: 700; line-height: 1.08; letter-spacing: -.02em; hyphens: manual; overflow-wrap: break-word; color: var(--hub-ink); text-wrap: balance; }
 .hub-page .f-shell h3 { margin: 0; font-size: clamp(1.1rem, 1.45vw, 1.3rem); font-weight: 700; line-height: 1.3; letter-spacing: -.01em; overflow-wrap: anywhere; color: var(--hub-ink); }
@@ -312,7 +314,7 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 
 /* The opening band: the title, one line saying what the page holds, its button, and the page's picture. On a phone the
    picture stands over the title; from 701px it is on the right. */
-.public-hub .f-hub-intro { display: grid; grid-template-columns: minmax(0, 1fr); margin: 0; padding-block: 32px 40px; border: 0; background: var(--hub-paper); overflow: hidden; }
+.public-hub .f-hub-intro { display: grid; grid-template-columns: minmax(0, 1fr); padding-block: 32px 40px; background: var(--hub-paper); overflow: hidden; }
 .hub-intro-copy { min-width: 0; }
 .f-page .public-hub .f-hub-intro h1 { max-width: 14ch; margin: 0; font-size: clamp(2.25rem, 5.6vw, 5rem); font-weight: 800; line-height: 1; letter-spacing: -.03em; overflow-wrap: break-word; color: var(--hub-forest); }
 .public-hub .hub-lede { max-width: 30ch; margin: clamp(12px, 1.5vw, 20px) 0 0; font-size: clamp(1.05rem, 1.55vw, 1.35rem); line-height: 1.4; color: var(--hub-ink-2); text-wrap: balance; }
@@ -321,9 +323,9 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .public-hub[data-hub="community"] .hub-art { width: auto; height: 132px; }
 /* Resources: the home page's map with its network of cities, whole inside the band, on the survey grid it is drawn on. */
 .public-hub[data-hub="resources"] .f-hub-intro { background-image: repeating-linear-gradient(0deg, transparent 0 63px, rgba(61, 92, 56, .06) 63px 64px), repeating-linear-gradient(90deg, transparent 0 63px, rgba(61, 92, 56, .06) 63px 64px); }
-.hub-map { position: relative; height: 170px; aspect-ratio: 1953 / 2385; }
+.hub-map { position: relative; height: 190px; aspect-ratio: 1953 / 2385; }
 .public-hub .hub-map > :is(.hub-art, .hub-net) { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
-.hub-map > .hub-art { opacity: .55; }
+.hub-map > .hub-art { opacity: .45; }
 .hub-net path { fill: none; stroke: #3d5c38; stroke-width: 1.5px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .hub-net path.is-accent { stroke: #59bc53; stroke-width: 2.5px; }
 .hub-net circle { fill: #3d5c38; stroke: var(--hub-paper); stroke-width: 2px; vector-effect: non-scaling-stroke; paint-order: stroke; }
@@ -342,13 +344,12 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 }
 
 /* A date to act on (a meeting, a meetup, a closing day) is a small leaf: the day large, the month under it. */
-.hub-leaf { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 4.75rem; min-height: 4.75rem; margin: 0; padding: 10px 12px; border-radius: 12px; background: var(--hub-forest); color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; text-align: center; white-space: nowrap; }
+.hub-leaf { display: grid; justify-items: center; align-content: center; gap: 2px; min-width: 4.75rem; min-height: 4.75rem; padding: 10px 12px; border-radius: 12px; background: var(--hub-forest); color: #fff; font-variant-numeric: tabular-nums; line-height: 1.1; text-align: center; white-space: nowrap; }
 .hub-leaf-day { font-size: 1.75rem; font-weight: 800; line-height: 1; letter-spacing: -.03em; }
 .hub-leaf-label, .hub-leaf-month { font-size: .8125rem; font-weight: 650; }
-.hub-leaf > time { display: grid; justify-items: center; gap: 2px; }
 
 /* Each section is a band. Its heading stands alone on a phone; from 900px a link the section ends with sits in the heading's row. */
-.public-hub > .programme-section { margin: 0; padding-block: var(--hub-band); scroll-margin-top: var(--f-header, 101px); }
+.public-hub > .programme-section { padding-block: var(--hub-band); }
 .hub-page .f-shell .programme-section > h2 { margin-bottom: clamp(24px, 3vw, 40px); }
 .programme-section > .f-text-link, .programme-more { margin: clamp(22px, 2.6vw, 32px) 0 0; }
 .public-hub > #open-resources { background: #fff; }
@@ -373,13 +374,13 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 /* "Featured" is a second fact after the kind, not part of its name. */
 .programme-type strong { font-weight: 650; color: var(--hub-ink); }
 .programme-type strong::before { content: "\00b7"; margin-right: .5em; font-weight: 400; }
-.programme-org, .programme-access { font-size: .9375rem; color: var(--f-muted); }
+.programme-org { font-size: .9375rem; color: var(--f-muted); }
 .programme-card > .f-text-link { margin-top: var(--f-sp-2); }
 .f-page .programme-locked { margin: calc(-1 * clamp(10px, 1.4vw, 20px)) 0 clamp(24px, 3vw, 36px); font-weight: 600; }
 .public-hub > #opportunities .hub-leaf { background: var(--hub-pastel); color: var(--hub-ink); }
 .public-hub > #opportunities :is(.programme-type, .programme-locked) { color: var(--hub-pastel); }
 .public-hub > #opportunities .programme-type strong { color: #fff; }
-.public-hub > #opportunities :is(.programme-org, .programme-access) { color: var(--hub-on-forest); }
+.public-hub > #opportunities .programme-org { color: var(--hub-on-forest); }
 
 /* Open resources: the library is one sage panel (its link and its eight categories); the network's own resources are
    listed beside it, or the panel takes the row when there are none. */
@@ -398,19 +399,21 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .public-hub > .programme-closing :focus-visible { outline-color: var(--f-ink); }
 
 /* Knowledge: the year as a planner of twelve months on the forest band. A month with a course or a masterclass is a light
-   leaf naming it; the others stay quiet. On a phone only the months with something in them are listed. */
-.year-planner { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.year-month { display: grid; align-content: start; gap: 2px; min-height: 6.5rem; padding: 14px 16px; border-radius: 12px; background: rgba(255, 255, 255, .07); color: var(--hub-on-forest); }
-.year-month:not(.is-course, .is-masterclass) { display: none; }
-.year-month-name { margin-bottom: auto; padding-bottom: var(--f-sp-3); font-size: .9375rem; font-weight: 650; }
+   leaf naming it; the others stay quiet. A phone reads the months that hold something as an agenda, one under the other;
+   from 900px the whole year stands in two rows of six. */
+.year-planner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.year-month { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: baseline; gap: 2px var(--f-sp-3); padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, .07); color: var(--hub-on-forest); }
+.year-month:not(.is-course, .is-masterclass, [aria-current]) { display: none; }
+.year-month > :not(.year-month-name) { grid-column: 2; }
+.year-month-name { grid-row: 1 / span 2; font-size: .9375rem; font-weight: 650; }
 .year-month-name::first-letter { text-transform: uppercase; }
 .year-month-kind { font-size: .875rem; font-weight: 600; }
-.year-month strong { font-size: clamp(1.05rem, 1.35vw, 1.25rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; hyphens: auto; }
+.year-month strong, .year-month.is-masterclass .year-month-kind { font-size: clamp(1.05rem, 1.35vw, 1.25rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
 .year-month.is-course { background: #fff; color: var(--hub-ink); }
 .year-month.is-course .year-month-kind { color: var(--hub-forest); }
 .year-month.is-masterclass { background: var(--hub-pastel); color: var(--hub-ink); }
-.year-month.is-masterclass .year-month-kind { font-size: clamp(1.05rem, 1.35vw, 1.25rem); font-weight: 700; line-height: 1.2; }
-.year-month.is-now { outline: 2px solid #fff; outline-offset: 3px; }
+/* During 2027 the month we are in is ringed (programme-hubs.js marks it aria-current). */
+.year-month[aria-current] { outline: 2px solid #fff; outline-offset: 3px; }
 .year-notes { display: grid; gap: var(--f-sp-1) var(--hub-gap); margin: clamp(20px, 2.4vw, 28px) 0 0; }
 .year-notes p { display: grid; align-content: start; gap: 2px; margin: 0; font-size: .9375rem; line-height: 1.5; }
 .year-notes b { color: #fff; }
@@ -421,7 +424,6 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .public-hub > .programme-action > .f-button { justify-self: start; margin-top: var(--f-sp-3); }
 
 @media(min-width:600px) {
-  .year-planner { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .year-notes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media(min-width:760px) {
@@ -441,14 +443,12 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
   .public-hub > #cases { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; column-gap: var(--hub-gap); align-items: start; }
   .public-hub > #cases > h2 { margin-bottom: 0; }
   .public-hub > #cases > .f-text-link { grid-column: 1; grid-row: 2; justify-self: start; margin: var(--f-sp-4) 0 0; }
-  .public-hub > #cases > :is(.programme-locked, .programme-grid) { grid-column: 2; }
-  .public-hub > #cases > .programme-locked { grid-row: 1; margin: 0 0 var(--f-sp-4); }
-  .public-hub > #cases > .programme-grid { grid-row: 1 / span 3; }
-  .public-hub > #cases > .programme-locked:not([hidden]) + .programme-grid { grid-row: 2 / span 2; }
-  /* The whole year in two rows of six: every month shows, the empty ones quietly. */
-  .year-planner { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-  .year-month:not(.is-course, .is-masterclass) { display: grid; }
-  .year-month { min-height: 8.5rem; }
+  .public-hub > #cases > .programme-grid { grid-column: 2; grid-row: 1 / span 3; }
+  /* The whole year in two rows of six: every month shows, the empty ones quietly, its name over what it holds. */
+  .year-planner { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; }
+  .year-month, .year-month:not(.is-course, .is-masterclass) { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 7rem; padding: 14px 16px; }
+  .year-month > :not(.year-month-name) { grid-column: 1; }
+  .year-month-name { grid-row: auto; margin-bottom: var(--f-sp-3); }
 }
 @media(max-width:700px) {
   .section-footer > div { display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--f-sp-6); }

@@ -230,7 +230,8 @@
     manage.type = 'button';
     let managing = false;
     manage.addEventListener('click', () => { managing = !managing; render(); });
-    section.append(login,manage);
+    // The panel reads: its sentence, the state, then what can be done. The delivered button goes last, so "Unsubscribe" opens under "Manage alerts".
+    section.append(login, manage, button);
     let enabled = false, view = 'loading';
     const render = () => {
       if (view === 'loading') return;
@@ -250,8 +251,7 @@
       login.setAttribute('aria-label',words.subscribe+' · '+words.login);
       const wasHidden = section.hidden;
       section.hidden = false;
-      // A link to the panel (the email's own, or the way back from signing in) lands on it once the news above it is drawn:
-      // gone to earlier, the panel was pushed out of view as the stories arrived.
+      // A link to the panel (the email's own, or the way back from signing in) lands on it once the news above it has its height.
       if (wasHidden && window.location?.hash === '#news-email') firstPages.then(() => section.scrollIntoView({ block: 'start' }));
     };
     async function update(options) {
