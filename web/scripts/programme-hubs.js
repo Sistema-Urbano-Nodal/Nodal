@@ -105,7 +105,7 @@
       link('learnRequest', 'community.html?propose=mentoring#proposals', 'f-button'));
     const more = el('p', 'programme-more');
     more.append(link('learnRecord', 'fiiu.html#materials', 'f-text-link'));
-    hub.append(more);
+    year.append(more);
   }
 
   const types = { job:'resJob', grant:'resGrant', consulting:'resConsulting', open_call:'resCall', fellowship:'resFellowship', project:'resProject', case_study:'resCase', resource:'resResource', learning_circle:'resCircle' };

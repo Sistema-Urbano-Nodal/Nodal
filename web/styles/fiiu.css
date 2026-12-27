@@ -534,7 +534,10 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .public-hub .f-text-link:hover { color: var(--hub-ink); text-decoration-thickness: 3px; }
 .public-hub a.f-text-link:not([target="_blank"])::after { content: "\00a0→"; content: "\00a0→" / ""; }
 .f-page .public-hub > :is(#opportunities, #mentoring) .f-text-link { color: #fff; }
-.public-hub > .programme-section > .f-text-link, .public-hub > .programme-more > .f-text-link { display: inline-block; margin-top: clamp(24px, 3vw, 36px); font-size: 1.05rem; }
+/* The shared blue focus ring falls under 3:1 on the dark and bright-green bands. */
+.public-hub > :is(#opportunities, #mentoring) :focus-visible { outline-color: #fff; }
+.public-hub > .programme-closing :focus-visible { outline-color: var(--f-ink); }
+.public-hub > .programme-section > .f-text-link, .programme-section > .programme-more > .f-text-link { display: inline-block; margin-top: clamp(24px, 3vw, 36px); font-size: 1.05rem; }
 /* Listings: three to a row, type on the band. Whitespace, the kind above the title and the title's weight separate them: no rule. */
 .programme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: clamp(40px, 4.4vw, 64px) clamp(28px, 3.6vw, 52px); margin: 0; }
 .programme-grid:empty { display: none; }
@@ -589,15 +592,11 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
   .resource-shelf > .programme-grid > :first-child:nth-last-child(3), .resource-shelf > .programme-grid > :only-child { grid-column: 1 / -1; }
 }
 /* The page's closing line is a bright green band, as the home page closes its hero with one. */
-.public-hub > :is(.programme-closing, .programme-more) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--f-sp-3) clamp(24px, 4vw, 64px); margin: 0; padding-block: clamp(36px, 4.6vw, 60px); background: #59bc53; color: var(--f-ink); }
+.public-hub > .programme-closing { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--f-sp-3) clamp(24px, 4vw, 64px); margin: 0; padding-block: clamp(36px, 4.6vw, 60px); background: #59bc53; color: var(--f-ink); }
 .f-page .public-hub > .programme-closing > h2 { max-width: none; margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--f-ink); }
-.public-hub > :is(.programme-closing, .programme-more) > .f-text-link { margin: 0; font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: var(--f-ink); text-decoration-color: var(--f-ink); }
+.public-hub > .programme-closing > .f-text-link { margin: 0; font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: var(--f-ink); text-decoration-color: var(--f-ink); }
 /* White on the bright green would fall under 4.5:1: the hover thickens the line instead. */
-.public-hub > :is(.programme-closing, .programme-more) > .f-text-link:hover { color: var(--f-ink); text-decoration-thickness: 3px; }
-/* Knowledge closes on the warm paper instead, as one compact line: it follows the dark mentoring band. */
-.public-hub > .programme-more { justify-content: flex-start; max-width: none; padding-block: clamp(26px, 3vw, 40px); background: var(--hub-beige); }
-.public-hub > .programme-more > .f-text-link { color: #3d5c38; text-decoration-color: #59bc53; }
-.public-hub > .programme-more > .f-text-link:hover { color: var(--hub-ink); text-decoration-color: var(--hub-ink); }
+.public-hub > .programme-closing > .f-text-link:hover { color: var(--f-ink); text-decoration-thickness: 3px; }
 
 /* Knowledge: the year as a schedule on a soft-green sheet. A phone reads two dated lists; from 960px the entries sit
    under a ruler of months, with a faint line at each month's start drawn behind the ruler and the tracks only, so no

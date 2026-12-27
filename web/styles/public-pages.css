@@ -54,12 +54,18 @@
 /* A member's state on the band: the status as a line of its own under the sentence, "manage" as one of the page's links. */
 .community-subscribe [role="status"] { font-size:.875rem; font-weight:600; color:#25341f; }
 .community-subscribe [role="status"]:not(:empty) { margin-top:var(--f-sp-2); }
-.community-manage { border:0; border-radius:0; padding:5px 0; background:transparent; text-decoration:underline; text-decoration-color:#3d5c38; text-decoration-thickness:2px; text-underline-offset:5px; color:#25341f; font:inherit; font-size:.95rem; font-weight:700; cursor:pointer; }
-.community-manage:hover { text-decoration-thickness:3px; }
+.community-subscribe .community-manage { border:0; border-radius:0; padding:5px 0; background:transparent; text-decoration:underline; text-decoration-color:#3d5c38; text-decoration-thickness:2px; text-underline-offset:5px; color:#25341f; font:inherit; font-size:.95rem; font-weight:700; cursor:pointer; }
+.community-subscribe .community-manage:hover { text-decoration-thickness:3px; }
 /* Three columns on the home page's warm paper, top-aligned: each is as tall as what it holds. */
 .community-activity { margin:0; padding-block:var(--hub-band); background:var(--hub-beige); display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:clamp(36px,4vw,56px) clamp(24px,3.4vw,48px); align-items:start; }
 .f-page .community-activity > h2 { grid-column:1/-1; margin-bottom:0; }
 .community-activity article { display:flex; flex-direction:column; align-items:flex-start; min-width:0; }
+/* While Founder applications are paused, the team's column is one line: it runs under the heading and the other two share the row. */
+@media (min-width:621px) {
+  .community-activity:has(.community-status) { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .community-activity article:has(.community-status) { grid-column:1/-1; grid-row:2; flex-direction:row; flex-wrap:wrap; align-items:baseline; gap:0 var(--f-sp-3); }
+  .f-page .community-activity article:has(.community-status) h3 { margin:0; }
+}
 .f-page .community-activity h3 { margin:0 0 var(--f-sp-3); font-size:clamp(1.3rem,1.9vw,1.6rem); font-weight:700; line-height:1.15; letter-spacing:-.015em; color:var(--hub-ink); }
 .community-activity p { margin:0; line-height:1.55; }
 .community-activity time,.community-byline { font-size:.875rem; color:#536759; }
