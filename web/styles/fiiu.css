@@ -535,14 +535,14 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .public-hub a.f-text-link:not([target="_blank"])::after { content: "\00a0→"; content: "\00a0→" / ""; }
 .f-page .public-hub > :is(#opportunities, #mentoring) .f-text-link { color: #fff; }
 .public-hub > .programme-section > .f-text-link, .public-hub > .programme-more > .f-text-link { display: inline-block; margin-top: clamp(24px, 3vw, 36px); font-size: 1.05rem; }
-/* Listings: three to a row, each under the home page's short line, which draws across on hover. */
-.programme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: clamp(36px, 4vw, 56px) clamp(24px, 3.4vw, 48px); margin: 0; }
+/* Listings: three to a row, type on the band. Whitespace, the kind above the title and the title's weight separate them: no rule. */
+.programme-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 17.5rem), 1fr)); gap: clamp(40px, 4.4vw, 64px) clamp(28px, 3.6vw, 52px); margin: 0; }
 .programme-grid:empty { display: none; }
-.programme-card { position: relative; display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: var(--f-sp-1); padding-top: 22px; }
-.programme-card::before { content: ""; position: absolute; top: 0; left: 0; width: 44px; height: 2px; background: var(--hub-ink); transition: width .55s cubic-bezier(.16, 1, .3, 1), background-color .3s ease; }
-.programme-card:hover::before { width: 100%; background: #59bc53; }
-.public-hub > :is(#opportunities, #mentoring) .programme-card::before { background: var(--hub-pastel); }
-.f-page .programme-card h3 { margin: var(--f-sp-1) 0 var(--f-sp-1); font-size: clamp(1.15rem, 1.5vw, 1.3rem); font-weight: 700; line-height: 1.28; letter-spacing: -.01em; overflow-wrap: anywhere; color: var(--hub-ink); }
+/* A section's message (none open today, or a failed read with its retry) reads as one line across the band. */
+.programme-grid > p { grid-column: 1 / -1; margin: 0; font-size: 1.05rem; }
+.programme-grid:has(> button) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--f-sp-3) var(--f-sp-5); }
+.programme-card { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; gap: var(--f-sp-1); }
+.f-page .programme-card h3 { margin: 2px 0 var(--f-sp-1); font-size: clamp(1.15rem, 1.5vw, 1.3rem); font-weight: 700; line-height: 1.28; letter-spacing: -.01em; overflow-wrap: anywhere; color: var(--hub-ink); }
 .programme-card p { margin: 0; }
 .programme-type, .programme-date { font-size: var(--f-fs-hint); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #3d5c38; }
 .programme-type { display: flex; flex-wrap: wrap; gap: 0 .45em; }
@@ -550,47 +550,59 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .programme-type strong { font-weight: 700; color: var(--f-ink); }
 .programme-type strong::before { content: "\00b7"; margin-right: .45em; font-weight: 400; color: var(--f-muted); }
 .programme-org, .programme-close, .programme-access { font-size: .9rem; color: var(--f-muted); }
-/* The deadline is the listing's figure: a small label over the date set large. */
-.programme-card .programme-close { display: grid; gap: 0; margin-top: var(--f-sp-3); }
+/* A deadline is one small line under the organisation: "Closes" and the date. */
+.programme-card .programme-close { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; margin-top: var(--f-sp-1); }
 .programme-close > span { font-size: var(--f-fs-hint); font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
-.programme-close time { font-size: clamp(1.35rem, 1.9vw, 1.65rem); font-weight: 800; line-height: 1.2; letter-spacing: -.01em; color: var(--f-ink); font-variant-numeric: tabular-nums; }
+.programme-close time { font-weight: 700; color: var(--f-ink); font-variant-numeric: tabular-nums; }
+/* On the Founders' band the date opens the listing, as an agenda: "Closes", then the day large in pastel green with the
+   month and year beside it. A listing without a deadline has no date block. */
+.public-hub > #opportunities .programme-card .programme-close { order: -1; display: grid; gap: 8px; margin: 0 0 var(--f-sp-4); }
+.public-hub > #opportunities .programme-when { display: flex; align-items: flex-end; gap: .4rem; }
+.public-hub > #opportunities .programme-day { font-size: clamp(3rem, 4.6vw, 4.25rem); font-weight: 800; line-height: .8; letter-spacing: -.04em; color: var(--hub-pastel); }
+.public-hub > #opportunities .programme-month { padding-bottom: .05em; font-size: 1.05rem; font-weight: 650; line-height: 1.15; color: #fff; }
 .programme-card > .f-text-link { margin-top: auto; padding-top: var(--f-sp-4); }
 .public-hub > :is(#opportunities, #mentoring) :is(.programme-type, .programme-locked) { color: var(--hub-pastel); }
 .public-hub > #opportunities .programme-type strong { color: #fff; }
 .public-hub > #opportunities .programme-type strong::before { color: #9fb09a; }
 .public-hub > #opportunities :is(.programme-org, .programme-close, .programme-access) { color: #c5cfc1; }
-.public-hub > #opportunities .programme-close time { color: #fff; }
 .f-page .programme-locked { margin: calc(-1 * clamp(16px, 2vw, 28px)) 0 clamp(28px, 3.4vw, 44px); font-weight: 600; }
 /* A section holding one listing gives it a readable measure and a larger title instead of a third of the row. */
 .programme-grid > article:only-child { max-width: 46rem; }
 .f-page .programme-grid > article:only-child h3 { font-size: clamp(1.35rem, 2.2vw, 1.75rem); line-height: 1.2; }
-/* The open library: its name and link on the left, its eight categories as a block of soft-green tiles on the right,
-   then the network's own resources under the short line. */
-.resource-library { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0 clamp(24px, 4vw, 64px); align-items: start; }
-.resource-library > * { grid-column: 1 / -1; }
-.f-page .resource-library > h3 { grid-column: 1; grid-row: 1; margin: 0; font-size: clamp(1.35rem, 2.1vw, 1.75rem); font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--hub-ink); }
-.resource-library > .f-text-link { grid-column: 1; grid-row: 2; justify-self: start; margin-top: var(--f-sp-4); font-size: 1.05rem; }
-.resource-library > .f-buc { grid-column: 2; grid-row: 1 / span 3; margin: 0; }
+/* The open library: "Publications and guides", its link and its eight categories as a plain list in two columns on the
+   left; the network's own resources beside them on wide screens, under them on narrower ones. */
+.resource-library { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0 clamp(32px, 5vw, 80px); align-items: start; }
+.f-page .resource-library > h3 { margin: 0; font-size: clamp(1.35rem, 2.1vw, 1.75rem); font-weight: 700; line-height: 1.2; letter-spacing: -.01em; color: var(--hub-ink); }
+.resource-library > .f-text-link { justify-self: start; margin-top: var(--f-sp-3); font-size: 1.05rem; }
+.resource-library > .f-buc { margin: clamp(20px, 2.4vw, 28px) 0 0; }
 .resource-library > .f-buc:empty { display: none; }
-.resource-library > .programme-locked { margin: clamp(40px, 5vw, 64px) 0 0; }
-.resource-library > .programme-grid { margin-top: clamp(48px, 5.5vw, 72px); }
-.public-hub .resource-library .buc-list.is-links { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 0; }
-.public-hub .resource-library .buc-list.is-links .buc-link { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--f-sp-2); width: 100%; min-height: 92px; padding: 14px 16px; background: var(--hub-soft); color: var(--hub-ink); font-weight: 700; line-height: 1.3; text-decoration: none; transition: background-color .2s ease; }
-.public-hub .resource-library .buc-list.is-links .buc-link:hover { background: var(--hub-pastel); }
-.public-hub .resource-library .buc-list.is-links .buc-link::after { color: #3d5c38; }
+.resource-shelf { min-width: 0; margin-top: clamp(44px, 5vw, 64px); }
+.public-hub .resource-library .buc-list.is-links { display: grid; grid-template-columns: repeat(4, minmax(0, max-content)); gap: 0 clamp(24px, 3vw, 44px); margin: 0; }
+.public-hub .resource-library .buc-list.is-links .buc-link { min-height: 44px; padding-block: 8px; font-size: 1rem; font-weight: 650; line-height: 1.35; color: #3d5c38; text-decoration-color: #59bc53; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+.public-hub .resource-library .buc-list.is-links .buc-link:hover { color: var(--hub-ink); }
+@media(min-width:1024px) {
+  .resource-library { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); grid-template-rows: auto auto 1fr; }
+  .resource-library > :is(h3, .f-text-link, .f-buc) { grid-column: 1; }
+  .resource-library > .resource-shelf { grid-column: 2; grid-row: 1 / span 3; margin-top: 6px; }
+  .public-hub .resource-library .buc-list.is-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resource-shelf > .programme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resource-shelf > .programme-grid > :first-child:nth-last-child(3), .resource-shelf > .programme-grid > :only-child { grid-column: 1 / -1; }
+}
 /* The page's closing line is a bright green band, as the home page closes its hero with one. */
 .public-hub > :is(.programme-closing, .programme-more) { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--f-sp-3) clamp(24px, 4vw, 64px); margin: 0; padding-block: clamp(36px, 4.6vw, 60px); background: #59bc53; color: var(--f-ink); }
 .f-page .public-hub > .programme-closing > h2 { max-width: none; margin: 0; font-size: clamp(1.5rem, 2.6vw, 2.1rem); font-weight: 700; line-height: 1.1; letter-spacing: -.02em; color: var(--f-ink); }
 .public-hub > :is(.programme-closing, .programme-more) > .f-text-link { margin: 0; font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: var(--f-ink); text-decoration-color: var(--f-ink); }
-.public-hub > :is(.programme-closing, .programme-more) > .f-text-link:hover { color: #fff; text-decoration-color: #fff; }
-/* Knowledge closes on the warm paper instead: it follows the dark mentoring band. */
-.public-hub > .programme-more { justify-content: flex-start; max-width: none; background: var(--hub-beige); }
+/* White on the bright green would fall under 4.5:1: the hover thickens the line instead. */
+.public-hub > :is(.programme-closing, .programme-more) > .f-text-link:hover { color: var(--f-ink); text-decoration-thickness: 3px; }
+/* Knowledge closes on the warm paper instead, as one compact line: it follows the dark mentoring band. */
+.public-hub > .programme-more { justify-content: flex-start; max-width: none; padding-block: clamp(26px, 3vw, 40px); background: var(--hub-beige); }
 .public-hub > .programme-more > .f-text-link { color: #3d5c38; text-decoration-color: #59bc53; }
 .public-hub > .programme-more > .f-text-link:hover { color: var(--hub-ink); text-decoration-color: var(--hub-ink); }
 
 /* Knowledge: the year as a schedule on a soft-green sheet. A phone reads two dated lists; from 960px the entries sit
-   under a ruler of months, with a faint line at each month's start. */
-.programme-year { --lane: 10rem; position: relative; display: grid; gap: 0; }
+   under a ruler of months, with a faint line at each month's start drawn behind the ruler and the tracks only, so no
+   label crosses one. A course takes exactly its two months; a masterclass mark and its month stay in their column. */
+.programme-year { --lane: 10rem; display: grid; gap: 0; }
 .programme-months, .programme-track { margin: 0; padding: 0; list-style: none; }
 .programme-months, .programme-track.is-marks { display: none; }
 .programme-lane { display: grid; gap: var(--f-sp-3); min-width: 0; padding-block: clamp(20px, 2.4vw, 30px); scroll-margin-top: calc(var(--f-header, 101px) + 16px); }
@@ -599,32 +611,49 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .programme-lane > p { margin: 0; }
 .programme-lane > .programme-access { color: var(--hub-ink-2); }
 .programme-track { display: grid; gap: 3px; }
-/* A course is a dark-green plate pinned to its month: as wide as its words, so it does not suggest a length. */
+/* A course is a dark-green plate on its months. */
 .course-date { display: grid; grid-template-columns: 8rem minmax(0, 1fr); align-items: baseline; gap: var(--f-sp-3); padding: 14px 18px; background: #3d5c38; color: #fff; }
 .course-date .programme-date { color: var(--hub-pastel); }
 .course-date strong { font-size: clamp(1.15rem, 1.5vw, 1.3rem); font-weight: 700; line-height: 1.25; color: #fff; }
 .programme-months-text { font-size: 1.05rem; font-weight: 650; color: var(--hub-ink); }
+.programme-mark-short { display: none; }
 .is-m1{--m:1}.is-m2{--m:2}.is-m3{--m:3}.is-m4{--m:4}.is-m5{--m:5}.is-m6{--m:6}.is-m7{--m:7}.is-m8{--m:8}.is-m9{--m:9}.is-m10{--m:10}.is-m11{--m:11}.is-m12{--m:12}
 @media(min-width:960px) {
-  .programme-year::before { content: ""; position: absolute; top: 0; bottom: 0; left: var(--lane); right: 0; pointer-events: none; background: repeating-linear-gradient(90deg, rgba(61, 92, 56, .16) 0 1px, transparent 1px calc(100% / 12)); }
-  .programme-months, .programme-track, .programme-track.is-marks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; }
-  .programme-months { margin-left: var(--lane); padding-bottom: var(--f-sp-3); border-bottom: 2px solid var(--hub-ink); font-size: var(--f-fs-hint); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hub-ink); }
+  .programme-months, .programme-track, .programme-track.is-marks { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; background: repeating-linear-gradient(90deg, rgba(61, 92, 56, .2) 0 1px, transparent 1px calc(100% / 12)); }
+  .programme-months { padding-block: 6px var(--f-sp-3); border-bottom: 2px solid var(--hub-ink); font-size: var(--f-fs-hint); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--hub-ink); }
   .programme-months > li { padding-left: var(--f-sp-2); }
-  .programme-lane { grid-template-columns: var(--lane) minmax(0, 1fr); gap: var(--f-sp-3) 0; align-items: center; }
-  .programme-lane > :not(h3) { grid-column: 2; }
-  .programme-lane > h3 { grid-row: 1; align-self: start; padding-right: var(--f-sp-4); }
-  .programme-lane > .programme-access { padding-left: var(--f-sp-2); }
-  .programme-track > li { grid-row: 1; grid-column: var(--m) / span 3; min-width: 0; }
-  .course-date { display: grid; justify-self: start; width: max-content; max-width: 100%; grid-template-columns: minmax(0, 1fr); gap: 2px; margin-left: 4px; }
-  .programme-track.is-marks > li { display: grid; justify-items: start; gap: var(--f-sp-2); padding-left: var(--f-sp-2); font-size: .95rem; font-weight: 700; color: var(--hub-ink); text-transform: capitalize; }
+  /* Up to 1200px a lane's name stands over its track, which takes the full width; wider, it sits in the lane's own column. */
+  .programme-lane { gap: var(--f-sp-3) 0; padding-block: clamp(18px, 2vw, 26px) 0; }
+  .programme-track { padding-block: 14px 18px; }
+  .programme-lane > .programme-access { padding: 0 0 var(--f-sp-3) var(--f-sp-2); }
+  .programme-track > li { grid-row: 1; grid-column: var(--m) / span 2; min-width: 0; }
+  /* It starts on its month's line and stops just short of the line two months on, so two courses in a row stay two. */
+  .course-date { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 4px; height: 100%; margin-right: 4px; padding: 12px 12px 14px; }
+  .course-date .programme-date { font-size: .75rem; letter-spacing: .04em; }
+  .course-date strong { font-size: clamp(1rem, 1.35vw, 1.3rem); overflow-wrap: break-word; hyphens: auto; }
+  .programme-track.is-marks > li { grid-column: var(--m) / span 1; display: grid; justify-items: start; gap: var(--f-sp-2); padding-left: 6px; font-size: .8125rem; font-weight: 700; line-height: 1.2; color: var(--hub-ink); text-transform: capitalize; }
   .programme-track.is-marks > li::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #59bc53; border: 2px solid var(--hub-ink); }
+  .programme-mark-long { display: none; }
+  .programme-mark-short { display: inline; }
   /* The ruler shows the months; the sentence stays for a screen reader. */
   .programme-months-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
-/* Mentoring is for Founders: the dark band, its sentence and its request side by side. */
-.public-hub > .programme-action { display: grid; gap: var(--f-sp-3) clamp(24px, 5vw, 80px); align-items: center; }
-.f-page .public-hub > .programme-action > h2 { margin: 0; }
-.public-hub > .programme-action > p { margin: 0; max-width: 46ch; font-size: clamp(1.05rem, 1.4vw, 1.25rem); line-height: 1.5; color: #d5dcd3; }
+@media(min-width:1200px) {
+  .programme-months { margin-left: var(--lane); }
+  .programme-lane { grid-template-columns: var(--lane) minmax(0, 1fr); padding-block: 0; }
+  .programme-lane > :not(h3) { grid-column: 2; }
+  .programme-lane > h3 { grid-row: 1; align-self: start; padding: 20px var(--f-sp-4) 0 0; }
+  .programme-track { padding-block: 22px 26px; }
+}
+@media(min-width:1280px) {
+  .programme-mark-long { display: inline; }
+  .programme-mark-short { display: none; }
+}
+/* Mentoring is for Founders: a compact call on the dark band, its heading and line on the left and its request on the
+   right, in the proportions of the home page's call bands; stacked on a phone. */
+.public-hub > .programme-action { display: grid; gap: var(--f-sp-2) clamp(24px, 5vw, 80px); align-items: center; padding-block: clamp(36px, 4.4vw, 56px); }
+.f-page .public-hub > .programme-action > h2 { margin: 0; font-size: clamp(1.6rem, 2.8vw, 2.4rem); line-height: 1.08; letter-spacing: -.02em; }
+.public-hub > .programme-action > p { margin: 0; max-width: 46ch; font-size: clamp(1rem, 1.3vw, 1.15rem); line-height: 1.5; color: #d5dcd3; }
 .public-hub > .programme-action > .f-button { justify-self: start; margin-top: var(--f-sp-3); }
 @media(min-width:760px) {
   .public-hub > .programme-action { grid-template-columns: minmax(0, 1fr) auto; }
@@ -638,31 +667,34 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
   .programme-section:has(> :is(.programme-grid, .programme-year)) > h2 { grid-column: 1; }
   .programme-section:has(> :is(.programme-grid, .programme-year)) > .f-text-link { grid-column: 2; grid-row: 1; margin-top: 0; }
 }
+/* Cases with one or two listings: the heading and its link on the left, the listings on the right, so the band is not
+   half empty. Three keep the three columns. */
+@media(min-width:1024px) {
+  .public-hub > #cases:has(> .programme-grid > article):not(:has(> .programme-grid > article:nth-of-type(3))) { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: clamp(32px, 5vw, 80px); align-items: start; }
+  .public-hub > #cases:has(> .programme-grid > article):not(:has(> .programme-grid > article:nth-of-type(3))) > h2 { grid-column: 1; grid-row: 1; margin-bottom: 0; }
+  .public-hub > #cases:has(> .programme-grid > article):not(:has(> .programme-grid > article:nth-of-type(3))) > .f-text-link { grid-column: 1; grid-row: 2; justify-self: start; margin-top: clamp(20px, 2.4vw, 28px); }
+  .public-hub > #cases:has(> .programme-grid > article):not(:has(> .programme-grid > article:nth-of-type(3))) > .programme-locked { grid-column: 1; grid-row: 3; margin: var(--f-sp-4) 0 0; }
+  .public-hub > #cases:has(> .programme-grid > article):not(:has(> .programme-grid > article:nth-of-type(3))) > .programme-grid { grid-column: 2; grid-row: 1 / span 3; margin-top: 8px; }
+  .public-hub > #cases .programme-grid > article:only-child { max-width: none; }
+}
 /* Between a phone and a wide screen, three listings read as one lead and two below it, not two and an orphan. */
 /* Three columns of 17.5rem need about 1000px of page, so the two-column layout holds up to there. */
 @media(min-width:620px) and (max-width:1023px) {
   .programme-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .programme-grid > :first-child:nth-last-child(3), .programme-grid > :only-child { grid-column: 1 / -1; }
-  .resource-library { grid-template-columns: minmax(0, 1fr); }
-  .resource-library > :is(h3, .f-text-link, .f-buc) { grid-column: 1; grid-row: auto; }
-  .resource-library > .f-buc { margin-top: var(--f-sp-5); }
 }
 @media(max-width:700px) {
   /* One column: the title and a long translated button label get the band's full width. */
   .public-hub .f-hub-intro { grid-template-columns: minmax(0, 1fr); gap: 0; min-height: 0; padding-block: 36px 44px; }
   .public-hub[data-hub="community"] .hub-art { grid-row: 1; justify-self: start; height: 132px; margin-bottom: var(--f-sp-4); }
-  /* The map stays behind the title, cropped by the band's right edge, fainter so the title reads over it. */
-  .public-hub .f-hub-intro > .hub-map { top: 6%; right: -24%; height: 150%; opacity: .7; }
-  .public-hub[data-hub="resources"] .f-hub-intro { padding-block: 48px 64px; }
+  /* The map is a small artwork of its own above the kicker, as the Community illustration is: never behind the text. */
+  .public-hub .f-hub-intro > .hub-map { position: relative; grid-row: 1; top: auto; right: auto; justify-self: start; height: 150px; margin-bottom: var(--f-sp-4); }
+  .public-hub .hub-map > .hub-art { opacity: .55; }
   .public-hub[data-hub="knowledge"] .f-hub-intro { grid-template-columns: minmax(0, 1fr); padding-inline-end: var(--hub-pad); padding-block: 0 44px; }
   .public-hub[data-hub="knowledge"] .f-hub-intro > div { padding-block: 28px 0; }
   .public-hub[data-hub="knowledge"] .hub-art { grid-row: 1; width: calc(100% + 2 * var(--f-gutter)); max-width: none; height: 170px; min-height: 0; margin-inline: calc(-1 * var(--f-gutter)); }
   .public-hub .hub-kicker { font-size: .75rem; letter-spacing: .12em; }
-  .resource-library { grid-template-columns: minmax(0, 1fr); }
-  .resource-library > :is(h3, .f-text-link, .f-buc) { grid-column: 1; grid-row: auto; }
-  .resource-library > .f-buc { margin-top: var(--f-sp-5); }
   .public-hub .resource-library .buc-list.is-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .public-hub .resource-library .buc-list.is-links .buc-link { min-height: 64px; }
   .course-date { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   .section-footer > div { display: grid; grid-template-columns: repeat(2, max-content); gap: 0 var(--f-sp-6); }
 }

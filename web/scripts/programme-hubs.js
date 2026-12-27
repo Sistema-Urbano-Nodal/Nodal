@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const { el, tr, link, button, api, locale, rows } = window.Fiiu;
+  const { el, tr, t, link, button, api, locale, rows } = window.Fiiu;
   const paused = document.documentElement?.dataset?.enrollment === 'paused';
   Object.assign(rows, {
     resLoadError: ['We could not load these listings. Try again.','No pudimos cargar estas publicaciones. Intenta de nuevo.','Não foi possível carregar estas publicações. Tente novamente.'],
@@ -36,6 +36,8 @@
     learnRequest:['Request mentoring','Solicitar mentoría','Solicitar mentoria'], learnGo:['Go to courses','Ir a los cursos','Ir para os cursos'],
     learnRecord:['Festival recordings','Grabaciones del festival','Gravações do festival']
   });
+  // fiiu-ui.js labelled the page before these rows existed: the intro's button, which the page delivers, takes its label now.
+  for (const node of document.querySelectorAll?.('.programme-intro-copy > .f-button[data-fiiu-text]') || []) node.textContent = t(node.dataset.fiiuText);
 
   function section(parent, id, title) {
     const node = el('section', 'programme-section');
@@ -90,7 +92,9 @@
       const months = new Intl.DateTimeFormat(window.nodalI18n?.lang || 'en', { month: 'long', timeZone: 'UTC' });
       for (const [node, month, style] of labels) {
         const full = months.format(new Date(Date.UTC(2027, month - 1, 15)));
-        node.textContent = style === 'short' ? full.slice(0, 3) : full;
+        // A masterclass mark carries the full name and its first three letters: a narrow month column shows the short one.
+        if (style === 'short') node.textContent = full.slice(0, 3);
+        else node.replaceChildren(el('span', 'programme-mark-long', full), el('span', 'programme-mark-short', full.slice(0, 3)));
       }
     };
     name();
@@ -116,7 +120,12 @@
       const line = el('p','programme-close');
       // Legacy date-only fields use a UTC boundary. All other deadlines fall on their Lima calendar day.
       const utcDate = /^\d{4}-\d{2}-\d{2}(?:T(?:00:00:00(?:\.000)?|23:59:59\.999)Z)?$/.test(item.deadlineAt);
-      const when = el('time','',new Intl.DateTimeFormat(locale(),{dateStyle:'medium',timeZone:utcDate?'UTC':'America/Lima'}).format(date));
+      const zone = utcDate ? 'UTC' : 'America/Lima';
+      // The day and the month with its year are set apart, so the Founders' band can set the day large at the top of the listing;
+      // elsewhere they read as one small line. The space opening the month keeps the text one date for a screen reader.
+      const when = el('time','programme-when');
+      when.append(el('span','programme-day',new Intl.DateTimeFormat(locale(),{day:'numeric',timeZone:zone}).format(date)),
+        el('span','programme-month',' ' + new Intl.DateTimeFormat(locale(),{month:'short',year:'numeric',timeZone:zone}).format(date)));
       when.dateTime = item.deadlineAt;
       line.append(tr('span','resDeadline'),when); node.append(line);
     }
@@ -165,7 +174,10 @@
     const libraryLink = link('bucLibrary','https://buc.sistemaurbano.org/','f-text-link');
     library.append(libraryLink,publications);
     window.Buc?.mount(publications, {context:'resources', limit:6});
-    listings(library,'resource');
+    // The network's own resources stand on a shelf of their own, beside the library's categories on a wide screen.
+    const shelf = el('div','resource-shelf');
+    library.append(shelf);
+    listings(shelf,'resource');
     const cases = section(hub,'cases','resCases');
     listings(cases,'case_study,project');
     cases.append(link('resNoCases','community.html?propose=resource#proposals','f-text-link'));
@@ -177,14 +189,20 @@
   window.renderProgrammeHub = (hub, page) => {
     const intro = hub.querySelector('.f-hub-intro');
     const heading = hub.querySelector('h1');
-    const copy = el('div', 'programme-intro-copy');
     const knowledge = page === 'knowledge';
-    // The kicker line the page delivers above the title moves into the same column.
-    const kicker = intro.querySelector('.hub-kicker');
-    if (kicker) copy.append(kicker);
-    copy.append(heading,
-      link(knowledge ? 'learnCalendar' : 'resAdd',knowledge ? '#calendar' : 'community.html?propose=resource#proposals','f-button'));
-    intro.prepend(copy);
+    // The page delivers the intro's column (kicker, title, button) in its HTML, so the band keeps its layout when this runs;
+    // the button's label is set here, once its row exists. An older cached page gets the column built.
+    const delivered = intro.querySelector('.programme-intro-copy');
+    const action = delivered?.querySelector('.f-button');
+    if (action) action.textContent = t(action.dataset.fiiuText);
+    else {
+      const copy = delivered || el('div', 'programme-intro-copy');
+      const kicker = intro.querySelector('.hub-kicker');
+      if (kicker && !delivered) copy.append(kicker);
+      if (!delivered) copy.append(heading);
+      copy.append(link(knowledge ? 'learnCalendar' : 'resAdd',knowledge ? '#calendar' : 'community.html?propose=resource#proposals','f-button'));
+      if (!delivered) intro.prepend(copy);
+    }
     if (knowledge) calendar(hub); else resources(hub);
   };
 })();
