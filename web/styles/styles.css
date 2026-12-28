@@ -924,8 +924,6 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 
 /* payments page */
 .pay-page { background: var(--plaster); }
-/* these pages have no animated logo mark, so give the bar comparable height */
-.pay-page .navbar, .profile-page .navbar { padding-top: 18px; padding-bottom: 18px; }
 
 /* page hero */
 .pay-hero { position: relative; padding: clamp(60px, 9vh, 110px) 0 clamp(36px, 5vh, 60px); border-bottom: 1px solid var(--hairline); }

@@ -116,3 +116,20 @@ test('the festival page asks for the programme while its scripts download, in th
   assert.ok(call,'fiiu-ui.js api() is where the read happens');
   assert.doesNotMatch(call,/\b(?:mode|credentials|cache|integrity)\s*:/,'a GET keeps the defaults the preload was made with');
 });
+
+test('every page with the site header shows the node logo beside the wordmark, so the bar is the same height everywhere',()=>{
+  const withHeader=pages().filter(([,html])=>/<header class="navbar"/.test(html));
+  assert.ok(withHeader.length>=18,'the site header is on the public, account and organiser pages');
+  for(const [name,html] of withHeader){
+    // The mark is either drawn by script.js into the empty #net, or delivered as a finished drawing (Founders, opportunities).
+    assert.match(html,/<a class="brand"[^>]*>\s*<svg (?:id="net" )?class="brand-mark" viewBox="0 0 120 130" aria-hidden="true">[\s\S]*?<\/svg>\s*<img class="brand-wordmark"/,name+' has the mark before the wordmark');
+    if(html.includes('<svg id="net"'))assert.match(html,/<script defer src="script\.js\?v=\d+"><\/script>/,name+' loads the script that draws the mark');
+    else assert.match(html,/<svg class="brand-mark"[^>]*>\s*<g\b/,name+' delivers the drawing itself');
+  }
+  // Sign-in, payments and the public profile once showed the wordmark alone. They name themselves, so the mark is drawn once
+  // and then stays still: only the home page keeps it floating.
+  const named=Object.fromEntries(withHeader);
+  for(const [name,page] of [['login.html','login'],['payments.html','payments'],['profile.html','profile']])assert.match(named[name],new RegExp(`<body class="[^"]+" data-page="${page}">`),name);
+  // No page pads the bar to make up for a missing mark.
+  assert.doesNotMatch(readFileSync(path.join(ROOT,'web/styles/styles.css'),'utf8'),/\.(?:pay|profile|auth)-page \.navbar/);
+});
