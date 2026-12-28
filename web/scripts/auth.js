@@ -105,10 +105,11 @@
     signingIn:['Signing in…','Entrando…','Entrando…'],
     creating:['Creating account…','Creando cuenta…','Criando conta…'],
     forms:['Sign-in forms','Formularios de acceso','Formulários de acesso'],
+    showPassword:['Show password','Mostrar contraseña','Mostrar senha'],
   };
   const t = key => messages[key][({en:0,es:1,pt:2})[window.nodalI18n?.lang]??0];
   const $ = id => document.getElementById(id);
-  const feedback = new Map(), forms = [];
+  const feedback = new Map(), forms = [], eyes = [];
   // login.html names the region around both forms in English; like the submit labels, its name follows the page language here.
   const region = {node:document.querySelector('.auth-grid'),label:'forms'};
   const nameRegion = () => region.node?.setAttribute('aria-label',t(region.label));
@@ -117,6 +118,7 @@
     document.title = t($('signupForm').hidden ? 'signIn' : 'create') + ' · NODAL';
     feedback.forEach((key,node)=>{node.textContent=t(key);});
     forms.forEach(state=>{state.submit.textContent=t(state.busy?state.pendingLabel:state.label);});
+    eyes.forEach(eye=>eye.button.setAttribute('aria-label',t(eye.label)));
   };
   // Good news reads as good news, not in the red error box.
   const okKeys = new Set(['confirmation','confirmed']);
@@ -172,6 +174,8 @@
     forms.push(state);
     form.addEventListener('submit',async event=>{
       event.preventDefault();if(state.busy)return;clear(state);
+      // What was typed goes back behind dots before it is sent, so it is not left readable on the screen.
+      eyes.forEach(eye=>eye.show(false));
       if(signup&&name.value.trim().length<2){show(state.error,'name',name);return;}
       if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.value.trim())){show(state.error,'email',email);return;}
       // Existing account passwords must not be rejected by a new signup policy.
@@ -209,6 +213,13 @@
     });
     state.submit.disabled=false;
   }
+  // The eye in a password field shows what was typed. Its name stays "Show password"; aria-pressed says whether it is on.
+  function eye(prefix){
+    const button=$(prefix+'PasswordToggle'),input=$(prefix+'Password');if(!button||!input)return;
+    const show=on=>{input.type=on?'text':'password';button.setAttribute('aria-pressed',String(on));};
+    button.addEventListener('click',()=>show(input.type==='password'));eyes.push({button,show,label:'showPassword'});
+  }
+  eye('login');eye('signup');
   setup(false);setup(true);window.nodalI18n?.onChange(render);
   function selectForm(signup, focus) {
     $('loginForm').hidden = signup;

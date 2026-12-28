@@ -171,3 +171,26 @@ test('the Knowledge photograph is delivered large enough for sharp screens and c
   assert.match(credit,/href="https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/"[^>]*>CC BY-SA 4\.0</);
   assert.match(readFileSync(path.join(ROOT,'web/scripts/fiiu-ui.js'),'utf8'),/photoCropped:\['Photo, cropped','Foto recortada','Foto recortada'\]/);
 });
+
+test('the sign-in page stands its forms beside the network of cities, and offers only what it can do',()=>{
+  const read=file=>readFileSync(path.join(ROOT,file),'utf8');
+  const html=read('web/pages/login.html'),strings=read('web/scripts/recovery-i18n.js'),home=read('web/scripts/i18n.js');
+  assert.match(html,/<aside class="auth-panel">\s*<div class="auth-map" aria-hidden="true">/);
+  // The panel draws the same network as the Resources page: one set of cities, so the two cannot drift apart.
+  const network=page=>page.match(/<svg class="(?:hub|auth)-net" viewBox="0 0 1953 2385">([\s\S]*?)<\/svg>/)?.[1];
+  assert.ok(network(html)?.includes('<circle'),'the panel has the network');
+  assert.equal(network(html),network(read('web/pages/resources.html')));
+  // Its sentence about NODAL is the home page's own, word for word in the three languages: nothing new is claimed here.
+  const about=strings.match(/\n\s*about:\['([^']+)','([^']+)','([^']+)'\]/)?.slice(1);
+  assert.ok(about,'the about row');
+  assert.equal(about[0],read('web/pages/index.html').match(/data-i18n="home\.about1">([^<]+)</)[1]);
+  assert.deepEqual(about.slice(1),[...home.matchAll(/'home\.about1': "([^"]+)"/g)].map(([,text])=>text));
+  assert.ok(html.includes(`<p data-recovery-text="about">${about[0]}</p>`),'the page delivers the English before the scripts run');
+  // Every field has its own label, and each password field its eye: a button that never submits the form.
+  for(const id of ['loginEmail','loginPassword','signupName','signupEmail','signupPassword'])assert.match(html,new RegExp(`<label for="${id}" data-i18n="a\\.[a-z]+">[^<]+</label>`),id);
+  for(const form of ['login','signup'])assert.ok(html.includes(`<button type="button" class="auth-eye" id="${form}PasswordToggle" aria-controls="${form}Password" aria-pressed="false" aria-label="Show password">`),form);
+  for(const key of ['signinLede','signupLede'])assert.match(strings,new RegExp(`\\n\\s*${key}:\\['[^']+','[^']+','[^']+'\\]`),key);
+  // No sign-in with another service and no "keep me signed in": the server has neither.
+  assert.doesNotMatch(html,/google|type="checkbox"/i);
+});
+

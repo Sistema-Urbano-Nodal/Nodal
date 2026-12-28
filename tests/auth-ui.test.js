@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../web/scripts/auth.js',import.meta.url),'utf8');
 function harness(reply=async()=>({ok:true,status:200,data:{user:{id:'u1'}}}),search='',storage=null,hash='',now=null){
  const nodes={},listeners=[],requests=[];let assigned='',timeout;
- for(const id of ['loginForm','signupForm','loginError','signupError','loginEmail','loginPassword','signupName','signupEmail','signupPassword','signupLink','paymentNext'])nodes[id]={id,value:'',textContent:'',hidden:true,listeners:{},dataset:{},classes:new Set(),classList:{toggle(k,on){on?nodes[id].classes.add(k):nodes[id].classes.delete(k);}},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},addEventListener(k,f){this.listeners[k]=f;},focus(){this.focused=true;},select(){this.selected=true;}};
+ for(const id of ['loginForm','signupForm','loginError','signupError','loginEmail','loginPassword','signupName','signupEmail','signupPassword','signupLink','paymentNext','loginPasswordToggle','signupPasswordToggle'])nodes[id]={id,value:'',textContent:'',hidden:true,listeners:{},dataset:{},classes:new Set(),classList:{toggle(k,on){on?nodes[id].classes.add(k):nodes[id].classes.delete(k);}},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},addEventListener(k,f){this.listeners[k]=f;},focus(){this.focused=true;},select(){this.selected=true;}};
  for(const id of ['loginForm','signupForm']){nodes[id].button={disabled:true,textContent:'',dataset:{},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},focus(){this.focused=true;}};nodes[id].querySelector=()=>nodes[id].button;}
  nodes.authGrid={setAttribute(k,v){this[k]=v;}};
  const context={document:{getElementById:id=>nodes[id],querySelector:selector=>selector==='.auth-grid'?nodes.authGrid:null,body:{}},URL,URLSearchParams,Error,window:{addEventListener(type,fn){this[type]=fn;},nodalI18n:{lang:'en',onChange:f=>listeners.push(f)}},location:{origin:'https://nodal.test',pathname:'/login.html',search,hash,assign:path=>assigned=path},history:{calls:[],replaceState(state,title,url){this.calls.push(url);}},...(storage?{localStorage:storage}:{}),...(now?{Date:{now}}:{}),AbortSignal:{timeout:ms=>{timeout=ms;return{timeout:ms};}},fetch:async(path,options)=>{requests.push({path,options,body:JSON.parse(options.body)});const result=await reply(path,options);return{ok:result.ok,status:result.status,json:async()=>{if(result.jsonError)throw result.jsonError;return result.data;}};}};
@@ -322,6 +322,16 @@ test('the region around the sign-in forms is named in the page language',()=>{
  const h=harness();assert.equal(h.nodes.authGrid['aria-label'],'Sign-in forms');
  h.lang('es');assert.equal(h.nodes.authGrid['aria-label'],'Formularios de acceso');
  h.lang('pt');assert.equal(h.nodes.authGrid['aria-label'],'Formulários de acesso');
+});
+test('the eye in a password field shows what was typed, is named in the page language, and hides it again before sending',async()=>{
+ const h=harness();h.valid();const field=h.nodes.loginPassword,eye=h.nodes.loginPasswordToggle;field.type='password';
+ assert.equal(eye['aria-label'],'Show password');assert.equal(h.requests.length,0,'looking at a password sends nothing');
+ eye.listeners.click();assert.equal(field.type,'text');assert.equal(eye['aria-pressed'],'true');
+ eye.listeners.click();assert.equal(field.type,'password');assert.equal(eye['aria-pressed'],'false');
+ h.lang('es');assert.equal(eye['aria-label'],'Mostrar contraseña');h.lang('pt');assert.equal(h.nodes.signupPasswordToggle['aria-label'],'Mostrar senha');
+ eye.listeners.click();assert.equal(field.type,'text');
+ await h.submit('loginForm');assert.equal(field.type,'password','a password is not left readable while it is sent');assert.equal(eye['aria-pressed'],'false');
+ assert.equal(h.requests.length,1);assert.equal(h.requests[0].body.password,'password123');
 });
 test('the sign-in buttons use the page font, not the browser default for buttons',()=>{
  const css=readFileSync(new URL('../web/styles/auth.css',import.meta.url),'utf8');
