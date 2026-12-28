@@ -333,8 +333,8 @@ test('changed one-hour-cached clients use new URLs on every consuming page', () 
   const required = {
     'privacy.html': { 'public-pages.css': '20261228b' },
     'terminos-fundadores.html': { 'public-pages.css': '20261228b' },
-    'index.html': { 'styles.css': '20261228b', 'i18n.js': '20261228a', 'app.js': '20261201a', 'script.js': '18', 'hero-network.js': '2', 'node-request.js': '20261116a', 'node-request.css': '20261202a' , ...visit },
-    'fundadores.html': { 'public-pages.css': '20261228b', 'styles.css': '20261215a', 'i18n.js': '20261228a', 'nav.js': '20261116a', 'locale.js': '20261009a', 'fundadores.js': '20261201a', 'fundadores.css': '20261201a' , ...visit },
+    'index.html': { 'styles.css': '20261228b', 'i18n.js': '20261228b', 'app.js': '20261201a', 'script.js': '18', 'hero-network.js': '2', 'node-request.js': '20261116a', 'node-request.css': '20261202a' , ...visit },
+    'fundadores.html': { 'public-pages.css': '20261228b', 'styles.css': '20261215a', 'i18n.js': '20261228b', 'nav.js': '20261116a', 'locale.js': '20261009a', 'fundadores.js': '20261201a', 'fundadores.css': '20261201a' , ...visit },
     'opportunities.html': { 'catalog.css': '20261202a', 'i18n.js': '20261224a', 'catalog.js': '20261224a', ...pilot , ...visit },
     'messages.html': { 'member-workspace.css': '20261202a', 'messages.js': '20261128leave', 'messages-i18n.js': '20261130a', 'messages.css': '20261128dm' },
     'dashboard.html': { 'member-workspace.css': '20261202a', 'buc.js': '20261201a', 'i18n-dashboard.js': '20261224c', 'i18n.js': '20261202a', ...festival, 'fiiu-live.js': '20261123h', 'fiiu-hubs.js': '20261228a', 'news-feed.js': '20261228b', 'dashboard.js': '20261130a', 'dashboard.css': '20261228a', 'location-check.js': '20261116a', ...pilot , ...visit },
