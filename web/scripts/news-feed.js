@@ -64,7 +64,8 @@
     const cards = 'nodalNewsCards' in host.dataset;
     const state = { items: [], cursor: null, loading: false, settled: false, failed: false };
     const expanded = new Map();
-    const linkedId = host.id === 'nodal-news' ? new URLSearchParams(window.location?.search).get('news') : null;
+    // An id in the address is compared in the form the API answers with, whatever case the link was typed or pasted in.
+    const linkedId = host.id === 'nodal-news' ? new URLSearchParams(window.location?.search).get('news')?.toLowerCase() ?? null : null;
     let linkedPost = null, linkedMessage = '', readingLinked = Boolean(linkedId);
     const list = el('div', 'f-news nodal-news-list');
     // On the Community cards the list continues with a text action; elsewhere it stays the outlined button.
@@ -107,7 +108,12 @@
       const hasBody = typeof item.body === 'string' && item.body.trim();
       const detail = cards ? el('details','community-story-detail') : article;
       if (cards) {
-        if (hasBody) article.append(el('p','community-preview',item.body));
+        if (hasBody) {
+          // The two clamped lines are for the eye: a screen reader gets the title and "Read more", then the text once the story is open.
+          const preview = el('p', 'community-preview', item.body);
+          preview.setAttribute('aria-hidden', 'true');
+          article.append(preview);
+        }
         detail.open = expanded.get(item.id) ?? (item.id === linkedId);
         const summary = el('summary', 'f-text-link', detail.open ? words.close : words.read);
         summary.setAttribute('aria-label',summary.textContent+' · '+item.title);
@@ -138,7 +144,6 @@
       const rows = ordered(state.items);
       const selected = linkedPost || rows.find(item => item.id === linkedId);
       const displayed = selected ? [selected, ...rows.filter(item => item.id !== selected.id)] : rows;
-      if (cards) list.className = 'f-news nodal-news-list' + (displayed.length >= 3 && displayed[0].pinned ? ' has-feature' : '');
       const notice = linkedMessage && !selected ? el('p', 'f-status', unavailable[language()][linkedMessage]) : null;
       list.replaceChildren(...(notice ? [notice] : []), ...displayed.map(post));
       host.hidden = !cards && !notice && displayed.length === 0;
@@ -168,7 +173,7 @@
     async function loadLinked() {
       if (!linkedId) return;
       try {
-        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(linkedId)) {
+        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(linkedId)) {
           linkedMessage = 'missing';
           return;
         }
@@ -176,7 +181,7 @@
         if (response.status === 404) { linkedMessage = 'missing'; return; }
         if (!response.ok) throw Error('news unavailable');
         const { item } = await response.json();
-        if (!valid(item) || item.id !== linkedId.toLowerCase()) throw Error('invalid news item');
+        if (!valid(item) || item.id !== linkedId) throw Error('invalid news item');
         linkedPost = item;
       } catch {
         linkedMessage = 'error';
@@ -211,6 +216,12 @@
     return { load, loadLinked, render };
   }
 
+  const feeds = hosts.map(feed);
+  // The lists' first pages: once they have answered, what stands above the email panel has its height.
+  const firstPages = Promise.all(feeds.map((entry) => entry.load()));
+  feeds.forEach((entry) => entry.loadLinked());
+  I18N?.onChange(() => feeds.forEach((entry) => entry.render()));
+
   // The member manages only their own address. A failed read never shows a guessed subscription state.
   for (const section of document.querySelectorAll('[data-news-email]')) {
     const [heading, description, button, status] = section.children;
@@ -220,11 +231,12 @@
       pt: { heading: 'Novidades por e-mail', description: 'Receba notícias da NODAL e oportunidades públicas em destaque por e-mail.', manage:'Gerenciar avisos', subscribe: 'Inscreva-se', unsubscribe: 'Cancelar inscrição', on: 'Inscrição ativa.', off: 'Inscrição desativada.', error: 'Não foi possível confirmar sua preferência.', retry: 'Tentar novamente', login: 'Entrar para gerenciar os avisos' },
     };
     const login = el('a', 'f-button');
-    const manage = el('button','community-manage');
+    const manage = el('button','f-text-link');
     manage.type = 'button';
     let managing = false;
     manage.addEventListener('click', () => { managing = !managing; render(); });
-    section.append(login,manage);
+    // The panel reads: its sentence, the state, then what can be done. The delivered button goes last, so "Unsubscribe" opens under "Manage alerts".
+    section.append(login, manage, button);
     let enabled = false, view = 'loading';
     const render = () => {
       if (view === 'loading') return;
@@ -235,7 +247,7 @@
       manage.textContent = words.manage;
       manage.setAttribute('aria-expanded',String(managing && !manage.hidden));
       button.hidden = view === 'guest' || (view === 'ready' && enabled && !managing);
-      button.className = view === 'ready' && enabled ? 'community-manage' : 'f-button';
+      button.className = view === 'ready' && enabled ? 'f-text-link' : 'f-button';
       button.textContent = view === 'error' ? words.retry : enabled ? words.unsubscribe : words.subscribe;
       status.textContent = view === 'error' ? words.error : view === 'guest' ? '' : enabled ? words.on : words.off;
       login.hidden = view !== 'guest';
@@ -244,7 +256,8 @@
       login.setAttribute('aria-label',words.subscribe+' · '+words.login);
       const wasHidden = section.hidden;
       section.hidden = false;
-      if (wasHidden && window.location?.hash === '#news-email') section.scrollIntoView({ block: 'start' });
+      // A link to the panel (the email's own, or the way back from signing in) lands on it once the news above it has its height.
+      if (wasHidden && window.location?.hash === '#news-email') firstPages.then(() => section.scrollIntoView({ block: 'start' }));
     };
     async function update(options) {
       button.disabled = true;
@@ -271,7 +284,4 @@
     I18N?.onChange(render);
   }
 
-  const feeds = hosts.map(feed);
-  feeds.forEach((entry) => { entry.load(); entry.loadLinked(); });
-  I18N?.onChange(() => feeds.forEach((entry) => entry.render()));
 })();

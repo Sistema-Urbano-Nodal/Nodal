@@ -3,9 +3,15 @@
  const rows={
   communityActivity:["See community activity", "Ver actividad", "Ver atividades"],
   communityNews:["Urban news", "Noticias urbanas", "Notícias urbanas"],
-  communitySchedule:["Up next · Programme co-design", "Próximo encuentro · Codiseño del programa", "Próximo encontro · Cocriação do programa"],
-  communityDate:["12–15 January 2027", "12–15 de enero de 2027", "12–15 de janeiro de 2027"],
-  communitySchedulePast:["2027 programme co-design", "Codiseño del programa 2027", "Cocriação do programa de 2027"],
+  communityLede:["News, meetups and projects from the network.", "Noticias, encuentros y proyectos de la red.", "Notícias, encontros e projetos da rede."],
+  communityNext:["Next meeting", "Próximo encuentro", "Próximo encontro"],
+  communityMeeting:["2027 programme co-design", "Codiseño del programa 2027", "Cocriação do programa de 2027"],
+  communityMonth:["January 2027", "enero de 2027", "janeiro de 2027"],
+  // What Resources and Knowledge deliver in their opening band (the rest of their words arrive with programme-hubs.js).
+  resLede:['Open calls, publications and case studies for your urban practice.','Convocatorias, publicaciones y casos de estudio para tu práctica urbana.','Chamadas, publicações e estudos de caso para a sua prática urbana.'],
+  resAdd:['Contribute a resource','Aportar un recurso','Contribuir com um recurso'],
+  learnLede:['Courses, masterclasses and mentoring in 2027.','Cursos, masterclasses y mentorías en 2027.','Cursos, masterclasses e mentorias em 2027.'],
+  learnCalendar:['View 2027 calendar','Ver calendario 2027','Ver calendário de 2027'],
   communityChelaInfo:["Informal meetups to talk about your city.", "Encuentros informales para conversar sobre tu ciudad.", "Encontros informais para conversar sobre sua cidade."],
   communityChela:["Propose a Chela", "Proponer una Chela", "Propor uma Chela"],
   communityNode:["Start a node", "Activar un nodo", "Criar um nó"],
@@ -187,8 +193,7 @@
   registrationOpenHint:['When closed, new people cannot register and registered people cannot add blocks to their registration, so nobody can check in with the code to a block outside their registration. Organisers can still confirm attendance at the desk, which adds the block. Saved registrations stay.','Cuando está cerrada, nadie nuevo puede inscribirse y quienes ya están inscritos no pueden añadir bloques a su inscripción, así que nadie puede registrar asistencia con el código en un bloque que no esté en su inscripción. El equipo organizador sí puede confirmar la asistencia en la mesa de registro, lo que añade el bloque. Las inscripciones guardadas se mantienen.','Quando encerrada, novas pessoas não podem se inscrever e quem já está inscrito não pode adicionar blocos à sua inscrição, então ninguém pode registrar presença pelo código em um bloco fora da sua inscrição. A organização ainda pode confirmar a presença na mesa de credenciamento, o que adiciona o bloco. As inscrições salvas continuam.'],
   cancelEdit:['Cancel editing','Cancelar edición','Cancelar edição'],discardEdit:['Discard your unsaved changes to this publication?','¿Descartar los cambios sin guardar de esta publicación?','Descartar as alterações não salvas desta publicação?'],
   pendingReviewOne:['application pending review','postulación pendiente de revisión','candidatura pendente de análise'],pendingReviewMany:['applications pending review','postulaciones pendientes de revisión','candidaturas pendentes de análise'],
-  communityPaths:['Groups and members','Grupos y miembros','Grupos e membros'],
-  communityTitle:['Community','Comunidad','Comunidade'],chelas:['Chelas urbanas','Chelas urbanas','Chelas urbanas'],organize:['Propose an urban meetup','Proponer una chela urbana','Propor um encontro urbano'],events:['Community events','Eventos de la comunidad','Eventos da comunidade'],circles:['Explore learning circles','Explorar círculos de aprendizaje','Explorar círculos de aprendizagem'],people:['Meet the network','Conoce la red','Conheça a rede'],resourcesTitle:['Resources','Recursos','Recursos'],resourcesHint:['Explore verified urban opportunities, resources and case studies.','Explora oportunidades urbanas, recursos y casos de estudio verificados.','Explore oportunidades urbanas, recursos e estudos de caso verificados.'],opportunities:['Explore opportunities','Explorar oportunidades','Explorar oportunidades'],knowledgeTitle:['Knowledge','Conocimiento','Conhecimento'],courses:['Courses','Cursos','Cursos'],coursesHint:['Learn with the community, access sessions and share your work.','Aprende con la comunidad, accede a sesiones y comparte tu trabajo.','Aprenda com a comunidade, acesse sessões e compartilhe seu trabalho.'],masterclasses:['Masterclasses and resources','Masterclasses y recursos','Masterclasses e recursos'],masterclassesHint:['Explore published resources, case studies and shared knowledge.','Explora recursos publicados, casos de estudio y conocimiento compartido.','Explore recursos publicados, estudos de caso e conhecimento compartilhado.'],browseResources:['Browse resources','Explorar recursos','Explorar recursos'],
+  communityTitle:['Community','Comunidad','Comunidade'],events:['Community events','Eventos de la comunidad','Eventos da comunidade'],resourcesTitle:['Resources','Recursos','Recursos'],knowledgeTitle:['Knowledge','Conocimiento','Conhecimento'],
   // QR check-in: the attendee page (fiiu-checkin.html), the screen shown at the door (fiiu-qr.html) and the organiser views.
   checkinPage:['Session check-in','Registro de asistencia','Registro de presença'],checking:['Checking you in…','Registrando tu asistencia…','Registrando sua presença…'],
   checkedInTitle:['You’re checked in','Tu asistencia quedó registrada','Sua presença foi registrada'],alreadyCheckedIn:['You were already checked in','Tu asistencia ya estaba registrada','Sua presença já estava registrada'],checkedInAt:['Checked in at','Registrada a las','Registrada às'],checkedInOn:['Checked in on','Registrada el','Registrada em'],atClock:['at','a las','às'],
@@ -358,6 +363,14 @@
   document.querySelectorAll('.f-share-text').forEach(area=>{try{if(typeof area.fiiuShare==='function')area.value=area.fiiuShare();}catch{/* keep the text shown */}});
   document.querySelectorAll('.f-share-link').forEach(a=>{try{a.fiiuShareLink?.();}catch{/* keep the address drawn */}});
   document.querySelectorAll('.f-contact-line').forEach(line=>line.fiiuContact?.());
+ }
+ // A date to act on, as the section pages draw it (.hub-leaf in fiiu.css): the day large over its month, with the year when asked. at: the moment;
+ // zone: the calendar it is read in. The month is named in the language alone, as the year planner names its months: Peru's "set." would not agree
+ // with the "septiembre" written beside it. Each part opens with a space, so the leaf reads as words where the stylesheet is not applied (reader
+ // mode, copied text), also after a label put before the day.
+ function leaf(at,zone='America/Lima',year=false){
+  const parts=new Intl.DateTimeFormat(lang(),{day:'numeric',month:'short',...(year?{year:'numeric'}:{}),timeZone:zone}).formatToParts(at),of=type=>parts.find(part=>part.type===type)?.value||'';
+  const n=el('time','hub-leaf');n.append(el('span','hub-leaf-day',' '+of('day')),el('span','hub-leaf-month',' '+of('month')+(year?' '+of('year'):'')));return n;
  }
  function dateNode(value,tag='p',style='long',cls='f-date'){const n=el(tag,cls,date(value,style));n.dataset.fiiuDate=value;if(style!=='long')n.dataset.fiiuDateStyle=style;return n;}
  function rangeNode(start,end,tag='span',cls='f-range'){const n=el(tag,cls,dateRange(start,end));n.dataset.fiiuRange=start+'/'+end;return n;}
@@ -553,6 +566,6 @@
  }
  // Scrolls a horizontal chip row just enough to show the item in full, clear of the right-edge fade (fiiu.css); only the row moves, never the page (the rows sit in sticky bars).
  function revealInRow(row,item){const box=item?.getBoundingClientRect?.(),frame=row?.getBoundingClientRect?.();if(!box||!frame)return;const shift=box.left<frame.left+8?box.left-frame.left-8:box.right>frame.right-36?box.right-frame.right+36:0;if(shift)row.scrollBy?.({left:shift});}
- window.Fiiu={rows,t,el,tr,button,link,source,field,check,api,hostRefusal,status,dateNode,rangeNode,timeLabel,timeNode,limaDate,locale,contentCards,badges,festivalBadges,shareText,shareControl,certifiable,certificationName,findActivity,chronological,typeOf,countLabel,nextFor,underway,festivalOver,hint,contactLine,describe,newTabNote,revealInRow,minutesOf,hoursOf,hoursText,hoursLine,checkinCloses,checkinState,checkinActivities,limaClock,windowNode,pulse,talkLink,sessionLink,linkify};
+ window.Fiiu={rows,t,el,tr,button,link,source,field,check,api,hostRefusal,status,dateNode,leaf,rangeNode,timeLabel,timeNode,limaDate,locale,contentCards,badges,festivalBadges,shareText,shareControl,certifiable,certificationName,findActivity,chronological,typeOf,countLabel,nextFor,underway,festivalOver,hint,contactLine,describe,newTabNote,revealInRow,minutesOf,hoursOf,hoursText,hoursLine,checkinCloses,checkinState,checkinActivities,limaClock,windowNode,pulse,talkLink,sessionLink,linkify};
  window.nodalI18n?.onChange(refresh);refresh();
 })();

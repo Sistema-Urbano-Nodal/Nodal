@@ -19,7 +19,8 @@ class Node {
     this.attributes = {};
     this.listeners = new Map();
   }
-  append(...nodes) { this.children.push(...nodes); }
+  // As in the DOM, appending a node that is already a child moves it to the end.
+  append(...nodes) { this.children = this.children.filter((child) => !nodes.includes(child)); this.children.push(...nodes); }
   replaceChildren(...nodes) { this.children = [...nodes]; }
   setAttribute(name, value) { this.attributes[name] = String(value); }
   getAttribute(name) { return this.attributes[name] ?? null; }
@@ -173,7 +174,7 @@ test('limits and heading levels are bounded, and every block loads independently
 test('the console and Community select their own feed layout after loading i18n', () => {
   for (const [page, attributes] of [
     ['dashboard.html', /<section class="ctx-block f-news-widget" id="nodalNews" data-nodal-news data-nodal-news-limit="3" data-nodal-news-all="community\.html#nodal-news" aria-labelledby="nodalNewsTitle" hidden>/],
-    ['community.html', /<section class="f-updates community-feed" id="nodal-news" data-nodal-news data-nodal-news-cards data-nodal-news-limit="6" data-nodal-news-more aria-labelledby="nodalNewsTitle">/],
+    ['community.html', /<section class="community-feed" id="nodal-news" data-nodal-news data-nodal-news-cards data-nodal-news-limit="6" data-nodal-news-more aria-labelledby="nodalNewsTitle">/],
   ]) {
     const html = read('web', 'pages', page);
     assert.match(html, attributes, page);
@@ -209,19 +210,22 @@ test('a link to the news block lands on it once the first page is shown, and not
 
 test('the Community email control reads the saved state and submits only an explicit choice',async()=>{
   const section=host();section.append(...['h2','p','button','span'].map(tag=>new Node(tag)));
+  const [,description,button,status]=section.children;
   const writes=[];
   await mount([host()],async(url,options)=>{
     if(url.startsWith('/api/news?'))return ok({items:[]});
     if(options?.method==='PUT'){writes.push(JSON.parse(options.body));return ok({enabled:true});}
     return ok({enabled:false});
   },'es',{preferences:[section]});
-  const [,description,button,status]=section.children;
   assert.equal(section.hidden,false);assert.match(description.textContent,/oportunidades públicas destacadas/);
   assert.equal(button.textContent,'Suscríbete');assert.equal(writes.length,0);
   await button.listeners.get('click')();
   assert.deepEqual(writes,[{enabled:true,language:'es'}]);
-  const manage=section.children.at(-1);
+  const manage=section.children.find(node=>node.getAttribute('aria-expanded')!==null);
   assert.equal(button.hidden,true);assert.equal(manage.textContent,'Gestionar avisos');
+  // The panel reads: the state, "Manage alerts", and under it, once opened, "Unsubscribe": the control a click opens never appears above it.
+  assert.deepEqual(section.children.slice(2).map(node=>node.tagName),['span','a','button','button']);
+  assert.ok(section.children.indexOf(status)<section.children.indexOf(manage)&&section.children.indexOf(manage)<section.children.indexOf(button));
   await manage.listeners.get('click')();
   assert.equal(writes.length,1);assert.equal(button.hidden,false);assert.equal(button.textContent,'Darme de baja');assert.equal(status.textContent,'Suscripción activa.');
 });
@@ -230,10 +234,11 @@ test('a signed-out reader can sign in and return directly to the preference in t
   const section = host();
   section.id = 'news-email';
   section.append(...['h2', 'p', 'button', 'span'].map(tag => new Node(tag)));
+  const delivered = section.children[2];
   const { i18n } = await mount([host()], async url => url.includes('email-preference')
     ? { ok: false, status: 401 } : ok({ items: [] }), 'es', { hash: '#news-email', preferences: [section] });
   assert.equal(section.hidden, false);
-  assert.equal(section.children[2].hidden, true);
+  assert.equal(delivered.hidden, true);
   const link = all(section).find(child => child.tagName === 'a');
   const target = new URL(link.href, 'https://nodal.example');
   assert.equal(target.pathname, '/login.html');
@@ -247,6 +252,7 @@ test('a signed-out reader can sign in and return directly to the preference in t
 test('a temporary read or ambiguous write offers to re-read the actual setting before another change', async () => {
   const section = host();
   section.append(...['h2', 'p', 'button', 'span'].map(tag => new Node(tag)));
+  const button = section.children[2];
   let attempts = 0, enabled = false;
   const { requests } = await mount([host()], async (url, options) => {
     if (!url.includes('email-preference')) return ok({ items: [] });
@@ -254,7 +260,6 @@ test('a temporary read or ambiguous write offers to re-read the actual setting b
     if (options?.method === 'PUT') { enabled = true; throw Error('response lost'); }
     return ok({ enabled });
   }, 'en', { preferences: [section] });
-  const button = section.children[2];
   assert.equal(section.hidden, false);
   assert.equal(button.textContent, 'Try again');
   await button.listeners.get('click')();
@@ -283,6 +288,36 @@ test('a linked news item beyond the first page opens first and is not repeated w
   assert.equal(feed.scrolls.length, 1);
 });
 
+test('a shared link opens its story whatever case its id was typed in', async () => {
+  const id = 'b98892a4-ddcb-4671-84e8-23bfa01b4242';
+  const feed = Object.assign(host({ nodalNewsCards: '' }), { id: 'nodal-news' });
+  const { requests } = await mount([feed], async url => url.startsWith('/api/news/')
+    ? ok({ item: post(id, { title: 'The linked item' }) }) : ok({ items: [post('other')] }), 'en', { search: '?news=' + id.toUpperCase() });
+  assert.deepEqual(titles(feed), ['The linked item', 'Post other']);
+  assert.equal(all(articles(feed)[0]).find(node => node.tagName === 'details').open, true, 'shown first and open');
+  assert.equal(all(articles(feed)[1]).find(node => node.tagName === 'details').open, false);
+  assert.ok(requests.some(request => request.url === '/api/news/' + id), 'asked for in the form the API answers with');
+});
+
+test('a link to the email panel lands on it only once the news above it is drawn', async () => {
+  const section = host();
+  section.id = 'news-email';
+  section.append(...['h2', 'p', 'button', 'span'].map(tag => new Node(tag)));
+  let arrive;
+  const stories = new Promise((resolve) => { arrive = resolve; });
+  await mount([host({ nodalNewsCards: '' })], async url => {
+    if (url.includes('email-preference')) return ok({ enabled: false });
+    await stories;
+    return ok({ items: [post('a')] });
+  }, 'en', { hash: '#news-email', preferences: [section] });
+  assert.equal(section.hidden, false, 'the panel shows as soon as its own state is known');
+  assert.equal(section.scrolls, undefined, 'the stories that stand above it have not arrived');
+  arrive();
+  await settle();
+  assert.equal(section.scrolls.length, 1);
+  assert.equal(section.scrolls[0].block, 'start');
+});
+
 test('a withdrawn linked item has a visible localised explanation and the regular feed stays usable', async () => {
   const feed = Object.assign(host(), { id: 'nodal-news' });
   const { i18n } = await mount([feed], async url => url.includes('?limit')
@@ -302,6 +337,8 @@ test('Community features one pinned story and displays its chosen type, safe cov
   assert.equal(all(first).find(node=>node.tagName==='img').src,cover);
   assert.equal(all(other).find(node=>node.tagName==='img'), undefined, 'a secondary story without a published cover remains text-led');
   assert.match(textOf(first),/Normativa/);assert.match(textOf(first),/Leer más/);
+  // The clamped preview repeats the story's text for the eye only: a screen reader hears the text once, from the opened story.
+  assert.equal(all(first).find(node=>node.className==='community-preview').getAttribute('aria-hidden'),'true');
   const details=all(first).find(node=>node.tagName==='details');details.open=true;details.listeners.get('toggle')();
   i18n.apply('pt');assert.match(textOf(feed),/Legislação/);assert.match(textOf(feed),/Ler menos/);
 });
