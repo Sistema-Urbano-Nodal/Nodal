@@ -922,6 +922,11 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
   body[data-page="home"] .word-infra, body[data-page="home"] .word-collab { max-width: 100%; }
 }
 
+/* Sign-in, payments and profile: the sticky bar covers the top of the page, so an anchor jump, and a control the browser
+   scrolls into view when it takes focus, stops below it. Targets on these pages need no margin of their own. */
+html:has(> body:is(.auth-page, .pay-page, .profile-page)) { scroll-padding-top: 104px; }
+:is(.auth-page, .pay-page, .profile-page) :where(section, footer)[id] { scroll-margin-top: 0; }
+
 /* payments page */
 .pay-page { background: var(--plaster); }
 
@@ -933,7 +938,6 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .pay-title em { font-style: italic; font-weight: 600; color: var(--green-bright); }
 .pay-sub { margin-top: 22px; max-width: 620px; font-size: clamp(16px, 1.5vw, 19px); line-height: 1.6; color: var(--ink-2); }
 .pay-return { margin-top: 22px; max-width: 66ch; padding: 14px 18px; background: var(--paper); color: var(--ink); font-weight: 600; }
-.pay-return, #payCheckoutTitle { scroll-margin-top: 104px; }
 .pay-block .pay-jump { display: none; }
 
 /* The Founder Membership page: the membership on the left, the purchase box beside the options. The markup keeps the terms'
@@ -943,7 +947,7 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .pay-hero #founderApplyLink { display: inline-flex; align-items: center; min-height: 44px; margin-top: 4px; }
 #founderAdmission { padding-block: clamp(28px, 4vh, 50px) 12px; }
 #founderAdmission .wrap { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,24rem),1fr)); gap: 24px; }
-#founderAdmission form { scroll-margin-top: 6rem; padding: clamp(18px,3vw,32px); border: 1px solid var(--hairline); border-radius: 12px; display: grid; justify-items: start; align-content: start; gap: 12px; }
+#founderAdmission form { padding: clamp(18px,3vw,32px); border: 1px solid var(--hairline); border-radius: 12px; display: grid; justify-items: start; align-content: start; gap: 12px; }
 #founderAdmission h2 { margin: 0; }
 #founderAdmission input, #founderAdmission textarea { width: 100%; padding: .75rem; color: var(--ink); background: var(--paper); border: 1px solid var(--ink-2); border-radius: 5px; font: inherit; }
 #founderAdmission textarea { min-height: 5rem; resize: vertical; }
