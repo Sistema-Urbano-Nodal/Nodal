@@ -280,9 +280,9 @@ html:has(>body.f-page){scroll-padding-top:176px}.f-page :where(section,footer)[i
 .section-footer a { text-underline-offset:.22em; }
 .section-footer>div>a[target="_blank"]::after{content:"↗";content:"↗"/"";margin-left:.2em}
 /* Section pages (Community, Resources, Knowledge: body.hub-page). Bands run the page's full width and their content keeps
-   the home page's 1180px column through --hub-pad. Paper opens each page, white is for reading, and one forest-green field
-   per page carries what matters most there: Founders' calls on Resources, the year's calendar on Knowledge, Chelas Urbanas
-   on Community. Community's own rules are the top block of public-pages.css. */
+   the home page's 1180px column through --hub-pad. Paper opens each page, white is for reading, and forest green carries
+   what matters most there: Founders' calls on Resources, Chelas Urbanas on Community, and on Knowledge only the months
+   of the year's calendar that hold a course. Community's own rules are the top block of public-pages.css. */
 .hub-page {
   --hub-pad: max(var(--f-gutter), calc((100% - var(--maxw, 1180px)) / 2));
   --hub-band: clamp(48px, 6vw, 88px);
@@ -352,12 +352,12 @@ html:has(> body.hub-page) { scroll-padding-top: 101px; }
 .public-hub > .programme-section { padding-block: var(--hub-band); }
 .hub-page .f-shell .programme-section > h2 { margin-bottom: clamp(24px, 3vw, 40px); }
 .programme-section > .f-text-link, .programme-more { margin: clamp(22px, 2.6vw, 32px) 0 0; }
-.public-hub > #open-resources { background: #fff; }
+.public-hub > :is(#open-resources, #calendar) { background: #fff; }
 .public-hub > #cases { background: var(--hub-paper); }
-/* What belongs to Founders, and the year's calendar, stand on forest green. */
-.public-hub > :is(#opportunities, #calendar) { background: var(--hub-forest); color: var(--hub-on-forest); }
-.hub-page .public-hub > :is(#opportunities, #calendar) :is(h2, h3, .f-text-link) { color: #fff; }
-.public-hub > :is(#opportunities, #calendar) :focus-visible { outline-color: #fff; }
+/* What belongs to Founders stands on forest green. */
+.public-hub > #opportunities { background: var(--hub-forest); color: var(--hub-on-forest); }
+.hub-page .public-hub > #opportunities :is(h2, h3, .f-text-link) { color: #fff; }
+.public-hub > #opportunities :focus-visible { outline-color: #fff; }
 
 /* Listings read as a list: the kind, the title, who publishes it and its link, each item one under the other. On the
    Founders' band a closing day's leaf stands before its item, so the days line up as an agenda. */
@@ -398,25 +398,25 @@ html:has(> body.hub-page) { scroll-padding-top: 101px; }
 .hub-page .f-shell .programme-closing > .f-text-link { margin: 0; font-size: clamp(1.05rem, 1.4vw, 1.2rem); color: var(--f-ink); }
 .public-hub > .programme-closing :focus-visible { outline-color: var(--f-ink); }
 
-/* Knowledge: the year as a planner of twelve months on the forest band. A month with a course or a masterclass is a light
-   leaf naming it; the others stay quiet. A phone reads the months that hold something as an agenda, one under the other;
-   from 900px the whole year stands in two rows of six. */
+/* Knowledge: the year as a planner of twelve months on white. Green is kept for the months that hold something: a course's
+   month is a forest leaf, a masterclass's a pastel one; the others stay quiet in the paper colour. A phone reads the months
+   that hold something as an agenda, one under the other; from 900px the whole year stands in two rows of six. */
 .year-planner { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; margin: 0; padding: 0; list-style: none; }
-.year-month { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: baseline; gap: 2px var(--f-sp-3); padding: 12px 16px; border-radius: 12px; background: rgba(255, 255, 255, .07); color: var(--hub-on-forest); }
+.year-month { display: grid; grid-template-columns: 6.5rem minmax(0, 1fr); align-items: baseline; gap: 2px var(--f-sp-3); padding: 12px 16px; border-radius: 12px; background: var(--hub-paper); color: var(--hub-ink-2); }
 .year-month:not(.is-course, .is-masterclass, [aria-current]) { display: none; }
 .year-month > :not(.year-month-name) { grid-column: 2; }
 .year-month-name { grid-row: 1 / span 2; font-size: .9375rem; font-weight: 650; }
 .year-month-name::first-letter { text-transform: uppercase; }
 .year-month-kind { font-size: .875rem; font-weight: 600; }
 .year-month strong, .year-month.is-masterclass .year-month-kind { font-size: clamp(1.05rem, 1.35vw, 1.25rem); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.year-month.is-course { background: #fff; color: var(--hub-ink); }
-.year-month.is-course .year-month-kind { color: var(--hub-forest); }
+.year-month.is-course { background: var(--hub-forest); color: #fff; }
+.year-month.is-course .year-month-kind { color: var(--hub-pastel); }
 .year-month.is-masterclass { background: var(--hub-pastel); color: var(--hub-ink); }
 /* During 2027 the month we are in is ringed (programme-hubs.js marks it aria-current). */
-.year-month[aria-current] { outline: 2px solid #fff; outline-offset: 3px; }
+.year-month[aria-current] { outline: 2px solid var(--hub-forest); outline-offset: 3px; }
 .year-notes { display: grid; gap: var(--f-sp-1) var(--hub-gap); margin: clamp(20px, 2.4vw, 28px) 0 0; }
 .year-notes p { display: grid; align-content: start; gap: 2px; margin: 0; font-size: .9375rem; line-height: 1.5; }
-.year-notes b { color: #fff; }
+.year-notes b { color: var(--hub-ink); }
 /* Mentoring is one call on a pastel band: its heading and line on the left, its request on the right. */
 .public-hub > .programme-action { display: grid; gap: var(--f-sp-2) var(--hub-gap); align-items: center; padding-block: clamp(32px, 4.2vw, 56px); background: var(--hub-pastel); }
 .hub-page .f-shell .programme-action > h2 { margin: 0; font-size: clamp(1.4rem, 2.4vw, 2rem); }
