@@ -323,7 +323,7 @@ test('changed one-hour-cached clients use new URLs on every consuming page', () 
     .map((name) => [name, readFileSync(path.join(ROOT, 'web', 'pages', name), 'utf8')]));
   const pilot = { 'pilot-i18n.js': '20261201b', 'pilot.js': '20261130a', 'courses.css': '20261202a' };
   const visit = { 'visit.js': '20261114b' };
-  const festival = { 'fiiu.css': '20261228a', 'fiiu-ui.js': '20261228a' };
+  const festival = { 'fiiu.css': '20261228b', 'fiiu-ui.js': '20261228a' };
   const memberPages = ['dashboard', 'messages', 'profile', 'payments', 'courses', 'course', 'teaching', 'admin', 'admin-home', 'fiiu-admin', 'fiiu-qr'];
   for (const name of memberPages) {
     const html = pages[name + '.html'];
@@ -355,9 +355,9 @@ test('changed one-hour-cached clients use new URLs on every consuming page', () 
     'fiiu-talk.html': { 'public-pages.css': '20261228b', 'buc.js': '20261201a', 'i18n.js': '20261202a', ...festival, 'fiiu-talk.js': '20261224d', 'fiiu-talk.css': '20261020a' , ...visit },
     'fiiu-session.html': { 'public-pages.css': '20261228b', 'buc.js': '20261201a', 'i18n.js': '20261202a', ...festival, 'fiiu-talk.js': '20261224d', 'fiiu-talk.css': '20261020a' , ...visit },
     'organisers-only.html': { 'staff-workspace.css': '20261129a', 'i18n.js': '20261202a', ...festival },
-    'community.html': { 'public-pages.css': '20261228b', 'styles.css': '20261202b', 'script.js': '18', 'i18n.js': '20261224a', ...festival, 'fiiu.css': '20261228a', 'fiiu-hubs.js': '20261228a', 'news-feed.js': '20261228b' , ...visit },
-    'knowledge.html': { 'programme-hubs.js': '20261228a', 'styles.css': '20261202b', 'script.js': '18', 'i18n.js': '20261202a', 'fiiu.css': '20261228a', 'fiiu-ui.js': '20261228a', 'fiiu-hubs.js': '20261228a' , ...visit },
-    'resources.html': { 'programme-hubs.js': '20261228a', 'buc.js': '20261201a', 'styles.css': '20261202b', 'script.js': '18', 'i18n.js': '20261224a', 'fiiu.css': '20261228a', 'fiiu-ui.js': '20261228a', 'fiiu-hubs.js': '20261228a' , ...visit },
+    'community.html': { 'public-pages.css': '20261228b', 'styles.css': '20261202b', 'script.js': '18', 'i18n.js': '20261224a', ...festival, 'fiiu.css': '20261228b', 'fiiu-hubs.js': '20261228a', 'news-feed.js': '20261228b' , ...visit },
+    'knowledge.html': { 'programme-hubs.js': '20261228a', 'styles.css': '20261202b', 'script.js': '18', 'i18n.js': '20261202a', 'fiiu.css': '20261228b', 'fiiu-ui.js': '20261228a', 'fiiu-hubs.js': '20261228a' , ...visit },
+    'resources.html': { 'programme-hubs.js': '20261228a', 'buc.js': '20261201a', 'styles.css': '20261202b', 'script.js': '18', 'i18n.js': '20261224a', 'fiiu.css': '20261228b', 'fiiu-ui.js': '20261228a', 'fiiu-hubs.js': '20261228a' , ...visit },
   };
   for (const [page, assets] of Object.entries(required)) {
     for (const [asset, version] of Object.entries(assets)) {
