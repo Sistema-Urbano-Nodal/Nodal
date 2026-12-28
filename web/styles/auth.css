@@ -1,114 +1,156 @@
-/* Login-only layout: preserve the public site's shared visual rules. */
+/* Sign-in page: the form stands on the left; from 900px the network of cities fills a rounded panel on the right.
+   The site header and the shared rules come from styles.css; this file only lays out and dresses the two forms. */
 .auth-page {
-  --auth-forest: #174b35;
-  --auth-ink: #23352b;
-  --auth-muted: #657269;
-  background: #f7f8f3;
+  --auth-forest: #3d5c38;
+  --auth-forest-deep: #2f4a2b;
+  --auth-ink: #25341f;
+  --auth-ink-2: #46543f;
+  --auth-paper: #f2ecec;
+  /* The edge of a field: 3:1 against the white page, so the field is seen without its fill. */
+  --auth-line: #869683;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: #fff;
 }
 .auth-page .auth-shell {
-  display: block;
-  width: min(1080px, calc(100% - 64px));
-  padding: clamp(24px, 5vw, 68px) 0 clamp(32px, 5vw, 60px);
-}
-.auth-spread {
-  position: relative;
+  flex: 1;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  overflow: hidden;
-  background: #fff;
-  border: 1px solid #b8c6b8;
-  border-radius: 8px;
-}
-.auth-illustration {
-  display: grid;
-  place-items: center;
-  padding: clamp(20px, 3.5vw, 50px);
-  background: #e3edde;
-  border-inline-start: 1px solid #c4d3be;
-}
-.auth-illustration img {
-  display: block;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+  align-items: stretch;
   width: 100%;
-  height: auto;
-  max-width: 450px;
+  margin: 0;
+  padding: 0;
 }
+/* The form starts from a fixed place at every width (near the top on a phone, clear of the keyboard; a little above the
+   middle beside the panel), so a message that appears pushes only what is under it and the title stays where it was. */
+.auth-stage {
+  display: grid;
+  place-items: start center;
+  padding: clamp(32px, 7vw, 64px) clamp(20px, 5vw, 56px) clamp(28px, 5vw, 56px);
+}
+/* The column only fades in: a column that also moved would shift a jump to #signupForm made while the page opens. */
+.auth-column { width: min(440px, 100%); animation: auth-show .5s ease both; }
+.auth-page .auth-grid { display: block; }
 .auth-page .auth-return {
-  margin: 0 0 16px;
+  margin: 0 0 24px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--auth-paper);
   font-size: 15px;
-  line-height: 1.75;
-  color: var(--auth-muted);
+  line-height: 1.6;
+  color: var(--auth-ink-2);
 }
-.auth-page .auth-grid { grid-template-columns: minmax(0, 1fr); }
+
+/* The two forms */
 .auth-page .auth-card {
   min-width: 0;
   margin: 0;
-  padding: clamp(28px, 4vw, 58px);
+  padding: 0;
   border: 0;
   border-radius: 0;
+  background: none;
   box-shadow: none;
 }
 .auth-page .auth-card h1 {
-  margin: 0 0 28px;
-  font-size: clamp(32px, 3.6vw, 48px);
-  font-weight: 600;
-  line-height: 1.08;
-  letter-spacing: -.045em;
-  color: var(--auth-ink);
+  margin: 0;
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  color: var(--auth-forest);
 }
+.auth-lede { margin: 14px 0 8px; font-size: 17px; line-height: 1.55; color: var(--auth-ink-2); }
+.auth-field { margin-top: 20px; }
 .auth-page .auth-card label {
-  gap: 9px;
-  margin-top: 20px;
-  font-size: 13px;
+  display: block;
+  margin: 0 0 8px;
+  font-size: 14px;
   font-weight: 600;
-  line-height: 1.5;
+  line-height: 1.4;
   letter-spacing: 0;
   text-transform: none;
-  color: var(--auth-ink);
+  color: var(--auth-ink-2);
 }
 .auth-page .auth-card input {
-  min-height: 50px;
-  padding: 12px 14px;
-  border-color: #aebcaf;
-  border-radius: 5px;
-  background: #fff;
+  display: block;
+  width: 100%;
+  min-height: 56px;
+  padding: 14px 16px;
+  border: 1px solid var(--auth-line);
+  border-radius: 14px;
+  background: var(--auth-paper);
   font-size: 16px;
   font-weight: 400;
   line-height: 1.5;
   color: var(--auth-ink);
+  transition: background-color .15s ease, border-color .15s ease, box-shadow .15s ease;
 }
-.auth-page .auth-card input:focus { border-color: var(--auth-forest); }
-.auth-page .auth-recovery {
+.auth-page .auth-card input:hover { border-color: var(--auth-forest); }
+/* The field in use turns white inside a forest ring with a pale halo. */
+.auth-page .auth-card input:focus {
+  /* Windows high-contrast modes drop shadows and paint this outline in a system colour. */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  border-color: var(--auth-forest);
+  background: #fff;
+  box-shadow: 0 0 0 1px var(--auth-forest), 0 0 0 5px #addea8;
+}
+.auth-page .auth-card input[aria-invalid="true"] { border-color: #8c1d18; }
+/* The eye that shows what was typed sits inside the password field. */
+.auth-secret { position: relative; }
+.auth-page .auth-card .auth-secret input { padding-inline-end: 58px; }
+.auth-eye {
+  position: absolute;
+  inset-block: 6px;
+  inset-inline-end: 6px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--auth-ink-2);
+  cursor: pointer;
+}
+.auth-eye:hover { color: var(--auth-ink); }
+.auth-eye svg { width: 22px; height: 22px; }
+.auth-eye[aria-pressed="false"] .auth-eye-off,
+.auth-eye[aria-pressed="true"] .auth-eye-on { display: none; }
+.auth-page .auth-card .auth-eye:focus-visible { outline-offset: 0; }
+
+.auth-page .auth-recovery,
+.auth-page .auth-switch {
   display: flex;
   align-items: center;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 36px;
-  margin: 8px 0 0 auto;
-  padding: 5px 0;
-  font-size: 12px;
-  font-weight: 500;
-  line-height: 1.6;
-  text-align: right;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
   color: var(--auth-forest);
 }
-.auth-page .auth-card > .auth-recovery:last-child {
-  margin: 18px 0 0;
-  text-align: start;
-}
+.auth-page .auth-recovery:hover,
+.auth-page .auth-switch:hover,
+.auth-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
+.auth-page .auth-recovery { width: fit-content; max-width: 100%; margin: 4px 0 0 auto; text-align: end; }
+.auth-page .auth-switch { justify-content: center; margin-top: 12px; font-size: 15px; text-align: center; }
 .auth-page .auth-card .btn {
-  min-height: 50px;
-  margin-top: 24px;
-  padding: 13px 18px;
+  width: 100%;
+  min-height: 56px;
+  margin-top: 20px;
+  padding: 14px 18px;
   border: 1px solid var(--auth-forest);
-  border-radius: 5px;
+  border-radius: 14px;
   background: var(--auth-forest);
   box-shadow: none;
   color: #fff;
   /* A <button> does not inherit the page font by default; the shared .btn sets none. */
   font-family: inherit;
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 600;
   line-height: 1.5;
   transform: none;
@@ -116,41 +158,103 @@
 }
 .auth-page .auth-card .btn::before,
 .auth-page .auth-card .btn::after { display: none; }
-.auth-page .auth-card .btn:hover { background: #103e2a; transform: none; }
-.auth-page .auth-hint { margin-top: 12px; font-size: 12px; line-height: 1.7; color: var(--auth-muted); }
-.auth-page .auth-error { font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
+.auth-page .auth-card .btn:hover { background: var(--auth-forest-deep); transform: none; }
+/* The other way in, when the server offers it. The button follows Google's rules for one of our own: its colour mark
+   untouched on white, a grey edge, near-black text, 12px before the mark and 10px after it. The type is the page's. */
+.auth-or { margin: 14px 0 0; font-size: 14px; line-height: 1.5; text-align: center; color: var(--auth-ink-2); }
+.auth-google {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 56px;
+  margin-top: 10px;
+  padding: 14px 18px 14px 12px;
+  border: 1px solid #747775;
+  border-radius: 14px;
+  background: #fff;
+  color: #1f1f1f;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.5;
+  text-decoration: none;
+  transition: background-color .15s ease;
+}
+.auth-google:hover { background: #f2f2f2; }
+.auth-google-mark { flex: none; width: 20px; height: 20px; }
+.auth-page .auth-hint { margin-top: 10px; font-size: 13px; line-height: 1.6; color: var(--auth-ink-2); }
+.auth-page .auth-error { border-radius: 12px; font-weight: 400; line-height: 1.6; overflow-wrap: anywhere; }
 .auth-page .auth-error.is-ok { color: var(--auth-forest); background: #eef6ec; border-color: #b9d6b4; }
 .auth-page .auth-shell [hidden] { display: none !important; }
 .auth-page .auth-card :focus-visible { outline: 3px solid var(--auth-forest); outline-offset: 4px; }
-@media (max-width: 700px) {
-  .auth-page .auth-shell {
-    width: min(520px, calc(100% - 28px));
-    padding: 18px 0 32px;
-  }
-  .auth-spread { grid-template-columns: 1fr; }
-  .auth-page .auth-card { padding: 24px 20px; }
-  .auth-page .auth-card h1 {
-    display: flex;
-    align-items: center;
-    min-height: 64px;
-    padding-inline-end: 84px;
-    margin-bottom: 20px;
-  }
-  .auth-illustration {
-    position: absolute;
-    top: 16px;
-    inset-inline-end: 16px;
-    width: 76px;
-    height: 76px;
-    padding: 4px;
-    border: 0;
-    border-radius: 50%;
-    pointer-events: none;
+
+/* The panel: Latin America and the network of cities, pale on forest, with NODAL's own sentence about itself. */
+.auth-panel { display: none; }
+/* The panel is two rows: the space for the map, and the card. The map is sized from its own row, so that its southernmost
+   city (two thirds of the way down the drawing) ends just above the card whatever the card's height; only the tail of
+   the continent, which has no city, runs on behind the card. On a narrow panel the map is as wide as the panel allows. */
+.auth-map-space { position: relative; min-height: 0; container-type: size; }
+.auth-map {
+  position: absolute;
+  top: -6%;
+  left: 50%;
+  height: 100%;
+  aspect-ratio: 1953 / 2385;
+  transform: translateX(-50%);
+}
+/* Browsers without container units keep the plain size above: the whole map inside its row. */
+@supports (height: 1cqh) {
+  .auth-map {
+    --auth-map-height: min(calc(100cqh / .68), 138cqw);
+    top: calc(var(--auth-map-height) * -.06);
+    height: var(--auth-map-height);
   }
 }
+.auth-map > img,
+.auth-net { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* The map file is drawn in forest: here it is turned white and left faint, so the land reads a shade above the ground. */
+.auth-map > img { filter: brightness(0) invert(1); opacity: .13; }
+.auth-net path { fill: none; stroke: rgba(242, 236, 236, .5); stroke-width: 1.25px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.auth-net path.is-accent { stroke: #59bc53; stroke-width: 2.5px; }
+.auth-net circle { fill: #f2ecec; stroke: var(--auth-forest); stroke-width: 2px; vector-effect: non-scaling-stroke; paint-order: stroke; }
+.auth-note {
+  position: relative;
+  max-width: 400px;
+  margin: 0 24px 24px;
+  padding: 18px 20px 20px;
+  border: 1px solid rgba(255, 255, 255, .2);
+  border-radius: 20px;
+  background: rgba(30, 46, 27, .62);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  color: #fff;
+}
+.auth-note p { margin: 0; font-size: 15px; line-height: 1.55; }
+.auth-note .auth-note-name { margin-bottom: 10px; font-weight: 700; letter-spacing: .01em; }
+.auth-note-name span { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; color: #addea8; }
+@media (min-width: 900px) {
+  .auth-page .auth-shell { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .auth-stage { padding-top: clamp(40px, 13vh, 132px); }
+  .auth-panel {
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
+    position: relative;
+    min-height: 540px;
+    margin: 16px 16px 16px 0;
+    border-radius: 24px;
+    overflow: hidden;
+    background: var(--auth-forest);
+    animation: auth-rise .6s .06s cubic-bezier(.2, .7, .2, 1) both;
+  }
+}
+/* One entrance when the page opens: the form appears and the panel rises into place. */
+@keyframes auth-show { from { opacity: 0; } }
+@keyframes auth-rise { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) {
-  .auth-page .auth-card .btn { transition: none; }
+  .auth-column, .auth-panel { animation: none; }
+  .auth-page .auth-card input, .auth-page .auth-card .btn, .auth-google { transition: none; }
 }
 
-.auth-footer{width:min(1080px,calc(100% - 48px));margin:0 auto 32px;border-top:1px solid #d7dfd8;padding-top:20px;font-size:12px;color:var(--auth-muted)}
-.auth-footer a{color:inherit;text-underline-offset:4px}
+.auth-footer { margin: 0; padding: 4px clamp(20px, 5vw, 56px) 8px; border-top: 1px solid #e3e8e1; font-size: 13px; color: var(--auth-ink-2); }
+.auth-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 500; text-decoration: none; }
+.auth-footer a:focus-visible { outline-color: var(--auth-forest); }

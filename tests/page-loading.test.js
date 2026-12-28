@@ -171,3 +171,39 @@ test('the Knowledge photograph is delivered large enough for sharp screens and c
   assert.match(credit,/href="https:\/\/creativecommons\.org\/licenses\/by-sa\/4\.0\/"[^>]*>CC BY-SA 4\.0</);
   assert.match(readFileSync(path.join(ROOT,'web/scripts/fiiu-ui.js'),'utf8'),/photoCropped:\['Photo, cropped','Foto recortada','Foto recortada'\]/);
 });
+
+test('the sign-in page stands its forms beside the network of cities, and offers only what it can do',()=>{
+  const read=file=>readFileSync(path.join(ROOT,file),'utf8');
+  const html=read('web/pages/login.html'),strings=read('web/scripts/recovery-i18n.js'),home=read('web/scripts/i18n.js');
+  assert.match(html,/<div class="auth-panel">\s*<div class="auth-map-space" aria-hidden="true"><div class="auth-map">/);
+  // The panel draws the same network as the Resources page: one set of cities, so the two cannot drift apart.
+  const network=page=>page.match(/<svg class="(?:hub|auth)-net" viewBox="0 0 1953 2385">([\s\S]*?)<\/svg>/)?.[1];
+  assert.ok(network(html)?.includes('<circle'),'the panel has the network');
+  assert.equal(network(html),network(read('web/pages/resources.html')));
+  // Its sentence about NODAL is the home page's own, word for word in the three languages: nothing new is claimed here.
+  const about=strings.match(/\n\s*about:\['([^']+)','([^']+)','([^']+)'\]/)?.slice(1);
+  assert.ok(about,'the about row');
+  assert.equal(about[0],read('web/pages/index.html').match(/data-i18n="home\.about1">([^<]+)</)[1]);
+  assert.deepEqual(about.slice(1),[...home.matchAll(/'home\.about1': "([^"]+)"/g)].map(([,text])=>text));
+  assert.ok(html.includes(`<p data-recovery-text="about">${about[0]}</p>`),'the page delivers the English before the scripts run');
+  // Every field has its own label, and each password field its eye: a button that never submits the form.
+  for(const id of ['loginEmail','loginPassword','signupName','signupEmail','signupPassword'])assert.match(html,new RegExp(`<label for="${id}" data-i18n="a\\.[a-z]+">[^<]+</label>`),id);
+  for(const form of ['login','signup'])assert.ok(html.includes(`<button type="button" class="auth-eye" id="${form}PasswordToggle" aria-controls="${form}Password" aria-pressed="false" aria-label="Show password">`),form);
+  for(const key of ['signinLede','signupLede'])assert.match(strings,new RegExp(`\\n\\s*${key}:\\['[^']+','[^']+','[^']+'\\]`),key);
+  // "Keep me signed in" does not exist on the server, so it is not offered. Sign-in with Google is offered only by the
+  // server, where it can finish it: in the page's source it is one template block in each form, and nothing else names it.
+  assert.doesNotMatch(html,/type="checkbox"/i);
+  const blocks=[...html.matchAll(/<template data-google="on">([\s\S]*?)<\/template>/g)].map(([,block])=>block);
+  assert.equal(blocks.length,2);
+  const without=html.replace(/<template data-google="on">[\s\S]*?<\/template>/g,'');
+  assert.doesNotMatch(without,/google/i);assert.doesNotMatch(without,/\n[ \t]*\n[ \t]*<a class="auth-switch"/,'left out, the block leaves no empty line');
+  for(const [index,form] of ['login','signup'].entries()){
+    // A plain link, because the page's policy lets a form go only to this site; Google's mark in its own four colours;
+    // and the words beside the mark, in a node of their own, so translating them never removes it.
+    assert.ok(blocks[index].trimStart().startsWith('<p class="auth-or" data-recovery-text="or">or</p>'),form);
+    assert.match(blocks[index],new RegExp(`<a class="auth-google" id="${form}Google" href="/api/auth/google"><svg class="auth-google-mark" viewBox="0 0 48 48" aria-hidden="true">(?:<path fill="#(?:EA4335|4285F4|FBBC05|34A853)" d="[^"]+"/>){4}</svg><span data-recovery-text="google">Continue with Google</span></a>$`),form);
+    assert.ok(html.indexOf(blocks[index])>html.indexOf(`id="${form}Form"`)&&html.indexOf(blocks[index])<html.indexOf('</form>',html.indexOf(`id="${form}Form"`)),`${form}: inside its form, so the form's focus ring applies`);
+  }
+  for(const key of ['or','google'])assert.match(strings,new RegExp(`\\n\\s*${key}:\\['[^']+','[^']+','[^']+'\\]`),key);
+});
+

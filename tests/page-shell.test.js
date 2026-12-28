@@ -30,8 +30,10 @@ for (const mode of [true, false]) test(`initial HTML includes the actual pilot m
   }
   const home = await (await fetch(base + '/')).text();
   assert.equal(home, preparePageHtml(readFileSync(new URL('../web/pages/index.html', import.meta.url), 'utf8'), { enrollmentOpen: false }));
-  // Sign-in carries no course-pilot notice in either mode, so it is served as written.
-  assert.equal(await (await fetch(base + '/login.html')).text(), readFileSync(new URL('../web/pages/login.html', import.meta.url), 'utf8'));
+  // Sign-in carries no course-pilot notice in either mode: it is served as written, less the Google sign-in block, which
+  // this server (a local database) does not offer.
+  const signIn = readFileSync(new URL('../web/pages/login.html', import.meta.url), 'utf8');
+  assert.equal(await (await fetch(base + '/login.html')).text(), signIn.replace(/<template data-google="on">[\s\S]*?<\/template>/g, ''));
   const head = await fetch(base + '/login.html', { method: 'HEAD' });
   assert.equal(head.status, 200); assert.equal(await head.text(), '');
 });
@@ -44,6 +46,18 @@ test('pilot shell preparation is idempotent and reversible for static builds', (
   assert.match(disabled, /data-pilot="false"/);
   assert.doesNotMatch(disabled, /data-pilot-banner/);
   assert.equal(preparePageHtml(disabled, { pilotMode: true }), enabled);
+});
+
+test('the Google sign-in block is kept only when the caller says the server can finish it', () => {
+  const html = '<html data-enrollment data-pilot><template data-google="on"><a id="g">Continue with Google</a></template><template data-enrollment="open">open</template></html>';
+  assert.match(preparePageHtml(html, { googleSignIn: true }), /<html[^>]*><a id="g">Continue with Google<\/a><\/html>/);
+  // Left out by default: the static build and every caller that does not know pass nothing.
+  for (const options of [undefined, {}, { googleSignIn: false }, { pilotMode: false }]) assert.doesNotMatch(preparePageHtml(html, options), /google/i);
+  assert.match(preparePageHtml(html, { enrollmentOpen: true }), /<html[^>]*>open<\/html>/, 'the two switches do not touch each other');
+  const login = readFileSync(new URL('../web/pages/login.html', import.meta.url), 'utf8');
+  assert.equal((preparePageHtml(login, { googleSignIn: true }).match(/class="auth-google"/g) || []).length, 2);
+  assert.doesNotMatch(preparePageHtml(login, { googleSignIn: true }), /<template/);
+  assert.doesNotMatch(preparePageHtml(login), /google|<template/i);
 });
 
 test('local fonts are cacheable public resources and cannot expose arbitrary source files', async t => {

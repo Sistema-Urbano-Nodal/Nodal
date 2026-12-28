@@ -710,6 +710,14 @@ BUC publishes its feed:
 BUC_FEED_URL=https://buc.sistemaurbano.org/api/publicaciones.json
 ```
 
+Optional, for sign-in with Google (see "Sign-in with Google" below). Production
+only, and only after the provider is set up there; without it the sign-in page
+has no Google button and the two routes do not exist:
+
+```text
+GOOGLE_SIGNIN_ENABLED=true
+```
+
 Add these when Stripe goes live:
 
 ```text
@@ -731,6 +739,71 @@ In Supabase Auth URL configuration:
   - `https://your-domain.example/profile.html`
   - `https://your-domain.example/reset-password.html`
   - `https://your-domain.example/accept-invitation.html`
+  - `https://your-domain.example/api/auth/google/callback` (only for sign-in with Google)
+
+### Sign-in with Google
+
+Off unless `GOOGLE_SIGNIN_ENABLED=true`. The server handles both ends
+(`GET /api/auth/google` and `GET /api/auth/google/callback`, in
+`server/server.js` and `server/supabase.js`): the browser never receives a
+token, and a Google sign-in ends in the same session cookies as a password
+sign-in. NODAL holds no Google client ID or secret; they live in Supabase.
+
+Set it up in this order, and turn the switch on last:
+
+0. Before anything else: publish the privacy policy with its sentences about
+   sign-in with Google (see below), and check in Supabase → Authentication
+   that "Confirm email" is ON, "Allow unverified email sign-ins" is off and
+   "Allow new users to sign up" is on (with sign-ups closed, only existing
+   members could use Google).
+1. Google Cloud → Google Auth Platform: fill in Branding (app name, support
+   email, home page, privacy policy, authorised domains), Audience "External",
+   under Data Access add `openid` (the email and profile scopes are there by
+   default), and publish the app ("In production"). These basic scopes need
+   no Google review.
+2. Google Cloud → Clients → create an OAuth client of type "Web application".
+   Authorised redirect URI: the callback shown on Supabase's Google provider
+   page, `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase's
+   address, not NODAL's).
+3. Supabase → Authentication → Sign In / Providers → Google: enable it and
+   paste the client ID and secret. Leave "Skip nonce check" off.
+4. Supabase → Authentication → URL Configuration: add
+   `https://your-domain.example/api/auth/google/callback` to Redirect URLs,
+   exactly. Keep the Site URL at the bare origin: when the provider cannot
+   match a return from Google to a flow (more than five minutes at Google, the
+   Back button) it sends the person there, and the home page forwards them to
+   sign-in.
+5. Vercel, Production scope only: `GOOGLE_SIGNIN_ENABLED=true`, then redeploy.
+   `PUBLIC_BASE_URL` must be the production origin: the provider returns
+   there, and a sign-in begun on any other host that serves the app is sent to
+   that origin first. A preview would need its own origin in both
+   `PUBLIC_BASE_URL` and the Redirect URLs.
+
+Keep these as they are while Google sign-in is on:
+
+- Supabase → Email provider → "Confirm email" stays ON, and "Allow unverified
+  email sign-ins" stays off. Supabase attaches a Google sign-in to the member
+  who already has that email address only when the address is verified; with
+  confirmation off it would accept an address nobody verified, which would
+  let it into that member's account.
+- The privacy policy (`docs/privacy/`) says that a person can sign in with
+  Google, what Google sends (name, email address, whether Google has
+  verified it, a picture address and the Google account identifier), that
+  the sign-in service (Supabase) keeps these with the account, and that
+  NODAL does not copy the picture into the profile or show it. The team
+  approves that wording before the switch is turned on.
+
+One address may return from Google 120 times in five minutes (a classroom
+signing in from the same network fits); returns without the flow's own cookie
+cost nothing and are not counted.
+
+What to expect: a Google address that already belongs to a confirmed member
+signs in to that same account, and their profile is not changed. For an
+account that was created with a password but never confirmed, Supabase
+removes that password and confirms the account for the owner of the Google
+address (its protection against someone registering another person's
+address). A first sign-in creates the profile from the Google name; the
+Google picture is not stored.
 
 ### Signup confirmation email
 

@@ -127,8 +127,18 @@ const memberViewStamp = value => createHash('sha256').update(JSON.stringify(valu
    The FIIU programme is the same for everyone, so signed-in readers share the
    public per-address budget guests use. The conversation pulse is the same for
    everyone too, and never sets a cookie, so the CDN can answer its polls. An organisation's node request is sent
-   without an account, so it never waits on (or fails with) the session service. A visit is counted without reading the session either. */
-const SESSIONLESS_API = new Set(['/api/health', '/api/billing/config', '/api/stripe/webhook', '/api/fiiu', '/api/fiiu/pulse', '/api/readings', '/api/node-requests', '/api/visit']);
+   without an account, so it never waits on (or fails with) the session service. A visit is counted without reading the session either.
+   The two Google sign-in routes carry their own proof (the flow's signed cookie): a stale session must not delay them,
+   fail them during an outage of the session service, or add cookies of its own to their answer. */
+const SESSIONLESS_API = new Set(['/api/health', '/api/billing/config', '/api/stripe/webhook', '/api/fiiu', '/api/fiiu/pulse', '/api/readings', '/api/node-requests', '/api/visit',
+  '/api/auth/google', '/api/auth/google/callback']);
+/* Returns from Google, with a flow cookie of this site's, that one address may make in the sign-in window. Each costs a
+   call to the provider, which counts them all against the allowance password sign-in and session renewal share. A
+   sign-in needs one or two; the number leaves room for a classroom signing in from one address. */
+const GOOGLE_CALLBACK_RATE_LIMIT = 120;
+/* What the provider answers when it cannot match a return from Google to a flow it began (more than five minutes at
+   Google, the Back button, a second use). It has no return address for these, so it sends them to the site's own. */
+const GOOGLE_STATE_ERRORS = new Set(['bad_oauth_state', 'bad_oauth_callback', 'flow_state_already_used']);
 /* BUC readings (server/buc.js) depend on the query only: the CDN answers repeats for 5 minutes and serves a stale
    answer for 10 more while it asks again. */
 const READINGS_CACHE_CONTROL = 'public, max-age=0, s-maxage=300, stale-while-revalidate=600';
@@ -649,10 +659,11 @@ function send(res, status, body, headers = {}) {
   res.end(payload);
 }
 
-function redirect(res, location) {
+function redirect(res, location, headers = {}) {
   res.writeHead(302, securityHeaders({
     Location: location,
     'Cache-Control': 'no-store',
+    ...headers,
   }));
   res.end();
 }
@@ -1094,7 +1105,7 @@ function notFound(req, res) {
 /* Takes the canonical path — already decoded and normalised by
    canonicalPathname — so the private-page check and the file lookup can never
    disagree, and nothing is decoded a second time. */
-async function serveStatic(req, res, canonical, pilotMode, { status = 200, enrollmentOpen = ENROLLMENT_OPEN } = {}) {
+async function serveStatic(req, res, canonical, pilotMode, { status = 200, enrollmentOpen = ENROLLMENT_OPEN, googleSignIn = false } = {}) {
   if (req.method !== 'GET' && req.method !== 'HEAD') { send(res, 405, { error: 'method not allowed' }); return; }
 
   const filePath = staticSourcePath(enrollmentPage(canonical, enrollmentOpen));
@@ -1105,7 +1116,7 @@ async function serveStatic(req, res, canonical, pilotMode, { status = 200, enrol
 
   try {
     const raw = await fs.readFile(filePath);
-    const data = type.startsWith('text/html') ? preparePageHtml(raw.toString('utf8'), { pilotMode, enrollmentOpen }) : raw;
+    const data = type.startsWith('text/html') ? preparePageHtml(raw.toString('utf8'), { pilotMode, enrollmentOpen, googleSignIn }) : raw;
     // Mail clients load the email logo from another origin (vercel.json sends the same policy in production).
     const headers = type.startsWith('text/html') ? htmlSecurityHeaders({}, canonical === '/course.html')
       : securityHeaders(canonical.startsWith('/assets/email/') ? { 'Cross-Origin-Resource-Policy': 'cross-origin' } : {});
@@ -1157,6 +1168,9 @@ export function createApp({
   repository = createRepository({ db, store }),
   pilotMode = process.env.PILOT_MODE !== 'false',
   enrollmentOpen = ENROLLMENT_OPEN,
+  /* Sign-in with Google is offered only when the deployment says so, and only where the repository can finish it
+     (see googleLive). Tests pass it themselves: Vercel runs the suite with the deployment's own environment. */
+  googleSignIn = process.env.GOOGLE_SIGNIN_ENABLED === 'true',
   /* Where the Mercado Pago links and the membership contact are read: the deployment's environment, or a test's own
      (Vercel runs the suite with the former). */
   billingEnv = process.env,
@@ -1238,6 +1252,17 @@ export function createApp({
   const fingerprintOf = graph => {
     if (!fingerprints.has(graph)) fingerprints.set(graph, graphFingerprint(graph));
     return fingerprints.get(graph);
+  };
+  // The Supabase backend has both halves of the flow; the local one has neither, so there the routes do not exist.
+  const googleLive = googleSignIn && ['startGoogleSignIn', 'completeGoogleSignIn', 'googleSignInReturn', 'clearGoogleSignIn'].every(name => typeof repository?.[name] === 'function');
+  const googleCallbackLimiter = createWindowRateLimiter({ windowMs: AUTH_RATE_WINDOW_MS, limit: GOOGLE_CALLBACK_RATE_LIMIT });
+  /* Back to sign-in from a Google sign-in that did not end in a session: our own marker and nothing of the provider's,
+     with where the flow was going (read from its signed cookie) and the header that ends it. The address that asked is
+     never passed on as a referrer, and the empty fragment keeps one left on it from travelling (RFC 9110 §10.2.2). */
+  const googleBack = (req, res, outcome, flow) => {
+    const marker = ['cancelled', 'unavailable', 'rate'].includes(outcome) ? outcome : 'failed';
+    redirect(res, `/login.html?google=${marker}&next=${encodeURIComponent(safeNext(flow?.next))}&lang=${requestLanguage(req, flow?.lang)}#`,
+      { 'Referrer-Policy': 'no-referrer', 'Set-Cookie': [repository.clearGoogleSignIn()] });
   };
   const authAccountLimiter = createWindowRateLimiter({ windowMs: AUTH_RATE_WINDOW_MS, limit: AUTH_RATE_LIMIT });
   const authIpLimiter = createWindowRateLimiter({ windowMs: AUTH_RATE_WINDOW_MS, limit: AUTH_IP_RATE_LIMIT });
@@ -1640,7 +1665,13 @@ export function createApp({
         if (['GET', 'HEAD'].includes(req.method) && ADMIN_ALIASES.has(canonical.toLowerCase().replace(/\/+$/, ''))) { redirect(res, '/admin-home.html'); return; }
         if (['GET', 'HEAD'].includes(req.method) && canonical !== '/fiiu-checkin.html' && CHECKIN_ALIASES.has(canonical.toLowerCase().replace(/\/+$/, ''))) { redirect(res, `/fiiu-checkin.html${url.search}`); return; }
         if (['GET', 'HEAD'].includes(req.method) && canonical !== '/fiiu-session.html' && SESSION_ALIASES.has(canonical.toLowerCase().replace(/\/+$/, ''))) { redirect(res, `/fiiu-session.html${url.search}`); return; }
-        await serveStatic(req, res, canonical, pilotMode, { enrollmentOpen });
+        /* A return from Google that the provider could not match to a flow comes to the site's address, not to the
+           callback. Sign-in is where it is explained, and the flow's own cookie still says where the member was going. */
+        if (googleLive && ['GET', 'HEAD'].includes(req.method) && ['/', '/index.html'].includes(canonical) && GOOGLE_STATE_ERRORS.has(url.searchParams.get('error_code'))) {
+          googleBack(req, res, 'failed', repository.googleSignInReturn(req));
+          return;
+        }
+        await serveStatic(req, res, canonical, pilotMode, { enrollmentOpen, googleSignIn: googleLive });
         return;
       }
 
@@ -2215,6 +2246,59 @@ export function createApp({
         if (!result.error && result.status < 400) authAccountLimiter.reset(requesterKey);
         if (result.error) { await reportAnswer(req, result.status, result.error); send(res, result.status, { error: result.error }); return; }
         send(res, result.status, { user: result.user }, result.cookies?.length ? { 'Set-Cookie': result.cookies } : {});
+        return;
+      }
+
+      /* Sign-in with Google. Both routes are plain navigations, so every answer is a redirect, and the sign-in page
+         turns the google= marker into a message in the page language. Off (googleLive false), neither exists. */
+      if (googleLive && req.method === 'GET' && pathname === '/api/auth/google') {
+        // Another site cannot start a flow here and replace the one in progress.
+        if (!sameOrigin(req)) { send(res, 403, { error: 'cross-origin request rejected' }); return; }
+        const next = safeNext(url.searchParams.get('next'));
+        const lang = requestLanguage(req, url.searchParams.get('lang'));
+        const back = `next=${encodeURIComponent(next)}&lang=${lang}#`;
+        const result = repository.startGoogleSignIn({ next, lang });
+        if (result.status !== 302) {
+          await reportAnswer(req, 503, new Error('google sign-in: the site address is not configured'));
+          redirect(res, `/login.html?google=unavailable&${back}`);
+          return;
+        }
+        /* The provider returns to the site's configured address, and the flow's cookie belongs to the host that set it.
+           Begun on any other host that serves this app, the sign-in could never be finished: it starts over there. */
+        let sameHost = false;
+        try {
+          const site = new URL(result.origin);
+          sameHost = new URL(`${site.protocol}//${req.headers.host}`).host === site.host;
+        } catch { /* no usable Host header: treated as another host */ }
+        if (!sameHost) { redirect(res, `${result.origin}/login.html?${back}`); return; }
+        redirect(res, result.location, { 'Set-Cookie': result.cookies });
+        return;
+      }
+      if (googleLive && req.method === 'GET' && pathname === '/api/auth/google/callback') {
+        /* Without this browser's own flow cookie nothing is asked of the provider, so the return is refused before it
+           is counted: counted, anyone could spend an address's allowance with returns that cost them nothing. */
+        const flow = repository.googleSignInReturn(req);
+        if (!flow) { googleBack(req, res, 'failed', null); return; }
+        const rate = googleCallbackLimiter.take(clientIp(req));
+        if (!rate.ok) { googleBack(req, res, 'rate', flow); return; }
+        let result;
+        try {
+          result = await repository.completeGoogleSignIn({
+            req, code: url.searchParams.get('code'), error: url.searchParams.get('error'), errorCode: url.searchParams.get('error_code'),
+          });
+        } catch (err) {
+          await reportAnswer(req, 503, err);
+          googleBack(req, res, 'unavailable', flow);
+          return;
+        }
+        if (result?.outcome !== 'signed-in') {
+          await reportAnswer(req, result?.status ?? 503, result?.error || new Error(`google sign-in: ${result?.outcome}`));
+          googleBack(req, res, result?.outcome, flow);
+          return;
+        }
+        // The destination comes only from the flow's signed cookie, and is checked again on the way out.
+        const to = safeNext(result.next);
+        redirect(res, to.includes('#') ? to : `${to}#`, { 'Referrer-Policy': 'no-referrer', 'Set-Cookie': result.cookies });
         return;
       }
 
