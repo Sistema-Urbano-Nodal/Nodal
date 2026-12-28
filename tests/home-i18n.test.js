@@ -13,8 +13,8 @@ const HTML=preparePageHtml(readFileSync(new URL('../web/pages/index.html',import
 const HOME_KEYS=[...new Set([...HTML.matchAll(/data-i18n(?:-content|-aria-label)?="((?:home|homeAbout|graph|platform|profile|uc|mem)\.[^"]+)"/g)].map(([,key])=>key))].sort();
 const SNAPSHOTS={
   "home": {
-    "es": "8a7349dfe27b4a53431b2c74e275c8916fbeb5dff0595e494db47ff4191c75ef",
-    "pt": "0505cfe4d0d6f97d0b7c82693d1b0d2eab032c7b7a58c17562b52496e342bec1"
+    "es": "a739cb6ef947a85f4ef105a657fe25e7463bfd7c7fddc99d2e1b31805b85b5e3",
+    "pt": "41248531f190be0e3d2c7d0442a8f9668a43e70509c31221cbb692af0b173428"
   },
   "nonhome": {
     "es": "7979bda0d8531c419f0b914df3202d53c17da663834e79b0b7380bfb4b40c3dc",
@@ -73,6 +73,17 @@ for(const lang of ['es','pt']){
     }
   });
 }
+// The member suggestions deck was the only screen that suggested people, and it is gone (28 Dec 2026): members find each
+// other in the directory and on the Global network map, and write to each other.
+test('the home page promises no suggestions or recommendations, which no page shows',()=>{
+  const promise=/suggest|recommend|sugier|sugerenc|sugest|sugere|recomiend|recomend/i;
+  const lines=[...HTML.matchAll(/data-i18n="((?:home|homeAbout|graph|platform|plat|profile|step|uc|mem)\.[^"]+)"[^>]*>([^<]*)</g)];
+  assert.ok(lines.length>40,'the page\'s own lines were found');
+  for(const [,key,text] of lines)assert.doesNotMatch(text,promise,'en: '+key);
+  for(const lang of ['es','pt']){const {api}=load('home');api.apply(lang);for(const [,key] of lines)assert.doesNotMatch(api.t(key),promise,lang+': '+key);}
+  const {api}=load('home');api.apply('es');
+  assert.equal(api.t('step.t2'),'Abrir una conversación');assert.match(api.t('home.suggest'),/directorio de miembros.*Red global/);
+});
 test('original markup and lazy graph labels switch ES/PT and restore captured English',()=>{
   const hero={dataset:{i18n:'home.hero1'},textContent:'Original English introduction'};
   const nodes=[hero],{api}=load('home',nodes);api.apply('pt');assert.match(hero.textContent,/Conecte-se, aprenda e/);
