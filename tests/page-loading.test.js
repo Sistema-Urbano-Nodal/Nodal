@@ -116,3 +116,31 @@ test('the festival page asks for the programme while its scripts download, in th
   assert.ok(call,'fiiu-ui.js api() is where the read happens');
   assert.doesNotMatch(call,/\b(?:mode|credentials|cache|integrity)\s*:/,'a GET keeps the defaults the preload was made with');
 });
+
+test('every page with the site header shows the node logo beside the wordmark, so the bar is the same height everywhere',()=>{
+  const withHeader=pages().filter(([,html])=>/<header\b[^>]*\bclass="navbar"/.test(html));
+  assert.ok(withHeader.length>=18,'the site header is on the public, account and organiser pages');
+  for(const [name,html] of withHeader){
+    // The mark is either drawn by script.js into the empty #net, or delivered as a finished drawing (Founders, opportunities).
+    assert.match(html,/<a class="brand"[^>]*>\s*<svg (?:id="net" )?class="brand-mark" viewBox="0 0 120 130" aria-hidden="true">[\s\S]*?<\/svg>\s*<img class="brand-wordmark"/,name+' has the mark before the wordmark');
+    if(html.includes('<svg id="net"'))assert.match(html,/<script defer src="script\.js\?v=\d+"><\/script>/,name+' loads the script that draws the mark');
+    // A page whose mark script.js draws names itself: without a page name the mark would float as on the home page.
+    if(html.includes('<svg id="net"'))assert.match(html,/<body\b[^>]*\bdata-page="[^"]+"/,name+' names itself');
+    else assert.match(html,/<svg class="brand-mark"[^>]*>\s*<g\b/,name+' delivers the drawing itself');
+  }
+  // Sign-in, payments and the public profile once showed the wordmark alone. They name themselves, so the mark is drawn once
+  // and then stays still: only the home page keeps it floating.
+  const named=Object.fromEntries(withHeader);
+  for(const [name,page] of [['login.html','login'],['payments.html','payments'],['profile.html','profile']])assert.match(named[name],new RegExp(`<body class="[^"]+" data-page="${page}">`),name);
+  // The password and invitation pages (reached from an email link) show the same brand on their menu-less bar, as a finished
+  // drawing: they handle one-time tokens and load no script for it.
+  for(const name of ['reset-password.html','accept-invitation.html']){
+    const html=readFileSync(path.join(ROOT,'web/pages',name),'utf8');
+    assert.match(html,/<a class="recovery-brand"[^>]*><svg class="brand-mark" viewBox="0 0 120 130" aria-hidden="true"><g\b[\s\S]*?<\/svg><img class="brand-wordmark"/,name);
+    assert.doesNotMatch(html,/src="script\.js/,name);
+  }
+  // The wordmark file is white: on these pages' own stylesheet it must be turned dark, or it vanishes on the light bar.
+  assert.match(readFileSync(path.join(ROOT,'web/styles/recovery.css'),'utf8'),/\.brand-wordmark\{[^}]*filter:brightness\(0\)/);
+  // No page pads the bar to make up for a missing mark.
+  assert.doesNotMatch(readFileSync(path.join(ROOT,'web/styles/styles.css'),'utf8'),/\.(?:pay|profile|auth)-page \.navbar/);
+});
