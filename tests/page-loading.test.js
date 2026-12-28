@@ -154,10 +154,16 @@ test('the Knowledge photograph is delivered large enough for sharp screens and c
   // The band's photograph is up to 669 points wide and 420 tall, and most screens draw two pixels per point.
   assert.ok(Math.max(...candidates.map(([,width])=>width))>=1300,'the largest file covers the band on a sharp screen');
   assert.match(tag,/\bsizes="[^"]+"/,'the browser is told how wide the photograph is drawn, so it can pick a file');
-  for(const [file] of candidates){
-    assert.ok(existsSync(path.join(ROOT,'web/assets/optimized',file)),`${file} is in the repository`);
+  // A lossy WebP's frame header holds its pixel size: two 14-bit numbers after the start code.
+  const pixels=file=>{const bytes=readFileSync(file);assert.equal(bytes.toString('latin1',12,16),'VP8 ',`${file} is a lossy WebP`);return [bytes.readUInt16LE(26)&0x3fff,bytes.readUInt16LE(28)&0x3fff];};
+  for(const [file,width] of candidates){
+    const source=path.join(ROOT,'web/assets/optimized',file);
+    assert.ok(existsSync(source),`${file} is in the repository`);
     assert.ok(staticSourcePath('/assets/'+file),`${file} is served`);
+    assert.equal(pixels(source)[0],width,`${file} is as wide as the page tells the browser`);
   }
+  const [largest]=candidates.sort(([,a],[,b])=>b-a)[0],[width,height]=pixels(path.join(ROOT,'web/assets/optimized',largest));
+  assert.ok(tag.includes(`src="/assets/${largest}"`)&&tag.includes(`width="${width}" height="${height}"`),'the fallback is the large file, with its own proportions');
   // CC BY-SA 4.0 asks for the author, the licence, the source and a note that the picture was changed, with the picture.
   const credit=html.match(/<p class="hub-art-credit">([\s\S]*?)<\/p>/)?.[1]||'';
   assert.match(credit,/data-fiiu-text="photoCropped"/);

@@ -335,7 +335,9 @@ html:has(> body.hub-page) { scroll-padding-top: 101px; }
 /* Its credit, which the photograph's licence asks for, is a line on the picture's lower right corner: the two share a grid cell,
    so each names its column, or the second one placed would open a column of its own. */
 .public-hub .hub-art-credit { grid-area: 1 / 1; z-index: 1; align-self: end; justify-self: end; margin: 0 calc(-1 * var(--hub-pad)) var(--f-sp-5) 0; padding: 3px 10px; font-size: .78rem; line-height: 1.5; color: #fff; background: rgba(37, 52, 31, .82); }
-.public-hub .hub-art-credit a { color: inherit; text-decoration: underline; text-underline-offset: .16em; }
+.public-hub .hub-art-credit a { color: inherit; text-decoration: underline; text-underline-offset: .16em; white-space: nowrap; }
+/* On the dark plate the page's blue focus ring cannot be seen: a white one, kept inside the plate so the band's edge does not cut it. */
+.public-hub .hub-art-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 @media(min-width:701px) {
   .public-hub .f-hub-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); align-items: center; gap: clamp(20px, 4vw, 64px); min-height: clamp(300px, 30vw, 420px); padding-block: clamp(36px, 4.6vw, 64px); }
   .public-hub .hub-art, .hub-map { grid-row: auto; justify-self: end; margin-bottom: 0; }
