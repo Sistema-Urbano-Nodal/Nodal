@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
 
@@ -435,16 +435,11 @@ test('catalog startup only checks the session where no catalog list is mounted',
   assert.deepEqual(requests, ['/api/auth/state', '/api/auth/state']);
 });
 
-test('landing restores the live recommendation deck as an honest translated state', () => {
+test('landing shows the fictional profile example alone: no suggestions deck and no script for one', () => {
   const html = index();
-  assert.match(html, /id="matchStack"/);
-  assert.match(html, /class="match-card/);
-  assert.match(html, /id="matchStack" hidden/);
-  assert.match(html, /<script[^>]+src="recs\.js/);
-  const deck = html.match(/<div[^>]+id="matchStack"[\s\S]*?<\/article>\s*<\/div>/)?.[0] || '';
-  assert.match(deck, /class="match-name"><\/span>/);
-  assert.doesNotMatch(deck, /data-i18n="match\./);
-  assert.doesNotMatch(deck, /data-user|member-id|@[\w.-]+|Urban (?:planner|leader)|member since/i, 'static sign-in UI must not pose as a member record');
+  assert.match(html, /<article class="profile-example">\s*<p class="example-caption" data-i18n="home\.example">Fictional profile example<\/p>/);
+  assert.doesNotMatch(html, /matchStack|match-card|memberSuggestions|recs\.js/);
+  assert.equal(existsSync(new URL('../web/scripts/recs.js', import.meta.url)), false, 'no page loads it, so it is not kept');
 });
 
 test('the catalog treats source and application URLs with credentials as unavailable', () => {
@@ -1486,15 +1481,7 @@ test('dashboard catalog scopes use the public API while People remains consent-g
   assert.match(source, /d\.search\.catalogEmpty/);
 });
 
-test('recommendation asynchronous states are translated and never synthesize records', () => {
-  const source = read('web', 'scripts', 'recs.js');
-  assert.match(source,/t\(`recs\.\$\{mode\}\.title`\)/);
-  for (const action of ['signIn','retry']) assert.ok(source.includes("t('recs."+action+"')"));
-  assert.doesNotMatch(source,/recs\.tag\.|recs\.(?:loading|empty|auth|unavailable)\.(?:why|role)/);
-  assert.doesNotMatch(source, /demo|fallbackRecommendation|sampleRecommendation|mockRecommendation/i);
-});
-
-test('dashboard catalog and recommendation states resolve in EN, ES, and PT', () => {
+test('dashboard catalog states resolve in EN, ES, and PT', () => {
   const source = i18n(), own = consoleStrings();
   const english = new Set([...dictionaryKeys(source, 'DASH_EN'), ...Object.keys(own.en)]);
   const spanish = new Set([...dictionaryKeys(source, 'DASH_ES'), ...Object.keys(own.es)]);
@@ -1502,9 +1489,6 @@ test('dashboard catalog and recommendation states resolve in EN, ES, and PT', ()
   const required = [
     'd.search.catalogSearching', 'd.search.catalogUnavailable', 'd.search.catalogEmpty',
     'catalog.startsAt', 'catalog.endDate', 'catalog.subtype.grant',
-    'recs.loading.title', 'recs.empty.title', 'recs.auth.title', 'recs.unavailable.title',
-    'recs.retry', 'recs.match', 'recs.mutual.one', 'recs.mutual.many',
-    'recs.sameCity', 'recs.complementaryRole',
   ];
   for (const key of required) {
     assert.ok(english.has(key), `${key} missing in English`);
@@ -1588,36 +1572,6 @@ test('an empty hub catalog shows a single status and a filtered search suggests 
   for (const [lang, text] of [['es', /^No hay publicaciones disponibles aquí\.$/], ['pt', /^Nenhuma publicação disponível aqui\.$/]]) {
     assert.match(deskI18n(lang).t('catalog.emptyNothingPublished'), text);
   }
-});
-
-test('the landing match deck makes one request and a signed-out 401 shows the sign-in card', async () => {
-  const fake = (tag) => { const node = new FakeNode(tag); node.disabled = false; node.style = {}; return node; };
-  const parts = { '.leader-initial': fake('i'), '.match-name': fake('name'), '.match-role': fake('role'), '.tags': fake('tags'), '.match-why': fake('why'), '.m-skip': fake('skip'), '.m-like': fake('like') };
-  const card = fake('card');
-  card.querySelector = (selector) => parts[selector] ?? null;
-  const stack = fake('matchStack');
-  stack.querySelector = () => card;
-  let toggle;
-  const disclosure={open:false,addEventListener(event,handler){assert.equal(event,'toggle');toggle=handler;}};
-  stack.closest = () => disclosure;
-  const requests = [];
-  const context = {
-    document: { getElementById: (id) => (id === 'matchStack' ? stack : null), createElement: (tag) => fake(tag) },
-    window: { nodalI18n: { t: (key) => key, onChange() {} } },
-    fetch: async (url) => { requests.push(url); return { ok: false, status: 401, async json() { return {}; } }; },
-    location: { assign() {} },
-    setTimeout, requestAnimationFrame: () => {},
-  };
-  vm.runInNewContext(read('web', 'scripts', 'recs.js'), context, { filename: 'recs.js' });
-  assert.deepEqual(requests,[], 'visiting the public example requires no personal data');
-  disclosure.open=true;toggle();disclosure.open=false;toggle();disclosure.open=true;toggle();
-  for (let i = 0; i < 5; i += 1) await new Promise((resolve) => setImmediate(resolve));
-  assert.deepEqual(requests, ['/api/recommendations/me'], 'no separate /api/auth/state round trip');
-  assert.equal(parts['.match-name'].textContent, 'recs.auth.title');
-  assert.equal(parts['.m-like'].disabled, false, 'the sign-in action stays available');
-  assert.equal(parts['.match-role'].textContent, '');
-  assert.deepEqual(parts['.tags'].children, []);
-  assert.equal(parts['.match-why'].textContent, '');
 });
 
 test('applying filters cancels the queued typing search', async () => {

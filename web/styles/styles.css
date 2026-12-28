@@ -563,7 +563,9 @@ h1, h2, h3 {
 
 /* profile */
 .profile { background: var(--paper); }
-.profile-wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 60px; align-items: center; }
+/* The band closes with the space it opens with: the next block follows inside the same section, so the section's own bottom
+   padding falls after that block, not here. */
+.profile-wrap { display: grid; grid-template-columns: 1.1fr .9fr; gap: 60px; align-items: center; padding-bottom: clamp(90px, 14vh, 180px); }
 .profile-copy p { font-size: 18px; line-height: 1.6; color: var(--ink-2); margin-top: 8px; }
 .profile-copy .section-title { margin-bottom: 18px; }
 /* bullets as a mini network — nodes joined by a dashed edge */
@@ -575,45 +577,11 @@ h1, h2, h3 {
 .bullets li:first-child::before { background: var(--green-bright); }
 .bullets li:not(:last-child)::after { content: ""; position: absolute; left: 6px; top: 17px; bottom: 2px;
   border-left: 2px dashed rgba(61,92,56,.3); }
-/* the deck reads as a real stack — two ghost files fanned out behind */
-.match-stack { display: flex; justify-content: center; perspective: 1000px; position: relative; }
-.match-stack[hidden] { display: none; }
-.match-card { position: relative; z-index: 1; width: 340px; max-width: 100%; background: #fff;
-  border: 1px solid var(--hairline); border-radius: var(--r-card); overflow: hidden;
-  transition: transform .35s ease, opacity .35s ease; }
-/* dot-grid avatar placeholder */
-.match-avatar, .leader-photo {
-  display: grid; place-items: center;
-  background-color: var(--green-deep);
-  background-image: radial-gradient(rgba(255,255,255,.10) 1.5px, transparent 1.7px);
-  background-size: 16px 16px;
-}
-.match-avatar { height: 190px; }
-.match-body { padding: 22px 24px 8px; }
-.match-body h3 { font-size: 22px; display: flex; align-items: center; gap: 8px; }
 .lock { display: inline-flex; color: var(--muted); }
 .lock svg { width: 14px; height: 14px; }
-.match-role { color: var(--muted); margin: 4px 0 14px; font-weight: 500; }
-/* interests are plain lines, as in the example profile: no tinted pills */
+/* interests are plain lines: no tinted pills */
 .tags { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
 .tags span { color: var(--ink); font-size: 15px; font-weight: 600; line-height: 1.5; }
-.match-why { margin-top: 16px; font-size: 14px; color: var(--ink-2); } .match-why em { color: var(--green-bright); font-style: normal; font-weight: 700; }
-.match-actions { display: flex; gap: 18px; justify-content: center; padding: 18px 0 24px; }
-.match-actions button { width: 56px; height: 56px; border-radius: 16px; border: 0; cursor: pointer;
-  display: grid; place-items: center;
-  transition: background-color .15s ease, color .15s ease; }
-.match-card .match-state-label,
-.match-card:not([data-state="member"]) :is(.match-avatar, .tags, .match-role, .match-why, .m-skip, .m-like svg),
-.match-card:is([data-state="loading"], [data-state="empty"]) .match-actions { display: none; }
-.match-card:not([data-state="member"]) .match-body { padding-bottom: 22px; }
-.match-card:not([data-state="member"]) .match-actions { justify-content: flex-start; padding: 0 24px 22px; }
-.match-card:not([data-state="member"]) .m-like { width: auto; min-height: 44px; height: auto; padding: 8px 16px; color: var(--ink); }
-.match-card:not([data-state="member"]) .match-state-label { display: inline; }
-.match-actions button:disabled { opacity: .45; pointer-events: none; }
-.match-actions svg { width: 22px; height: 22px; }
-.m-skip { background: var(--plaster-2); color: var(--muted); border: 1px solid var(--hairline); }
-.m-skip:hover { color: var(--ink-2); border-color: var(--muted); }
-.m-like { background: var(--green-bright); color: #fff; }
 .leader-initial { font-family: var(--font-display); font-weight: 800; font-size: 54px; line-height: 1; color: var(--green-pastel); }
 
 /* knowledge & resources */
@@ -795,7 +763,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
 .stat { transition: border-color .25s ease; }
 .stat:hover { border-top-color: var(--green-bright); }
 
-.match-card, .pf-hero-card, .pf-panel { position: relative; }
+.pf-hero-card, .pf-panel { position: relative; }
 
 /* arrow links — editorial secondary actions */
 .link-arrow { display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 17px;
@@ -873,7 +841,7 @@ a:focus-visible, button:focus-visible, summary:focus-visible, .btn:focus-visible
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; scroll-behavior: auto; }
   .headline > span, .hero-sub, .hero-cta, .hero-kicker { opacity: 1; transform: none; }
-  .card-flat, .res-card, .stat, .plan, .match-card, .leader-card, .pf-card, .btn, .socials a { transition: none; }
+  .card-flat, .res-card, .stat, .plan, .leader-card, .pf-card, .btn, .socials a { transition: none; }
   .nav-toggle span { transition: none; }
 }
 
@@ -914,10 +882,7 @@ body[data-page="home"] .word-infra { color: var(--green-deep); }
 .example-tags .is-shared { padding: 0 .16em; margin-inline-start: -.16em; border-radius: 3px; color: var(--green-deep);
   background: linear-gradient(180deg, transparent 14%, rgba(173,222,168,.92) 14% 90%, transparent 90%); }
 .example-shared { font-size: .91rem; color: var(--ink-2); }
-.member-suggestions { margin-block: 26px clamp(46px, 7vw, 90px); }
-.member-suggestions summary { width: fit-content; padding-block: 8px; color: var(--green-deep); cursor: pointer; font-weight: 600; }
-.member-suggestions[open] summary { margin-bottom: 22px; }
-.home-questions summary:focus-visible, .member-suggestions summary:focus-visible { outline: 2px solid var(--green-deep); outline-offset: 4px; }
+.home-questions summary:focus-visible { outline: 2px solid var(--green-deep); outline-offset: 4px; }
 @media (max-width: 560px) {
   body[data-page="home"] .word-infra, body[data-page="home"] .word-collab { max-width: 100%; }
 }

@@ -44,7 +44,6 @@ const STATIC_SCRIPTS = [
   'membership-terms.js',
   'fundadores.js',
   'founder-admission.js',
-  'recs.js',
   'script.js',
   'hero-network.js',
   'node-request.js',
