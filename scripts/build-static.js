@@ -61,6 +61,8 @@ const STATIC_ASSETS = [
   'nodal-wordmark.webp',
   'training-city.webp',
   'training-city-684.webp',
+  'signin-city.webp',
+  'signin-city-1000.webp',
 ];
 // Delivered emails keep using these URLs. Publish revised artwork under a new name.
 const STATIC_EMAIL_ASSETS = ['nodal-lockup.png', 'nodal-lockup-dark.png', 'nodal-network-map-v1.png'];

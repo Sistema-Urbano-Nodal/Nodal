@@ -338,7 +338,7 @@ test('changed one-hour-cached clients use new URLs on every consuming page', () 
     'opportunities.html': { 'catalog.css': '20261202a', 'i18n.js': '20261224a', 'catalog.js': '20261224a', ...pilot , ...visit },
     'messages.html': { 'member-workspace.css': '20261202a', 'messages.js': '20261128leave', 'messages-i18n.js': '20261130a', 'messages.css': '20261128dm' },
     'dashboard.html': { 'member-workspace.css': '20261202a', 'buc.js': '20261201a', 'i18n-dashboard.js': '20261224c', 'i18n.js': '20261202a', ...festival, 'fiiu-live.js': '20261123h', 'fiiu-hubs.js': '20261228a', 'news-feed.js': '20261228b', 'dashboard.js': '20261130a', 'dashboard.css': '20261228a', 'location-check.js': '20261116a', ...pilot , ...visit },
-    'login.html': { 'i18n.js': '20261202a', 'auth.js': '20261228b', 'auth.css': '20261228d', 'recovery-i18n.js': '20261228b', ...visit },
+    'login.html': { 'i18n.js': '20261202a', 'auth.js': '20261228b', 'auth.css': '20261228e', 'recovery-i18n.js': '20261228b', ...visit },
     'reset-password.html': { 'i18n.js': '20261202a', 'recovery.css': '20261228a', 'recovery-i18n.js': '20261228b', 'password-recovery.js': '20261216a' },
     'payments.html': { 'public-pages.css': '20261228b', 'i18n-dashboard.js': '20261201a', 'i18n.js': '20261202a', 'founder-admission.js': '20261216a', 'payments.js': '20261216a', 'styles.css': '20261228a', ...pilot , ...visit },
     'profile.html': { 'member-workspace.css': '20261202a', 'i18n-dashboard.js': '20261201a', 'i18n.js': '20261202a', 'profile.js': '20261130a', 'styles.css': '20261228a', ...pilot , ...visit },

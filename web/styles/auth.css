@@ -188,56 +188,32 @@
 .auth-page .auth-shell [hidden] { display: none !important; }
 .auth-page .auth-card :focus-visible { outline: 3px solid var(--auth-forest); outline-offset: 4px; }
 
-/* The panel: Latin America and the network of cities, pale on forest, with NODAL's own sentence about itself. */
+/* The panel: a photograph of a city, with NODAL's own sentence about itself on a card. */
 .auth-panel { display: none; }
-/* The panel is two rows: the space for the map, and the card. The map is sized from its own row, so that its southernmost
-   city (two thirds of the way down the drawing) ends just above the card whatever the card's height; only the tail of
-   the continent, which has no city, runs on behind the card. On a narrow panel the map is as wide as the panel allows. */
-.auth-map-space { position: relative; min-height: 0; container-type: size; }
-.auth-map {
-  position: absolute;
-  top: -6%;
-  left: 50%;
-  height: 100%;
-  aspect-ratio: 1953 / 2385;
-  transform: translateX(-50%);
-}
-/* Browsers without container units keep the plain size above: the whole map inside its row. */
-@supports (height: 1cqh) {
-  .auth-map {
-    --auth-map-height: min(calc(100cqh / .68), 138cqw);
-    top: calc(var(--auth-map-height) * -.06);
-    height: var(--auth-map-height);
-  }
-}
-.auth-map > img,
-.auth-net { position: absolute; inset: 0; width: 100%; height: 100%; }
-/* The map file is drawn in forest: here it is turned white and left faint, so the land reads a shade above the ground. */
-.auth-map > img { filter: brightness(0) invert(1); opacity: .13; }
-.auth-net path { fill: none; stroke: rgba(242, 236, 236, .5); stroke-width: 1.25px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
-.auth-net path.is-accent { stroke: #59bc53; stroke-width: 2.5px; }
-.auth-net circle { fill: #f2ecec; stroke: var(--auth-forest); stroke-width: 2px; vector-effect: non-scaling-stroke; paint-order: stroke; }
+/* The panel is a photograph of a city, cut to fill it. The forest ground shows while the picture loads. */
+.auth-photo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .auth-note {
   position: relative;
+  align-self: end;
   max-width: 400px;
   margin: 0 24px 24px;
   padding: 18px 20px 20px;
   border: 1px solid rgba(255, 255, 255, .2);
   border-radius: 20px;
-  background: rgba(30, 46, 27, .62);
+  /* Dark enough for white text over the brightest part of a photograph (5:1 over white). */
+  background: rgba(24, 36, 21, .86);
   -webkit-backdrop-filter: blur(14px);
   backdrop-filter: blur(14px);
   color: #fff;
 }
 .auth-note p { margin: 0; font-size: 15px; line-height: 1.55; }
 .auth-note .auth-note-name { margin-bottom: 10px; font-weight: 700; letter-spacing: .01em; }
-.auth-note-name span { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; color: #addea8; }
+.auth-note-name span { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; color: #d6efd3; }
 @media (min-width: 900px) {
   .auth-page .auth-shell { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .auth-stage { padding-top: clamp(40px, 13vh, 132px); }
   .auth-panel {
     display: grid;
-    grid-template-rows: minmax(0, 1fr) auto;
     position: relative;
     min-height: 540px;
     margin: 16px 16px 16px 0;
