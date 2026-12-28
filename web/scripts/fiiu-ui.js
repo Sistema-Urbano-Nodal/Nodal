@@ -12,6 +12,7 @@
   resAdd:['Contribute a resource','Aportar un recurso','Contribuir com um recurso'],
   learnLede:['Courses, masterclasses and mentoring in 2027.','Cursos, masterclasses y mentorías en 2027.','Cursos, masterclasses e mentorias em 2027.'],
   learnCalendar:['View 2027 calendar','Ver calendario 2027','Ver calendário de 2027'],
+  photoCropped:['Photo, cropped','Foto recortada','Foto recortada'],
   communityChelaInfo:["Informal meetups to talk about your city.", "Encuentros informales para conversar sobre tu ciudad.", "Encontros informais para conversar sobre sua cidade."],
   communityChela:["Propose a Chela", "Proponer una Chela", "Propor uma Chela"],
   communityNode:["Start a node", "Activar un nodo", "Criar um nó"],

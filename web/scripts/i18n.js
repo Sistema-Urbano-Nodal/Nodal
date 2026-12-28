@@ -492,26 +492,6 @@
     'catalog.kind.learning_circle': 'Learning circles',
     'catalog.kind.resource': 'Resources',
     'catalog.kind.case_study': 'Case studies',
-    'recs.loading.title': 'Loading suggestions…',
-
-    'recs.empty.title': 'No member suggestions yet',
-
-    'recs.auth.title': 'Member suggestions',
-
-    'recs.unavailable.title': 'Could not load suggestions',
-
-    'recs.retry': 'Try again',
-    'recs.signIn': 'Sign in',
-    'recs.skip': 'Skip this match',
-    'recs.connect': 'Connect with this match',
-    'recs.match': '{pct}% match',
-    'recs.mutual.one': '1 mutual connection',
-    'recs.mutual.many': '{n} mutual connections',
-    'recs.sameCity': 'same city',
-    'recs.complementaryRole': 'complementary role',
-    'recs.professionalPeer': 'shared professional field',
-    'recs.sharedAvailability': 'overlapping availability',
-    'recs.diversePerspective': 'another professional perspective',
 
     'news.title': 'NODAL news',
     'news.pinned': 'Pinned',
@@ -549,26 +529,6 @@
     'catalog.subtype.fellowship': 'Beca',
     'catalog.subtype.other': 'Otro',
     'catalog.expressInterest': 'Expresar interés',
-    'recs.loading.title': 'Cargando sugerencias…',
-
-    'recs.empty.title': 'Aún no hay miembros sugeridos',
-
-    'recs.auth.title': 'Miembros sugeridos',
-
-    'recs.unavailable.title': 'No se pudieron cargar las sugerencias',
-
-    'recs.retry': 'Reintentar',
-    'recs.signIn': 'Iniciar sesión',
-    'recs.skip': 'Omitir esta coincidencia',
-    'recs.connect': 'Conectar con esta persona',
-    'recs.match': '{pct}% de coincidencia',
-    'recs.mutual.one': '1 conexión en común',
-    'recs.mutual.many': '{n} conexiones en común',
-    'recs.sameCity': 'misma ciudad',
-    'recs.complementaryRole': 'rol complementario',
-    'recs.professionalPeer': 'campo profesional compartido',
-    'recs.sharedAvailability': 'disponibilidad coincidente',
-    'recs.diversePerspective': 'otra perspectiva profesional',
 
     'news.title': 'Noticias NODAL',
     'news.pinned': 'Fijada',
@@ -606,26 +566,6 @@
     'catalog.subtype.fellowship': 'Bolsa',
     'catalog.subtype.other': 'Outro',
     'catalog.expressInterest': 'Expressar interesse',
-    'recs.loading.title': 'Carregando sugestões…',
-
-    'recs.empty.title': 'Ainda não há sugestões de membros',
-
-    'recs.auth.title': 'Sugestões de membros',
-
-    'recs.unavailable.title': 'Não foi possível carregar as sugestões',
-
-    'recs.retry': 'Tentar novamente',
-    'recs.signIn': 'Entrar',
-    'recs.skip': 'Pular esta conexão',
-    'recs.connect': 'Conectar com esta pessoa',
-    'recs.match': '{pct}% de conexão',
-    'recs.mutual.one': '1 conexão em comum',
-    'recs.mutual.many': '{n} conexões em comum',
-    'recs.sameCity': 'mesma cidade',
-    'recs.complementaryRole': 'papel complementar',
-    'recs.professionalPeer': 'área profissional em comum',
-    'recs.sharedAvailability': 'disponibilidade em comum',
-    'recs.diversePerspective': 'outra perspectiva profissional',
 
     'news.title': 'Notícias NODAL',
     'news.pinned': 'Fixada',
@@ -691,7 +631,6 @@
     'home.publicSpace': "Espacio público",
     'home.urbanData': "Datos urbanos",
     'home.shared': "Interés en común: espacio público",
-    'home.mySuggestions': "Ver mis sugerencias de personas",
     'home.questions': "Preguntas frecuentes",
     'home.faqApply': "¿Cómo me sumo al grupo fundador?",
     'home.faqApplyA': "Postula desde la página de la Membresía Fundador hasta el 11 de enero de 2027. El ingreso al grupo es por invitación.",
@@ -899,7 +838,6 @@
     'home.publicSpace': "Espaço público",
     'home.urbanData': "Dados urbanos",
     'home.shared': "Interesse em comum: espaço público",
-    'home.mySuggestions': "Ver minhas sugestões de pessoas",
     'home.questions': "Perguntas frequentes",
     'home.faqApply': "Como faço para entrar no grupo fundador?",
     'home.faqApplyA': "Candidate-se na página da Membresia Fundador até 11 de janeiro de 2027. A entrada no grupo é por convite.",

@@ -331,7 +331,13 @@ html:has(> body.hub-page) { scroll-padding-top: 101px; }
 .hub-net circle { fill: #3d5c38; stroke: var(--hub-paper); stroke-width: 2px; vector-effect: non-scaling-stroke; paint-order: stroke; }
 /* Knowledge: the photograph runs to the page's edges on a phone, and from the column to the right edge beside the title. */
 .public-hub[data-hub="knowledge"] .f-hub-intro { padding-top: 0; }
-.public-hub[data-hub="knowledge"] .hub-art { width: calc(100% + 2 * var(--hub-pad)); max-width: none; height: 170px; margin: 0 calc(-1 * var(--hub-pad)) var(--f-sp-5); object-fit: cover; }
+.public-hub[data-hub="knowledge"] .hub-art { grid-area: 1 / 1; width: calc(100% + 2 * var(--hub-pad)); max-width: none; height: 170px; margin: 0 calc(-1 * var(--hub-pad)) var(--f-sp-5); object-fit: cover; }
+/* Its credit, which the photograph's licence asks for, is a line on the picture's lower right corner: the two share a grid cell,
+   so each names its column, or the second one placed would open a column of its own. */
+.public-hub .hub-art-credit { grid-area: 1 / 1; z-index: 1; align-self: end; justify-self: end; margin: 0 calc(-1 * var(--hub-pad)) var(--f-sp-5) 0; padding: 3px 10px; font-size: .78rem; line-height: 1.5; color: #fff; background: rgba(37, 52, 31, .82); }
+.public-hub .hub-art-credit a { color: inherit; text-decoration: underline; text-underline-offset: .16em; white-space: nowrap; }
+/* On the dark plate the page's blue focus ring cannot be seen: a white one, kept inside the plate so the band's edge does not cut it. */
+.public-hub .hub-art-credit a:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
 @media(min-width:701px) {
   .public-hub .f-hub-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 40%); align-items: center; gap: clamp(20px, 4vw, 64px); min-height: clamp(300px, 30vw, 420px); padding-block: clamp(36px, 4.6vw, 64px); }
   .public-hub .hub-art, .hub-map { grid-row: auto; justify-self: end; margin-bottom: 0; }
@@ -340,7 +346,8 @@ html:has(> body.hub-page) { scroll-padding-top: 101px; }
   .hub-map { height: clamp(280px, 31vw, 440px); }
   .public-hub[data-hub="knowledge"] .f-hub-intro { grid-template-columns: minmax(0, 1fr) minmax(0, 46%); align-items: stretch; padding-block: 0; padding-inline-end: 0; }
   .public-hub[data-hub="knowledge"] .hub-intro-copy { align-self: center; padding-block: clamp(36px, 4.6vw, 64px); }
-  .public-hub[data-hub="knowledge"] .hub-art { width: 100%; height: 100%; min-height: 240px; margin: 0; }
+  .public-hub[data-hub="knowledge"] .hub-art { grid-area: 1 / 2; width: 100%; height: 100%; min-height: 240px; margin: 0; }
+  .public-hub .hub-art-credit { grid-area: 1 / 2; margin: 0; }
 }
 
 /* A date to act on (a meeting, a meetup, a closing day) is a small leaf: the day large, the month under it. */

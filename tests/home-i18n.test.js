@@ -13,12 +13,12 @@ const HTML=preparePageHtml(readFileSync(new URL('../web/pages/index.html',import
 const HOME_KEYS=[...new Set([...HTML.matchAll(/data-i18n(?:-content|-aria-label)?="((?:home|homeAbout|graph|platform|profile|uc|mem)\.[^"]+)"/g)].map(([,key])=>key))].sort();
 const SNAPSHOTS={
   "home": {
-    "es": "f1a696e26ba47599477db67cf5c8bb8e32937581963df369327d53e8b6a68421",
-    "pt": "d1abc2370b09d0407b04917971e859dfd1afa73e6581236fd51dc8612d110250"
+    "es": "8a7349dfe27b4a53431b2c74e275c8916fbeb5dff0595e494db47ff4191c75ef",
+    "pt": "0505cfe4d0d6f97d0b7c82693d1b0d2eab032c7b7a58c17562b52496e342bec1"
   },
   "nonhome": {
-    "es": "af3e017b94ccf61d2d92a3a2b541346aaa17c97fc6cead2049100ed2b9ec23ed",
-    "pt": "c9dbdf447097e21d903f07b938e5cd35379a7e3a21e5591b974fc1a7c8bcf3c1"
+    "es": "7979bda0d8531c419f0b914df3202d53c17da663834e79b0b7380bfb4b40c3dc",
+    "pt": "33f283da6d620e1724f927489cfd37a43223f63a3c38eff0c2459c1b9887a5de"
   }
 };
 
@@ -73,12 +73,6 @@ for(const lang of ['es','pt']){
     }
   });
 }
-test('home overrides preserve current operational recommendation states',()=>{
-  const home=load('home'),other=load('dashboard');
-  const keys=Object.keys(other.dictionaries.es).filter(key=>key.startsWith('recs.'));
-  assert.ok(keys.includes('recs.loading.title') && keys.includes('recs.connect'));
-  for(const lang of ['en','es','pt']){home.api.apply(lang);other.api.apply(lang);for(const key of keys)assert.equal(home.api.t(key),other.api.t(key),lang+': '+key);}
-});
 test('original markup and lazy graph labels switch ES/PT and restore captured English',()=>{
   const hero={dataset:{i18n:'home.hero1'},textContent:'Original English introduction'};
   const nodes=[hero],{api}=load('home',nodes);api.apply('pt');assert.match(hero.textContent,/Conecte-se, aprenda e/);
