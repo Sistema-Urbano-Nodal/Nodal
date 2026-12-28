@@ -73,6 +73,7 @@ These values come from source code; verify the production configuration and actu
 | `nodal_session` | Authentication, HttpOnly | Supabase uses the issued token expiry, falling back to one hour; the local SQLite implementation defaults to seven days. |
 | `nodal_refresh` | Session renewal, HttpOnly | Thirty days when set/renewed. |
 | `nodal_recovery` | Password recovery, HttpOnly | Up to one hour when set/renewed; path restricted to recovery API. |
+| `nodal_google` (`__Host-nodal_google` over HTTPS) | Sign-in with Google, only when that is switched on: the browser's own proof for the exchange, the page language and the page it was going to. HttpOnly | Six minutes, and cleared when the sign-in ends either way. |
 | `nodal.lang` cookie | Chosen language | One year when set/renewed. |
 | `nodal.lang` local storage | Chosen language | No automatic expiry found. |
 | `nodal.lang.chosen` cookie | Marks the saved language as picked by the visitor, not detected from the browser | One year when set/renewed. |

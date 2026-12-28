@@ -24,7 +24,7 @@ How NODAL is built, where it runs, how it protects accounts and data, and what i
 
 ## Accounts, sign-in and sessions
 
-- **Sign-in:** email and password through Supabase Auth, with email confirmation and password recovery.
+- **Sign-in:** email and password through Supabase Auth, with email confirmation and password recovery. Sign-in with Google can be switched on (`GOOGLE_SIGNIN_ENABLED`, off by default): the server runs the whole exchange with Supabase Auth (OAuth with PKCE), so the browser never receives a token and the session cookies are the same pair. A short-lived cookie holds that browser's own proof for the exchange.
 - **Sessions:** the access and refresh tokens live in `HttpOnly`, `Secure`, `SameSite=Lax` cookies. Page scripts can never read them. The server checks each request with Supabase Auth (the festival chat and live polls reuse a check for up to 30 seconds), renews the access token when it expires, and signing out ends only that browser's session.
 - **Data access:** the browser never talks to the database. The server holds Supabase's secret key and enforces who may read or change what. Row-level security is on for every table exposed through Supabase's API, as a second barrier.
 - **Two-factor sign-in:** not built yet. Supabase supports authenticator-app codes (TOTP). The plan is to offer them first to organiser and admin accounts.
@@ -76,6 +76,7 @@ Payments don't need any change to these rules. The Supporting membership is paid
 |---|---|---|
 | Vercel | hosting and CDN | every request |
 | Supabase | database, sign-in, file storage | all stored data |
+| Google (only while sign-in with Google is switched on, and only for a person who chooses it) | proving who is signing in | Google learns that the person signed in to NODAL; it sends Supabase their name, email address, whether it verified the address, a picture address and the account identifier. NODAL does not keep or show the picture |
 | Email over SMTP (`EMAIL_SMTP_URL`) | confirmations, password recovery, festival emails, and each organisation request, a Nodo or a sponsorship of memberships, to the two team members (`server/node-requests-email.js`) | the recipient's address and the message; a request's notice carries everything the organisation sent, a sponsor's community and range included |
 | GeoDB Cities | city search and placing members on the map | the typed city or approximate coordinates |
 | Mercado Pago | Supporting membership payments, on its own page | what the payer enters there; NODAL sends nothing |

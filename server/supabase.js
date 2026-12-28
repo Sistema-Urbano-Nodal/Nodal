@@ -679,6 +679,36 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
     } catch { return false; }
   }
 
+  /* Google sign-in: a server-mediated OAuth flow with PKCE through Supabase Auth. Like recovery it has a cookie of its
+     own, never a NODAL session: this browser's PKCE verifier, when the flow began, the page language and where the
+     member was going, signed so none of them can be changed. A code is never exchanged without it, which is what stops
+     another site from finishing its own Google sign-in in a member's browser. On HTTPS the name carries __Host-, which
+     a sibling host cannot set over this one; on a local http preview it is scoped to the two routes by its path. */
+  const GOOGLE_FLOW_MS = 360_000; // the provider's own flow lasts 300 s from the moment the browser is sent to it
+  const googleCookieName = () => (cookieSecure(env) ? '__Host-nodal_google' : 'nodal_google');
+  const googleCookie = (value, maxAge = GOOGLE_FLOW_MS / 1000) => `${googleCookieName()}=${value}; HttpOnly; Path=${cookieSecure(env) ? '/' : '/api/auth/google'}; Max-Age=${maxAge}; SameSite=Lax${cookieSecure(env) ? '; Secure' : ''}`;
+  const signGoogle = value => createHmac('sha256', clients.env.serverKey).update('nodal-google-signin:' + value).digest('base64url');
+  function googleFlow(req) {
+    const raw = parseCookies(req?.headers?.cookie).get(googleCookieName()) || '';
+    const [verifier, issued, lang, next, signature, extra] = raw.split('.');
+    if (extra !== undefined || !/^[A-Za-z0-9_-]{43}$/.test(verifier || '') || !/^\d{13}$/.test(issued || '') || !/^(?:en|es|pt)$/.test(lang || '')
+      || !/^[A-Za-z0-9_-]{1,1368}$/.test(next || '') || !/^[A-Za-z0-9_-]{43}$/.test(signature || '')) return null;
+    const age = Date.now() - Number(issued);
+    if (age < 0 || age > GOOGLE_FLOW_MS || !timingSafeEqual(Buffer.from(signature), Buffer.from(signGoogle(`${verifier}.${issued}.${lang}.${next}`)))) return null;
+    return { verifier, lang, next: Buffer.from(next, 'base64url').toString('utf8') };
+  }
+  function isGoogleSession(session) {
+    // As for recovery, the token comes straight from the provider over TLS, never from the caller. amr says how this
+    // session began, so the Google session of a member who also has a password carries oauth too.
+    try {
+      const claims = JSON.parse(Buffer.from(session.access_token.split('.')[1], 'base64url').toString());
+      const now = Math.floor(Date.now() / 1000);
+      return Boolean(session.user?.id && claims.sub === session.user.id && claims.iss === clients.env.url + '/auth/v1'
+        && claims.aud === 'authenticated' && claims.exp > now
+        && claims.amr?.some(entry => entry.method === 'oauth' && entry.timestamp <= now + 60 && entry.timestamp >= now - 900));
+    } catch { return false; }
+  }
+
   async function attachCatalogItems(interests) {
     if (!interests.length) return interests;
     const itemIds = [...new Set(interests.map((interest) => interest.itemId))];
@@ -777,7 +807,11 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
     if (!userId) throw Object.assign(new Error('Supabase auth did not return a user'), { status: 502 });
     const metadata = authUser.user_metadata || {};
     const email = cleanString(authUser.email, 320);
-    const fullName = cleanString(fallbackName || metadata.full_name || metadata.name || email.split('@')[0] || 'Member', PROFILE_NAME_MAX);
+    /* A name can come from a sign-in provider, which checks nothing: one shorter than the sign-up form allows, or with
+       control or direction-override characters, gives way to the name in the address. */
+    const offered = cleanString(fallbackName || metadata.full_name || metadata.name, PROFILE_NAME_MAX);
+    const fullName = offered.length >= 2 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(offered)
+      ? offered : cleanString(email.split('@')[0] || 'Member', PROFILE_NAME_MAX);
     await Promise.all([
       admin.rest('profiles', {
         method: 'POST',
@@ -788,7 +822,9 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
           preferred_name: fullName.split(/\s+/)[0] || fullName,
           full_name: fullName,
           email,
-          avatar_url: cleanString(metadata.avatar_url, 500),
+          // Never the picture address a sign-in provider sends with an account: a member's photo is the private one
+          // they upload here, and nothing reads this column.
+          avatar_url: '',
           public_role: ROOT_ROLE,
         }],
       }),
@@ -1157,6 +1193,74 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
          confirm the account exists to anyone who guessed it. */
       if (!isActive(user)) return { status: 401, error: 'invalid email or password', cookies: [] };
       return { status: 200, user, cookies: sessionCookies(data, env) };
+    },
+    /* Google sign-in, first half. Nothing is asked of the provider here: the browser is sent to it with the challenge
+       of a verifier only this browser holds, and the provider returns to the fixed address below, never to one a
+       caller supplied. The route sends the cookie only on the site's own address (origin), where the return lands. */
+    startGoogleSignIn({ next = '/dashboard.html', lang = 'es' } = {}) {
+      let origin;
+      try { origin = emailLinkOrigin(); } catch { return { status: 503, outcome: 'unavailable', cookies: [] }; }
+      const verifier = randomBytes(32).toString('base64url');
+      const to = typeof next === 'string' && next && next.length <= 1024 ? next : '/dashboard.html';
+      const value = `${verifier}.${Date.now()}.${['en', 'es', 'pt'].includes(lang) ? lang : 'es'}.${Buffer.from(to).toString('base64url')}`;
+      const location = new URL(clients.env.url + '/auth/v1/authorize');
+      location.search = new URLSearchParams({
+        provider: 'google',
+        redirect_to: origin + '/api/auth/google/callback',
+        code_challenge: createHash('sha256').update(verifier).digest('base64url'),
+        code_challenge_method: 's256',
+        // The account chooser every time: a shared computer never signs in silently as whoever used Google there last.
+        prompt: 'select_account',
+      }).toString();
+      return { status: 302, outcome: 'started', origin, location: location.href, cookies: [googleCookie(`${value}.${signGoogle(value)}`)] };
+    },
+    /* Google sign-in, second half. Every way out clears the flow cookie, and none says more than that it did not
+       work: like a wrong password, a suspended member is not told why. The provider's own words never leave here. */
+    async completeGoogleSignIn({ req, code, error, errorCode } = {}) {
+      const flow = googleFlow(req);
+      const back = { next: flow?.next || null, lang: flow?.lang || null };
+      const done = (status, outcome, extra = {}) => ({ status, outcome, ...back, cookies: [googleCookie('', 0)], ...extra });
+      // No verifier of this browser's own (missing, changed, or older than the flow): the code is not even tried.
+      if (!flow) return done(400, 'failed');
+      if (typeof code !== 'string' || !/^[A-Za-z0-9_-]{1,512}$/.test(code)) {
+        /* Only a person who declined at Google comes back with access_denied and no code of the provider's own; its
+           refusals (sign-ups closed, a banned account, an address Google has not verified) carry one. */
+        return done(400, error === 'access_denied' && !errorCode ? 'cancelled' : 'failed');
+      }
+      let session;
+      try {
+        session = await browser.auth('/token', {
+          method: 'POST', query: { grant_type: 'pkce' }, body: { auth_code: code, code_verifier: flow.verifier }, signal: AbortSignal.timeout(15000),
+        });
+      } catch (err) {
+        if (!err?.status || err.status >= 500 || err.status === 429) return done(503, 'unavailable', { error: err });
+        return done(400, 'failed');
+      }
+      // A session that will not be handed to the browser is ended at the provider, so no refresh token outlives it.
+      const discard = async () => {
+        if (!session?.access_token) return;
+        try { await browser.auth('/logout', { method: 'POST', query: { scope: 'local' }, auth: session.access_token, signal: AbortSignal.timeout(5000) }); } catch { /* it ends with its token */ }
+      };
+      const authUser = session?.user;
+      /* The address must be one the provider has confirmed. That, in turn, rests on the project keeping "Confirm email"
+         on: with it off, the provider would attach a Google address nobody verified to the member who has it. */
+      if (!isGoogleSession(session) || typeof authUser.email !== 'string' || !authUser.email || !confirmedCourseUser(authUser)) {
+        await discard();
+        return done(400, 'failed');
+      }
+      let user;
+      try { user = await existingOrEnsureProfile(authUser); } catch (err) { await discard(); return done(503, 'unavailable', { error: err }); }
+      if (!isActive(user)) { await discard(); return done(400, 'failed'); }
+      return { status: 302, outcome: 'signed-in', ...back, user, cookies: [...sessionCookies(session, env), googleCookie('', 0)] };
+    },
+    /* Where the flow in this browser was going, read from its signed cookie with no call to the provider, and the
+       header that ends the flow: for the answers the route gives before, or instead of, the exchange. */
+    googleSignInReturn(req) {
+      const flow = googleFlow(req);
+      return flow ? { next: flow.next, lang: flow.lang } : null;
+    },
+    clearGoogleSignIn() {
+      return googleCookie('', 0);
     },
     /* Revokes this browser's session at Supabase, not only its cookies; scope
        local keeps the account's other devices (a projector, a desk phone)

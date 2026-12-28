@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import vm from 'node:vm';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../web/scripts/auth.js',import.meta.url),'utf8');
-function harness(reply=async()=>({ok:true,status:200,data:{user:{id:'u1'}}}),search='',storage=null,hash='',now=null){
+function harness(reply=async()=>({ok:true,status:200,data:{user:{id:'u1'}}}),search='',storage=null,hash='',now=null,extra=[]){
  const nodes={},listeners=[],requests=[];let assigned='',timeout;
- for(const id of ['loginForm','signupForm','loginError','signupError','loginEmail','loginPassword','signupName','signupEmail','signupPassword','signupLink','paymentNext','loginPasswordToggle','signupPasswordToggle'])nodes[id]={id,value:'',textContent:'',hidden:true,listeners:{},dataset:{},classes:new Set(),classList:{toggle(k,on){on?nodes[id].classes.add(k):nodes[id].classes.delete(k);}},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},addEventListener(k,f){this.listeners[k]=f;},focus(){this.focused=true;},select(){this.selected=true;}};
+ for(const id of ['loginForm','signupForm','loginError','signupError','loginEmail','loginPassword','signupName','signupEmail','signupPassword','signupLink','paymentNext','loginPasswordToggle','signupPasswordToggle',...extra])nodes[id]={id,value:'',textContent:'',hidden:true,listeners:{},dataset:{},classes:new Set(),classList:{toggle(k,on){on?nodes[id].classes.add(k):nodes[id].classes.delete(k);}},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},addEventListener(k,f){this.listeners[k]=f;},focus(){this.focused=true;},select(){this.selected=true;}};
  for(const id of ['loginForm','signupForm']){nodes[id].button={disabled:true,textContent:'',dataset:{},setAttribute(k,v){this[k]=v;},removeAttribute(k){delete this[k];},focus(){this.focused=true;}};nodes[id].querySelector=()=>nodes[id].button;}
  nodes.authGrid={setAttribute(k,v){this[k]=v;}};
  const context={document:{getElementById:id=>nodes[id],querySelector:selector=>selector==='.auth-grid'?nodes.authGrid:null,body:{}},URL,URLSearchParams,Error,window:{addEventListener(type,fn){this[type]=fn;},nodalI18n:{lang:'en',onChange:f=>listeners.push(f)}},location:{origin:'https://nodal.test',pathname:'/login.html',search,hash,assign:path=>assigned=path},history:{calls:[],replaceState(state,title,url){this.calls.push(url);}},...(storage?{localStorage:storage}:{}),...(now?{Date:{now}}:{}),AbortSignal:{timeout:ms=>{timeout=ms;return{timeout:ms};}},fetch:async(path,options)=>{requests.push({path,options,body:JSON.parse(options.body)});const result=await reply(path,options);return{ok:result.ok,status:result.status,json:async()=>{if(result.jsonError)throw result.jsonError;return result.data;}};}};
@@ -332,6 +332,37 @@ test('the eye in a password field shows what was typed, is named in the page lan
  eye.listeners.click();assert.equal(field.type,'text');
  await h.submit('loginForm');assert.equal(field.type,'password','a password is not left readable while it is sent');assert.equal(eye['aria-pressed'],'false');
  assert.equal(h.requests.length,1);assert.equal(h.requests[0].body.password,'password123');
+});
+/* Sign-in with Google. The server answers a sign-in that did not end in a session with its own marker (google=), never
+   with the provider's fields, which this page reads as an expired or a confirmed email link. */
+test('a Google sign-in that did not end in a session says so in the page language, and the marker leaves the address',()=>{
+ for(const [marker,en,es,pt] of [['failed',/Google could not be completed/,/No se pudo completar el acceso con Google/,/Não foi possível concluir o acesso com o Google/],['cancelled',/Google was cancelled/,/Se canceló el acceso con Google/,/O acesso com o Google foi cancelado/],['unavailable',/Google is temporarily unavailable/,/Google no está disponible temporalmente/,/Google está temporariamente indisponível/],['rate',/Too many attempts/,/Demasiados intentos/,/Muitas tentativas/]]){
+  const h=harness(undefined,'?google='+marker+'&next=%2Ffiiu.html&lang=pt');
+  assert.equal(h.nodes.loginError.hidden,false,marker);assert.match(h.nodes.loginError.textContent,en,marker);assert.equal(h.nodes.loginError.classes.has('is-ok'),false);
+  assert.equal(h.nodes.loginForm.hidden,false);assert.equal(h.nodes.signupForm.hidden,true);assert.equal(h.nodes.loginEmail.focused,true);
+  assert.deepEqual(h.context.history.calls,['/login.html?next=%2Ffiiu.html&lang=pt'],'the marker goes, the destination stays');
+  h.lang('es');assert.match(h.nodes.loginError.textContent,es,marker);h.lang('pt');assert.match(h.nodes.loginError.textContent,pt,marker);
+ }
+ // The provider's own fields never come with it; if they did, the server's marker would still decide what is said.
+ const mixed=harness(undefined,'?google=failed&error=access_denied&code=abc');assert.match(mixed.nodes.loginError.textContent,/Google could not be completed/);assert.deepEqual(mixed.context.history.calls,['/login.html']);
+ // It opens the sign-in form even when the address asked for the other one.
+ const signup=harness(undefined,'?google=cancelled',null,'#signupForm');assert.equal(signup.nodes.loginForm.hidden,false);assert.equal(signup.nodes.signupForm.hidden,true);
+ const unknown=harness(undefined,'?google=whatever');assert.equal(unknown.nodes.loginError.hidden,true);assert.deepEqual(unknown.context.history.calls,['/login.html']);
+});
+test('"Continue with Google" leaves with the destination and the page language, never a check-in code, and forgets the remembered return',()=>{
+ const removed=[];const storage={getItem:()=>null,setItem(){},removeItem:key=>removed.push(key)};
+ const h=harness(undefined,'?next='+encodeURIComponent('/fiiu-checkin.html?c=123456&day=2'),storage,'',null,['loginGoogle','signupGoogle']);
+ const expected='/api/auth/google?next='+encodeURIComponent('/fiiu-checkin.html?day=2')+'&lang=en';
+ assert.equal(h.nodes.loginGoogle.href,expected,'the one-minute code does not survive the trip through Google');assert.equal(h.nodes.signupGoogle.href,expected);
+ h.lang('pt');assert.equal(h.nodes.loginGoogle.href,expected.replace('lang=en','lang=pt'));assert.equal(h.nodes.signupGoogle.href,expected.replace('lang=en','lang=pt'));
+ removed.length=0;h.nodes.signupGoogle.listeners.click();assert.deepEqual(removed,['nodal.returnTo'],'a sign-in that succeeds never comes back here to forget it');
+ assert.equal(h.requests.length,0,'the link is a navigation: this page sends nothing');
+ // No destination asked for: the member console, as after a password sign-in. A return remembered on this device is used.
+ assert.equal(harness(undefined,'',null,'',null,['loginGoogle']).nodes.loginGoogle.href,'/api/auth/google?next=%2Fdashboard.html&lang=en');
+ const saved={getItem:()=>JSON.stringify({path:'/courses.html',at:Date.now()}),setItem(){},removeItem(){}};
+ assert.equal(harness(undefined,'',saved,'',null,['loginGoogle']).nodes.loginGoogle.href,'/api/auth/google?next=%2Fcourses.html&lang=en');
+ // An unsafe destination never reaches the link.
+ assert.equal(harness(undefined,'?next=//attacker.example',null,'',null,['loginGoogle']).nodes.loginGoogle.href,'/api/auth/google?next=%2Fdashboard.html&lang=en');
 });
 test('the sign-in buttons use the page font, not the browser default for buttons',()=>{
  const css=readFileSync(new URL('../web/styles/auth.css',import.meta.url),'utf8');

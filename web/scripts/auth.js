@@ -9,9 +9,12 @@
     callbackFields.has(key.toLowerCase()) || (nested && key.toLowerCase() === 'next'));
   const linkQuery = new URLSearchParams(location.search);
   const fragment = new URLSearchParams((location.hash || '').slice(1));
-  const arrival = [linkQuery, fragment].some(p => p.has('error') || p.has('error_code')) ? 'linkExpired'
-    : linkQuery.has('code') || fragment.has('access_token') && fragment.get('type') === 'signup' ? 'confirmed' : null;
-  const linkKeys = callbackKeys(linkQuery);
+  // A sign-in with Google that did not end in a session comes back with the server's own marker, never the provider's
+  // fields, so it is read first and cannot be taken for an expired or a confirmed email link.
+  const googleReturn = ({ failed: 'googleFailed', cancelled: 'googleCancelled', unavailable: 'googleUnavailable', rate: 'rate' })[linkQuery.get('google')] || null;
+  const arrival = googleReturn || ([linkQuery, fragment].some(p => p.has('error') || p.has('error_code')) ? 'linkExpired'
+    : linkQuery.has('code') || fragment.has('access_token') && fragment.get('type') === 'signup' ? 'confirmed' : null);
+  const linkKeys = [...callbackKeys(linkQuery), ...(linkQuery.has('google') ? ['google'] : [])];
   const rawNext = linkQuery.get('next');
   const explicit = rawNext && safeReturnPath(rawNext);
   const returnPath = explicit && withoutCode(explicit);
@@ -106,10 +109,20 @@
     creating:['Creating account…','Creando cuenta…','Criando conta…'],
     forms:['Sign-in forms','Formularios de acceso','Formulários de acesso'],
     showPassword:['Show password','Mostrar contraseña','Mostrar senha'],
+    googleFailed:['Sign-in with Google could not be completed. Try again, or sign in with your email and password.','No se pudo completar el acceso con Google. Inténtalo de nuevo o entra con tu correo y contraseña.','Não foi possível concluir o acesso com o Google. Tente novamente ou entre com seu e-mail e senha.'],
+    googleCancelled:['Sign-in with Google was cancelled.','Se canceló el acceso con Google.','O acesso com o Google foi cancelado.'],
+    googleUnavailable:['Sign-in with Google is temporarily unavailable. Try again in a few minutes, or sign in with your email and password.','El acceso con Google no está disponible temporalmente. Inténtalo de nuevo en unos minutos o entra con tu correo y contraseña.','O acesso com o Google está temporariamente indisponível. Tente novamente em alguns minutos ou entre com seu e-mail e senha.'],
   };
   const t = key => messages[key][({en:0,es:1,pt:2})[window.nodalI18n?.lang]??0];
   const $ = id => document.getElementById(id);
   const feedback = new Map(), forms = [], eyes = [];
+  /* "Continue with Google" is in the page only when the server offers it. It leaves with where this sign-in was going,
+     without a check-in's one-minute code (the trip through Google is a detour like any other), and the page language. */
+  const googleLinks = ['loginGoogle', 'signupGoogle'].map($).filter(Boolean);
+  const googleAddress = () => '/api/auth/google?next=' + encodeURIComponent(returnPath || remembered() || '/dashboard.html') + '&lang=' + (window.nodalI18n?.lang || 'en');
+  // A sign-in that succeeds lands on its destination, not here: the return remembered on this device has done its work.
+  // One that fails comes back with next= in the address, which is remembered again.
+  googleLinks.forEach(link => link.addEventListener('click', forgetReturn));
   // login.html names the region around both forms in English; like the submit labels, its name follows the page language here.
   const region = {node:document.querySelector('.auth-grid'),label:'forms'};
   const nameRegion = () => region.node?.setAttribute('aria-label',t(region.label));
@@ -119,6 +132,7 @@
     feedback.forEach((key,node)=>{node.textContent=t(key);});
     forms.forEach(state=>{state.submit.textContent=t(state.busy?state.pendingLabel:state.label);});
     eyes.forEach(eye=>eye.button.setAttribute('aria-label',t(eye.label)));
+    googleLinks.forEach(link=>{link.href=googleAddress();});
   };
   // Good news reads as good news, not in the red error box.
   const okKeys = new Set(['confirmation','confirmed']);

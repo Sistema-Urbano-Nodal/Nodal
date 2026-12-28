@@ -190,7 +190,20 @@ test('the sign-in page stands its forms beside the network of cities, and offers
   for(const id of ['loginEmail','loginPassword','signupName','signupEmail','signupPassword'])assert.match(html,new RegExp(`<label for="${id}" data-i18n="a\\.[a-z]+">[^<]+</label>`),id);
   for(const form of ['login','signup'])assert.ok(html.includes(`<button type="button" class="auth-eye" id="${form}PasswordToggle" aria-controls="${form}Password" aria-pressed="false" aria-label="Show password">`),form);
   for(const key of ['signinLede','signupLede'])assert.match(strings,new RegExp(`\\n\\s*${key}:\\['[^']+','[^']+','[^']+'\\]`),key);
-  // No sign-in with another service and no "keep me signed in": the server has neither.
-  assert.doesNotMatch(html,/google|type="checkbox"/i);
+  // "Keep me signed in" does not exist on the server, so it is not offered. Sign-in with Google is offered only by the
+  // server, where it can finish it: in the page's source it is one template block in each form, and nothing else names it.
+  assert.doesNotMatch(html,/type="checkbox"/i);
+  const blocks=[...html.matchAll(/<template data-google="on">([\s\S]*?)<\/template>/g)].map(([,block])=>block);
+  assert.equal(blocks.length,2);
+  const without=html.replace(/<template data-google="on">[\s\S]*?<\/template>/g,'');
+  assert.doesNotMatch(without,/google/i);assert.doesNotMatch(without,/\n[ \t]*\n[ \t]*<a class="auth-switch"/,'left out, the block leaves no empty line');
+  for(const [index,form] of ['login','signup'].entries()){
+    // A plain link, because the page's policy lets a form go only to this site; Google's mark in its own four colours;
+    // and the words beside the mark, in a node of their own, so translating them never removes it.
+    assert.ok(blocks[index].trimStart().startsWith('<p class="auth-or" data-recovery-text="or">or</p>'),form);
+    assert.match(blocks[index],new RegExp(`<a class="auth-google" id="${form}Google" href="/api/auth/google"><svg class="auth-google-mark" viewBox="0 0 48 48" aria-hidden="true">(?:<path fill="#(?:EA4335|4285F4|FBBC05|34A853)" d="[^"]+"/>){4}</svg><span data-recovery-text="google">Continue with Google</span></a>$`),form);
+    assert.ok(html.indexOf(blocks[index])>html.indexOf(`id="${form}Form"`)&&html.indexOf(blocks[index])<html.indexOf('</form>',html.indexOf(`id="${form}Form"`)),`${form}: inside its form, so the form's focus ring applies`);
+  }
+  for(const key of ['or','google'])assert.match(strings,new RegExp(`\\n\\s*${key}:\\['[^']+','[^']+','[^']+'\\]`),key);
 });
 

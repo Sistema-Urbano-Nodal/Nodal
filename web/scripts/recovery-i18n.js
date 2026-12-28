@@ -9,6 +9,8 @@
     signupLede:['With a free account you create your profile and can appear in the member directory.','Con una cuenta gratuita creas tu perfil y puedes aparecer en el directorio de miembros.','Com uma conta gratuita você cria seu perfil e pode aparecer no diretório de membros.'],
     // The sign-in panel repeats the home page's first sentence about NODAL (home.about1), word for word.
     about:['NODAL is a living platform and a Latin American network connecting people and organizations interested in understanding and transforming their cities.','NODAL es una plataforma viva y una red latinoamericana que conecta a personas y organizaciones interesadas en comprender y transformar sus ciudades.','A NODAL é uma plataforma viva e uma rede latino-americana que conecta pessoas e organizações interessadas em compreender e transformar suas cidades.'],
+    or:['or','o','ou'],
+    google:['Continue with Google','Continuar con Google','Continuar com o Google'],
     paymentNext:['After signing in, you’ll return to the Founder Membership page.','Al iniciar sesión, volverás a la página de la Membresía Fundador.','Ao entrar, você voltará à página da membresia de fundador.'],
     requestTitle:['Reset your password','Restablece tu contraseña','Redefina sua senha'],
     requestIntro:["Enter the email you used for NODAL. We'll send you a link to choose a new password.",'Escribe el correo que usaste en NODAL. Te enviaremos un enlace para elegir una nueva contraseña.','Digite o e-mail usado na NODAL. Vamos enviar um link para você escolher uma nova senha.'],
