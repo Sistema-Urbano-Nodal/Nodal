@@ -751,10 +751,16 @@ sign-in. NODAL holds no Google client ID or secret; they live in Supabase.
 
 Set it up in this order, and turn the switch on last:
 
+0. Before anything else: publish the privacy policy with its sentences about
+   sign-in with Google (see below), and check in Supabase → Authentication
+   that "Confirm email" is ON, "Allow unverified email sign-ins" is off and
+   "Allow new users to sign up" is on (with sign-ups closed, only existing
+   members could use Google).
 1. Google Cloud → Google Auth Platform: fill in Branding (app name, support
    email, home page, privacy policy, authorised domains), Audience "External",
-   and publish the app ("In production"). Only the basic scopes are used
-   (`openid`, email, profile), which need no Google review.
+   under Data Access add `openid` (the email and profile scopes are there by
+   default), and publish the app ("In production"). These basic scopes need
+   no Google review.
 2. Google Cloud → Clients → create an OAuth client of type "Web application".
    Authorised redirect URI: the callback shown on Supabase's Google provider
    page, `https://<project-ref>.supabase.co/auth/v1/callback` (Supabase's
@@ -780,11 +786,16 @@ Keep these as they are while Google sign-in is on:
   who already has that email address only when the address is verified; with
   confirmation off it would accept an address nobody verified, which would
   let it into that member's account.
-- The privacy policy (`docs/privacy/`) should say that a person can sign in
-  with Google, what Google sends (name, email address, whether Google has
+- The privacy policy (`docs/privacy/`) says that a person can sign in with
+  Google, what Google sends (name, email address, whether Google has
   verified it, a picture address and the Google account identifier), that
-  Supabase keeps it with the account, and that NODAL does not keep or show
-  the picture. Update the policy before turning the switch on.
+  the sign-in service (Supabase) keeps these with the account, and that
+  NODAL does not copy the picture into the profile or show it. The team
+  approves that wording before the switch is turned on.
+
+One address may return from Google 120 times in five minutes (a classroom
+signing in from the same network fits); returns without the flow's own cookie
+cost nothing and are not counted.
 
 What to expect: a Google address that already belongs to a confirmed member
 signs in to that same account, and their profile is not changed. For an

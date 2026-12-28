@@ -11,7 +11,7 @@
   const fragment = new URLSearchParams((location.hash || '').slice(1));
   // A sign-in with Google that did not end in a session comes back with the server's own marker, never the provider's
   // fields, so it is read first and cannot be taken for an expired or a confirmed email link.
-  const googleReturn = ({ failed: 'googleFailed', cancelled: 'googleCancelled', unavailable: 'googleUnavailable', rate: 'rate' })[linkQuery.get('google')] || null;
+  const googleReturn = new Map([['failed', 'googleFailed'], ['cancelled', 'googleCancelled'], ['unavailable', 'googleUnavailable'], ['rate', 'rate']]).get(linkQuery.get('google')) || null;
   const arrival = googleReturn || ([linkQuery, fragment].some(p => p.has('error') || p.has('error_code')) ? 'linkExpired'
     : linkQuery.has('code') || fragment.has('access_token') && fragment.get('type') === 'signup' ? 'confirmed' : null);
   const linkKeys = [...callbackKeys(linkQuery), ...(linkQuery.has('google') ? ['google'] : [])];
@@ -121,7 +121,8 @@
   const googleLinks = ['loginGoogle', 'signupGoogle'].map($).filter(Boolean);
   const googleAddress = () => '/api/auth/google?next=' + encodeURIComponent(returnPath || remembered() || '/dashboard.html') + '&lang=' + (window.nodalI18n?.lang || 'en');
   // A sign-in that succeeds lands on its destination, not here: the return remembered on this device has done its work.
-  // One that fails comes back with next= in the address, which is remembered again.
+  // One that fails is sent back by the server with next= in the address (it keeps the destination in the flow's own
+  // cookie), and that is remembered again.
   googleLinks.forEach(link => link.addEventListener('click', forgetReturn));
   // login.html names the region around both forms in English; like the submit labels, its name follows the page language here.
   const region = {node:document.querySelector('.auth-grid'),label:'forms'};

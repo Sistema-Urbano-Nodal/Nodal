@@ -348,6 +348,8 @@ test('a Google sign-in that did not end in a session says so in the page languag
  // It opens the sign-in form even when the address asked for the other one.
  const signup=harness(undefined,'?google=cancelled',null,'#signupForm');assert.equal(signup.nodes.loginForm.hidden,false);assert.equal(signup.nodes.signupForm.hidden,true);
  const unknown=harness(undefined,'?google=whatever');assert.equal(unknown.nodes.loginError.hidden,true);assert.deepEqual(unknown.context.history.calls,['/login.html']);
+ // A value that names something every object has is still only an unknown value: the page keeps working.
+ for(const odd of ['constructor','toString','__proto__','hasOwnProperty']){const h=harness(undefined,'?google='+odd,null,'',null,['loginGoogle']);assert.equal(h.nodes.loginError.hidden,true,odd);h.lang('pt');assert.equal(h.nodes.loginGoogle.href,'/api/auth/google?next=%2Fdashboard.html&lang=pt',odd);}
 });
 test('"Continue with Google" leaves with the destination and the page language, never a check-in code, and forgets the remembered return',()=>{
  const removed=[];const storage={getItem:()=>null,setItem(){},removeItem:key=>removed.push(key)};

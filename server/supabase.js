@@ -807,11 +807,13 @@ export function createSupabaseRepository({ env = process.env, fetchImpl = fetch 
     if (!userId) throw Object.assign(new Error('Supabase auth did not return a user'), { status: 502 });
     const metadata = authUser.user_metadata || {};
     const email = cleanString(authUser.email, 320);
-    /* A name can come from a sign-in provider, which checks nothing: one shorter than the sign-up form allows, or with
-       control or direction-override characters, gives way to the name in the address. */
+    /* A name can come from a sign-in provider, which checks nothing. One with fewer than two characters a person can
+       see, or with control characters, line separators or marks that change the direction of the text around it,
+       gives way to the name in the address. */
     const offered = cleanString(fallbackName || metadata.full_name || metadata.name, PROFILE_NAME_MAX);
-    const fullName = offered.length >= 2 && !/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/.test(offered)
-      ? offered : cleanString(email.split('@')[0] || 'Member', PROFILE_NAME_MAX);
+    const legible = offered.replace(/[\p{Cf}\s]/gu, '').length >= 2
+      && !/[\p{Cc}\p{Cs}\u061c\u200e\u200f\u2028\u2029\u202a-\u202e\u2066-\u2069]/u.test(offered);
+    const fullName = legible ? offered : cleanString(email.split('@')[0] || 'Member', PROFILE_NAME_MAX);
     await Promise.all([
       admin.rest('profiles', {
         method: 'POST',

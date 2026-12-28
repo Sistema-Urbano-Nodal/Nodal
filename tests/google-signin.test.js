@@ -215,7 +215,14 @@ test('a name from Google that the sign-up form would refuse gives way to the nam
     ['X', 'one letter'],
     ['', 'empty'],
     ['Ana\u202eixat', 'a direction override'],
+    ['Ana\u2067Quispe', 'a direction isolate'],
     ['Ana\u0007 Quispe', 'a control character'],
+    ['A\u0085na Quispe', 'a control character of the second set'],
+    ['Ana\u200f Quispe\u200e', 'direction marks'],
+    ['Ana\u061c', 'an Arabic letter mark'],
+    ['Ana\u2028Quispe', 'a line separator'],
+    ['\u200b\u200b\u200b', 'nothing a person can see'],
+    ['A\u200b', 'one visible letter'],
   ];
   for (const [name, why] of cases) {
     const p = provider({ member: null, user: { user_metadata: { full_name: name, name } } });
@@ -224,6 +231,10 @@ test('a name from Google that the sign-up form would refuse gives way to the nam
     assert.equal(result.outcome, 'signed-in', why);
     assert.equal(p.writes.find(write => write.table === 'profiles').row.full_name, 'ana', why);
   }
+  // Joiners that scripts and compound emoji need are not refused, only left out of the count.
+  const joined = provider({ member: null, user: { user_metadata: { full_name: 'Zo\u200dë Li' } } });
+  await joined.repo.completeGoogleSignIn({ req: req(joined.start().cookie), code: 'one-use-code' });
+  assert.equal(joined.writes.find(write => write.table === 'profiles').row.full_name, 'Zo\u200dë Li');
 });
 
 test('a return from Google without this browser\'s own flow cookie is refused before the provider is asked', async () => {
@@ -254,8 +265,7 @@ test('a return from Google without this browser\'s own flow cookie is refused be
     const result = await p.repo.completeGoogleSignIn({ req: req(cookie), code: 'one-use-code' });
     assert.equal(result.outcome, 'failed', why);
     assert.equal(result.status, 400, why);
-    assert.deepEqual(sessionCookieNames(result.cookies), [], why);
-    assert.ok(result.cookies.every(c => c.includes('Max-Age=0')), why);
+    assert.deepEqual(result.cookies, ['__Host-nodal_google=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax; Secure'], why);
     assert.equal(p.repo.googleSignInReturn(req(cookie)), null, why);
   }
   assert.equal(p.calls.length, 0, 'none of them reached the provider');
@@ -270,6 +280,8 @@ test('only a person who declined at Google is told they cancelled; the provider\
   const declined = await p.repo.completeGoogleSignIn({ req: req(started.cookie), error: 'access_denied' });
   assert.equal(declined.outcome, 'cancelled');
   assert.equal(declined.status, 400);
+  assert.deepEqual(declined.cookies, ['__Host-nodal_google=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax; Secure']);
+  assert.equal(p.repo.clearGoogleSignIn(), '__Host-nodal_google=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax; Secure');
   for (const errorCode of ['signup_disabled', 'user_banned', 'provider_email_needs_verification', 'email_exists']) {
     const refused = await p.repo.completeGoogleSignIn({ req: req(started.cookie), error: 'access_denied', errorCode });
     assert.equal(refused.outcome, 'failed', errorCode);
@@ -278,7 +290,7 @@ test('only a person who declined at Google is told they cancelled; the provider\
   for (const [code, error] of [[undefined, 'server_error'], [undefined, undefined], ['', undefined], ['not a code!', undefined], ['x'.repeat(513), undefined], [['one-use-code'], undefined]]) {
     const result = await p.repo.completeGoogleSignIn({ req: req(started.cookie), code, error });
     assert.equal(result.outcome, 'failed');
-    assert.ok(result.cookies.every(c => c.includes('Max-Age=0')));
+    assert.deepEqual(result.cookies, ['__Host-nodal_google=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax; Secure']);
   }
   assert.equal(p.calls.length, 0, 'no code, no exchange');
 });
@@ -299,8 +311,7 @@ test('a code works once, and an outage at the provider is an outage, not a refus
     const result = await down.repo.completeGoogleSignIn({ req: req(begun.cookie), code: 'one-use-code' });
     assert.equal(result.outcome, 'unavailable', JSON.stringify(options));
     assert.equal(result.status, 503);
-    assert.deepEqual(sessionCookieNames(result.cookies), []);
-    assert.ok(result.cookies.every(c => c.includes('Max-Age=0')));
+    assert.deepEqual(result.cookies, ['__Host-nodal_google=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax; Secure']);
     assert.doesNotMatch(JSON.stringify({ ...result, error: undefined }), /private provider detail/);
   }
 });
@@ -314,6 +325,7 @@ test('a session the provider returns is checked before any cookie is set, and on
     'an expired token': { claims: { exp: now - 1 } },
     'a session that did not begin with Google': { claims: { amr: [{ method: 'password', timestamp: now }] } },
     'a session that began long ago': { claims: { amr: [{ method: 'oauth', timestamp: now - 901 }] } },
+    'a session dated ahead of the clock': { claims: { amr: [{ method: 'oauth', timestamp: now + 120 }] } },
     'a token without amr': { claims: { amr: undefined } },
     'an address the provider has not confirmed': { user: { email_confirmed_at: null } },
     'an account without an address': { user: { email: '' } },
@@ -382,7 +394,14 @@ test('with the switch off, or on a backend that cannot finish it, Google sign-in
   delete local.startGoogleSignIn;
   delete local.completeGoogleSignIn;
   const unable = await boot(t, local, { googleSignIn: true });
-  for (const base of [off, unable]) {
+  // A repository with only part of the flow cannot finish it either.
+  const partial = [];
+  for (const missing of ['startGoogleSignIn', 'completeGoogleSignIn', 'googleSignInReturn', 'clearGoogleSignIn']) {
+    const repository = stub();
+    delete repository[missing];
+    partial.push(await boot(t, repository, { googleSignIn: true }));
+  }
+  for (const base of [off, unable, ...partial]) {
     for (const path of ['/api/auth/google', '/api/auth/google?next=/dashboard.html', '/api/auth/google/callback?code=one-use-code']) {
       const res = await visit(base, path);
       assert.equal(res.status, 404, path);
@@ -470,7 +489,11 @@ test('the return from Google signs the member in and goes only where the flow co
 
 test('a Google sign-in that fails returns to sign-in with the server\'s own marker and nothing of the provider\'s', async t => {
   for (const [outcome, marker] of [['failed', 'failed'], ['cancelled', 'cancelled'], ['unavailable', 'unavailable'], ['something-new', 'failed'], [undefined, 'failed']]) {
-    const repository = stub({ completeGoogleSignIn: async () => ({ status: outcome === 'unavailable' ? 503 : 400, outcome, next: '/fiiu.html?day=2', lang: 'pt', cookies: ['nodal_google=; Max-Age=0'] }) });
+    // In the real repository both answers read the same signed cookie.
+    const repository = stub({
+      googleSignInReturn: () => ({ next: '/fiiu.html?day=2', lang: 'pt' }),
+      completeGoogleSignIn: async () => ({ status: outcome === 'unavailable' ? 503 : 400, outcome, next: '/fiiu.html?day=2', lang: 'pt', cookies: ['nodal_google=; Max-Age=0'] }),
+    });
     const base = await boot(t, repository);
     const res = await visit(base, '/api/auth/google/callback?error=access_denied&error_code=user_banned&error_description=private+provider+words');
     assert.equal(res.status, 302);
@@ -480,6 +503,13 @@ test('a Google sign-in that fails returns to sign-in with the server\'s own mark
     assert.deepEqual(res.headers.getSetCookie(), ['nodal_google=; Max-Age=0']);
     assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
   }
+  // A return with no flow cookie of this site's is refused by the route itself: the repository is not asked.
+  const stranger = stub({ googleSignInReturn: () => null });
+  const strangerBase = await boot(t, stranger);
+  const refused = await visit(strangerBase, '/api/auth/google/callback?code=one-use-code');
+  assert.equal(refused.headers.get('location'), '/login.html?google=failed&next=%2Fdashboard.html&lang=es#');
+  assert.deepEqual(refused.headers.getSetCookie(), ['nodal_google=; Max-Age=0']);
+  assert.deepEqual(stranger.seen, []);
   // Something unexpected inside the exchange is still an answer for a person, and still ends the flow.
   const thrown = await boot(t, stub({ completeGoogleSignIn: async () => { throw new Error('private failure'); } }));
   const res = await visit(thrown, '/api/auth/google/callback?code=one-use-code');
@@ -488,30 +518,75 @@ test('a Google sign-in that fails returns to sign-in with the server\'s own mark
   assert.deepEqual(res.headers.getSetCookie(), ['nodal_google=; Max-Age=0']);
 });
 
-test('one address may return from Google only a few times in the window, on an allowance of its own', async t => {
+test('one address may return from Google a classroom\'s worth of times in the window, and returns without a flow cookie do not count', async t => {
   const repository = stub();
   const base = await boot(t, repository);
-  for (let i = 0; i < 20; i += 1) assert.equal((await visit(base, '/api/auth/google/callback?code=one-use-code')).headers.get('location'), '/fiiu.html?day=2#');
+  // Anyone can send these, and they cost nothing: counted, they would shut a whole address out of Google sign-in.
+  repository.googleSignInReturn = () => null;
+  for (let i = 0; i < 130; i += 1) assert.equal((await visit(base, '/api/auth/google/callback?code=junk')).headers.get('location'), '/login.html?google=failed&next=%2Fdashboard.html&lang=es#');
+  repository.googleSignInReturn = () => ({ next: '/courses.html', lang: 'en' });
+  for (let i = 0; i < 120; i += 1) assert.equal((await visit(base, '/api/auth/google/callback?code=one-use-code')).headers.get('location'), '/fiiu.html?day=2#', `return ${i + 1}`);
   const limited = await visit(base, '/api/auth/google/callback?code=one-use-code');
   assert.equal(limited.status, 302);
   assert.equal(limited.headers.get('location'), '/login.html?google=rate&next=%2Fcourses.html&lang=en#');
   assert.deepEqual(limited.headers.getSetCookie(), ['nodal_google=; Max-Age=0']);
-  assert.equal(repository.seen.filter(entry => entry[0] === 'complete').length, 20, 'the provider is not asked once the allowance is spent');
+  assert.equal(repository.seen.filter(entry => entry[0] === 'complete').length, 120, 'the provider is not asked once the allowance is spent');
   // Starting a flow asks the provider nothing, and password sign-in keeps its own allowance.
   assert.equal((await visit(base, '/api/auth/google')).status, 302);
 });
 
-test('a return the provider could not match to a flow lands on the home page and is sent to sign-in', async t => {
-  const base = await boot(t, stub());
+test('a return the provider could not match to a flow lands on the home page and is sent to sign-in, still knowing where it was going', async t => {
+  const repository = stub();
+  const base = await boot(t, repository);
   for (const code of ['bad_oauth_state', 'bad_oauth_callback', 'flow_state_already_used']) {
     for (const path of ['/', '/index.html']) {
-      const res = await visit(base, `${path}?error=invalid_request&error_code=${code}&error_description=OAuth+state+not+found`);
+      const res = await visit(base, `${path}?error=invalid_request&error_code=${code}&error_description=OAuth+state+not+found&next=//attacker.example`);
       assert.equal(res.status, 302, code);
-      assert.equal(res.headers.get('location'), '/login.html?google=failed#', 'a fixed address: nothing is copied from the request');
+      // The destination and the language come from the flow's own cookie; nothing is copied from the request.
+      assert.equal(res.headers.get('location'), '/login.html?google=failed&next=%2Fcourses.html&lang=en#');
+      assert.deepEqual(res.headers.getSetCookie(), ['nodal_google=; Max-Age=0'], 'the flow is over');
+      assert.equal(res.headers.get('referrer-policy'), 'no-referrer');
     }
   }
+  repository.googleSignInReturn = () => null;
+  assert.equal((await visit(base, '/?error_code=bad_oauth_state')).headers.get('location'), '/login.html?google=failed&next=%2Fdashboard.html&lang=es#', 'no flow cookie: the defaults');
   assert.equal((await visit(base, '/?error_code=something_else')).status, 200);
   assert.equal((await visit(base, '/community.html?error_code=bad_oauth_state')).status, 200, 'only the address the provider falls back to');
+});
+
+/* The switch's own default is the deployment's setting, and only the exact word turns it on. The test sets and restores
+   the variable itself, so it says the same under the environment Vercel builds with. */
+test('only GOOGLE_SIGNIN_ENABLED=true turns Google sign-in on when the app is not told otherwise', async t => {
+  const before = process.env.GOOGLE_SIGNIN_ENABLED;
+  t.after(() => { if (before === undefined) delete process.env.GOOGLE_SIGNIN_ENABLED; else process.env.GOOGLE_SIGNIN_ENABLED = before; });
+  for (const [value, status] of [[undefined, 404], ['', 404], ['false', 404], ['1', 404], ['TRUE', 404], ['true ', 404], ['true', 302]]) {
+    if (value === undefined) delete process.env.GOOGLE_SIGNIN_ENABLED; else process.env.GOOGLE_SIGNIN_ENABLED = value;
+    const base = await boot(t, stub(), {});
+    assert.equal((await visit(base, '/api/auth/google')).status, status, JSON.stringify(value));
+  }
+});
+
+test('an outage during a Google sign-in is reported like any other sign-in outage, without the address that carried the code', async t => {
+  const reports = [];
+  const errorReport = { enabled: true, report: async (error, context) => { reports.push({ message: error.message, context }); return true; } };
+  const outage = Object.assign(new Error('provider answered 503'), { status: 503 });
+  for (const [why, overrides, path] of [
+    ['an outage the repository names', { completeGoogleSignIn: async () => ({ status: 503, outcome: 'unavailable', error: outage, cookies: [] }) }, '/api/auth/google/callback?code=one-use-code'],
+    ['something thrown', { completeGoogleSignIn: async () => { throw new Error('unexpected'); } }, '/api/auth/google/callback?code=one-use-code'],
+    ['a site address that is not configured', { startGoogleSignIn: () => ({ status: 503, outcome: 'unavailable', cookies: [] }) }, '/api/auth/google?next=/fiiu.html'],
+  ]) {
+    reports.length = 0;
+    const base = await boot(t, stub(overrides), { googleSignIn: true, errorReport });
+    assert.match((await visit(base, path)).headers.get('location'), /^\/login\.html\?google=unavailable&/, why);
+    assert.equal(reports.length, 1, why);
+    assert.equal(reports[0].context.status, 503, why);
+    assert.doesNotMatch(JSON.stringify(reports[0]), /one-use-code|code=/, why);
+  }
+  // A refusal is an answer, not an error to report.
+  reports.length = 0;
+  const base = await boot(t, stub({ completeGoogleSignIn: async () => ({ status: 400, outcome: 'failed', cookies: [] }) }), { googleSignIn: true, errorReport });
+  await visit(base, '/api/auth/google/callback?code=one-use-code');
+  assert.deepEqual(reports, []);
 });
 
 /* The whole trip through the real repository and the real routes, on a local address as a preview would run it. */
@@ -538,9 +613,12 @@ test('start, provider and return fit together end to end', async t => {
   assert.match(start.headers.getSetCookie()[0], /^nodal_google=[^;]+; HttpOnly; Path=\/api\/auth\/google; Max-Age=360; SameSite=Lax$/);
   p.remember(authorize.searchParams.get('code_challenge'));
 
-  // Someone else's browser, sent to the return address with the code: it has no flow cookie, so the code is not tried.
-  const stranger = await visit(origin, '/api/auth/google/callback?code=one-use-code');
-  assert.equal(stranger.headers.get('location'), '/login.html?google=failed&next=%2Fdashboard.html&lang=es#');
+  // Someone else's browser, sent to the return address with the code: it has no flow cookie, so the code is not tried,
+  // however often, and none of it is counted against the address.
+  for (let i = 0; i < 130; i += 1) {
+    const stranger = await visit(origin, '/api/auth/google/callback?code=one-use-code');
+    assert.equal(stranger.headers.get('location'), '/login.html?google=failed&next=%2Fdashboard.html&lang=es#');
+  }
   assert.equal(p.count('/auth/v1/token'), 0);
 
   const back = await visit(origin, '/api/auth/google/callback?code=one-use-code', { Cookie: flow });
