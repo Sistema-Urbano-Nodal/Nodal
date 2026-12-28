@@ -343,6 +343,22 @@ test('Community features one pinned story and displays its chosen type, safe cov
   i18n.apply('pt');assert.match(textOf(feed),/Legislação/);assert.match(textOf(feed),/Ler menos/);
 });
 
+test("a story's preview is its opening text on one run, without a first line that only repeats the title", async () => {
+  const feed = host({ nodalNewsCards: '' });
+  await mount([feed], async () => ok({ items: [
+    post('a', { title: 'Now you can subscribe', body: ' Now you can subscribe\n\nWe want you to know what happens here.\n\nSubscribe to hear from us.' }),
+    post('b', { title: 'Welcome', body: 'We believe better cities need shared knowledge.\r\n\r\nSo we opened this space.' }),
+    post('c', { title: 'Only a headline', body: 'Only a headline\n' }),
+  ] }));
+  const preview = article => all(article).find(node => node.className === 'community-preview')?.textContent;
+  const [repeated, plain, bare] = articles(feed);
+  assert.equal(preview(repeated), 'We want you to know what happens here. Subscribe to hear from us.');
+  assert.equal(preview(plain), 'We believe better cities need shared knowledge. So we opened this space.');
+  assert.equal(preview(bare), undefined, 'a story whose text is only its title has nothing to preview');
+  // The opened story keeps the text as it was written.
+  assert.ok(all(repeated).some(node => node.textContent === ' Now you can subscribe\n\nWe want you to know what happens here.\n\nSubscribe to hear from us.'));
+});
+
 test('Community continues its cards with a text action, and the dashboard keeps the outlined More news button', async () => {
   const community = host({ nodalNewsCards: '', nodalNewsMore: '' });
   const plain = host({ nodalNewsMore: '' });

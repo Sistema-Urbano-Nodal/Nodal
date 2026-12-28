@@ -108,9 +108,12 @@
       const hasBody = typeof item.body === 'string' && item.body.trim();
       const detail = cards ? el('details','community-story-detail') : article;
       if (cards) {
-        if (hasBody) {
+        // The preview is the story's opening as one run of text; a first line that only repeats the title is left out.
+        const lines = hasBody ? item.body.trim().split(/\s*\n\s*/) : [];
+        if (lines[0] === item.title.trim()) lines.shift();
+        if (lines.length) {
           // The two clamped lines are for the eye: a screen reader gets the title and "Read more", then the text once the story is open.
-          const preview = el('p', 'community-preview', item.body);
+          const preview = el('p', 'community-preview', lines.join(' '));
           preview.setAttribute('aria-hidden', 'true');
           article.append(preview);
         }

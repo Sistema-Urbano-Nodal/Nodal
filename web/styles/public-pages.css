@@ -32,7 +32,7 @@
 .hub-page .community-story .f-news-title { font-size:clamp(1.2rem,1.7vw,1.5rem); line-height:1.22; }
 .hub-page .community-story.is-featured .f-news-title { font-size:clamp(1.4rem,2.2vw,1.9rem); line-height:1.15; }
 .community-story p { margin:0; font-size:1rem; line-height:1.55; }
-.community-preview { display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; white-space:normal; }
+.community-preview { display:-webkit-box; -webkit-line-clamp:2; line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
 .community-story:has(details[open]) .community-preview { display:none; }
 /* "Read more" opens the story in place: a plus after the words says so, and turns to a minus. */
 .community-story-detail { justify-self:stretch; margin-top:var(--f-sp-1); }
