@@ -175,7 +175,7 @@ test('the Knowledge photograph is delivered large enough for sharp screens and c
 test('the sign-in page stands its forms beside the network of cities, and offers only what it can do',()=>{
   const read=file=>readFileSync(path.join(ROOT,file),'utf8');
   const html=read('web/pages/login.html'),strings=read('web/scripts/recovery-i18n.js'),home=read('web/scripts/i18n.js');
-  assert.match(html,/<aside class="auth-panel">\s*<div class="auth-map" aria-hidden="true">/);
+  assert.match(html,/<div class="auth-panel">\s*<div class="auth-map-space" aria-hidden="true"><div class="auth-map">/);
   // The panel draws the same network as the Resources page: one set of cities, so the two cannot drift apart.
   const network=page=>page.match(/<svg class="(?:hub|auth)-net" viewBox="0 0 1953 2385">([\s\S]*?)<\/svg>/)?.[1];
   assert.ok(network(html)?.includes('<circle'),'the panel has the network');

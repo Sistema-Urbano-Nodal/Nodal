@@ -24,13 +24,15 @@
   margin: 0;
   padding: 0;
 }
-/* On a phone or a tablet the form starts near the top, clear of the keyboard; beside the panel it is centred. */
+/* The form starts from a fixed place at every width (near the top on a phone, clear of the keyboard; a little above the
+   middle beside the panel), so a message that appears pushes only what is under it and the title stays where it was. */
 .auth-stage {
   display: grid;
   place-items: start center;
   padding: clamp(32px, 7vw, 64px) clamp(20px, 5vw, 56px) clamp(28px, 5vw, 56px);
 }
-.auth-column { width: min(440px, 100%); animation: auth-rise .5s cubic-bezier(.2, .7, .2, 1) both; }
+/* The column only fades in: a column that also moved would shift a jump to #signupForm made while the page opens. */
+.auth-column { width: min(440px, 100%); animation: auth-show .5s ease both; }
 .auth-page .auth-grid { display: block; }
 .auth-page .auth-return {
   margin: 0 0 24px;
@@ -54,11 +56,11 @@
 }
 .auth-page .auth-card h1 {
   margin: 0;
-  font-size: clamp(40px, 4.4vw, 56px);
-  font-weight: 300;
-  line-height: 1.05;
-  letter-spacing: -.035em;
-  color: var(--auth-ink);
+  font-size: clamp(36px, 4vw, 52px);
+  font-weight: 800;
+  line-height: 1.04;
+  letter-spacing: -.03em;
+  color: var(--auth-forest);
 }
 .auth-lede { margin: 14px 0 8px; font-size: 17px; line-height: 1.55; color: var(--auth-ink-2); }
 .auth-field { margin-top: 20px; }
@@ -89,7 +91,9 @@
 .auth-page .auth-card input:hover { border-color: var(--auth-forest); }
 /* The field in use turns white inside a forest ring with a pale halo. */
 .auth-page .auth-card input:focus {
-  outline: none;
+  /* Windows high-contrast modes drop shadows and paint this outline in a system colour. */
+  outline: 2px solid transparent;
+  outline-offset: 2px;
   border-color: var(--auth-forest);
   background: #fff;
   box-shadow: 0 0 0 1px var(--auth-forest), 0 0 0 5px #addea8;
@@ -124,12 +128,14 @@
   align-items: center;
   min-height: 44px;
   font-size: 14px;
-  font-weight: 500;
+  font-weight: 600;
   line-height: 1.5;
-  text-decoration: underline;
-  text-underline-offset: 4px;
+  text-decoration: none;
   color: var(--auth-forest);
 }
+.auth-page .auth-recovery:hover,
+.auth-page .auth-switch:hover,
+.auth-footer a:hover { text-decoration: underline; text-underline-offset: 4px; }
 .auth-page .auth-recovery { width: fit-content; max-width: 100%; margin: 4px 0 0 auto; text-align: end; }
 .auth-page .auth-switch { justify-content: center; margin-top: 12px; font-size: 15px; text-align: center; }
 .auth-page .auth-card .btn {
@@ -161,14 +167,25 @@
 
 /* The panel: Latin America and the network of cities, pale on forest, with NODAL's own sentence about itself. */
 .auth-panel { display: none; }
-/* The map is as tall as the panel, or as wide when the panel is narrow, and a little larger so it runs off the edges. */
+/* The panel is two rows: the space for the map, and the card. The map is sized from its own row, so that its southernmost
+   city (two thirds of the way down the drawing) ends just above the card whatever the card's height; only the tail of
+   the continent, which has no city, runs on behind the card. On a narrow panel the map is as wide as the panel allows. */
+.auth-map-space { position: relative; min-height: 0; container-type: size; }
 .auth-map {
   position: absolute;
-  top: 47%;
+  top: -6%;
   left: 50%;
-  height: min(106cqh, 138cqw);
+  height: 100%;
   aspect-ratio: 1953 / 2385;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
+}
+/* Browsers without container units keep the plain size above: the whole map inside its row. */
+@supports (height: 1cqh) {
+  .auth-map {
+    --auth-map-height: min(calc(100cqh / .68), 138cqw);
+    top: calc(var(--auth-map-height) * -.06);
+    height: var(--auth-map-height);
+  }
 }
 .auth-map > img,
 .auth-net { position: absolute; inset: 0; width: 100%; height: 100%; }
@@ -178,10 +195,9 @@
 .auth-net path.is-accent { stroke: #59bc53; stroke-width: 2.5px; }
 .auth-net circle { fill: #f2ecec; stroke: var(--auth-forest); stroke-width: 2px; vector-effect: non-scaling-stroke; paint-order: stroke; }
 .auth-note {
-  position: absolute;
-  inset-inline: 24px;
-  bottom: 24px;
+  position: relative;
   max-width: 400px;
+  margin: 0 24px 24px;
   padding: 18px 20px 20px;
   border: 1px solid rgba(255, 255, 255, .2);
   border-radius: 20px;
@@ -195,11 +211,11 @@
 .auth-note-name span { display: block; font-size: 13px; font-weight: 500; letter-spacing: 0; color: #addea8; }
 @media (min-width: 900px) {
   .auth-page .auth-shell { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
-  .auth-stage { place-items: center; padding-block: clamp(28px, 5vw, 56px); }
+  .auth-stage { padding-top: clamp(40px, 13vh, 132px); }
   .auth-panel {
-    display: block;
+    display: grid;
+    grid-template-rows: minmax(0, 1fr) auto;
     position: relative;
-    container-type: size;
     min-height: 540px;
     margin: 16px 16px 16px 0;
     border-radius: 24px;
@@ -208,12 +224,14 @@
     animation: auth-rise .6s .06s cubic-bezier(.2, .7, .2, 1) both;
   }
 }
-/* One entrance when the page opens: the form and the panel rise into place. */
+/* One entrance when the page opens: the form appears and the panel rises into place. */
+@keyframes auth-show { from { opacity: 0; } }
 @keyframes auth-rise { from { opacity: 0; transform: translateY(10px); } }
 @media (prefers-reduced-motion: reduce) {
   .auth-column, .auth-panel { animation: none; }
   .auth-page .auth-card input, .auth-page .auth-card .btn { transition: none; }
 }
 
-.auth-footer { margin: 0; padding: 16px clamp(20px, 5vw, 56px) 20px; border-top: 1px solid #e3e8e1; font-size: 13px; color: var(--auth-ink-2); }
-.auth-footer a { color: inherit; text-decoration: underline; text-underline-offset: 4px; }
+.auth-footer { margin: 0; padding: 4px clamp(20px, 5vw, 56px) 8px; border-top: 1px solid #e3e8e1; font-size: 13px; color: var(--auth-ink-2); }
+.auth-footer a { display: inline-flex; align-items: center; min-height: 44px; color: inherit; font-weight: 500; text-decoration: none; }
+.auth-footer a:focus-visible { outline-color: var(--auth-forest); }
